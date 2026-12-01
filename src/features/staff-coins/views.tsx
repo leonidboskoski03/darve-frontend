@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
 import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm } from './forms';
@@ -132,9 +133,9 @@ export function Account({
         {exhausted && current.state === 'synchronization_pending' ? (
           <p role="status">Synchronization is still pending. Automatic checks have stopped.</p>
         ) : null}
-        <button type="button" disabled={read.isFetching} onClick={() => void read.refetch()}>
+        <Button tone="quiet" disabled={read.isFetching} onClick={() => void read.refetch()}>
           Refresh account
-        </button>
+        </Button>
         <AdjustmentForm
           key={current.revision}
           client={client}
