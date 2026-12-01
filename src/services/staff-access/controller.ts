@@ -93,6 +93,7 @@ export function createStaffAccess({
   let active: Command | null = null;
   let inspection: Promise<void> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let channel: BroadcastChannel | null = null;
   let operation = 0;
   let retryUntil = 0;
@@ -118,8 +119,19 @@ export function createStaffAccess({
   };
   const remember = (error: ApiFailure | null) => {
     if (error && [429, 503].includes(error.status ?? 0) && error.retryAfterSeconds !== null)
-      retryUntil = now() + Math.min(3600, Math.max(1, error.retryAfterSeconds)) * 1000;
+      retryUntil = Math.max(retryUntil, now() + Math.max(1, error.retryAfterSeconds) * 1000);
   };
+  function scheduleInspectionRetry() {
+    if (retryTimer) clearTimeout(retryTimer);
+    const tick = () => {
+      retryTimer = undefined;
+      if (!running) return;
+      const remaining = retryUntil - now();
+      if (remaining > 0) retryTimer = setTimeout(tick, Math.min(remaining, 2147483647));
+      else void inspect();
+    };
+    retryTimer = setTimeout(tick, Math.min(Math.max(1, retryUntil - now()), 2147483647));
+  }
   function clear(phase: Phase, error: ApiFailure | null = null) {
     if (timer) clearTimeout(timer);
     snapshot.scope.dispose();
@@ -159,6 +171,8 @@ export function createStaffAccess({
   async function inspect(error: ApiFailure | null = null, force = false) {
     if (!running || !configured || (!force && (active || now() < retryUntil))) return;
     if (inspection) return inspection;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = undefined;
     remember(error);
     clear('checking');
     const scope = snapshot.scope;
@@ -190,6 +204,7 @@ export function createStaffAccess({
               : failure('protocol', 'INVALID_STAFF_STATE');
         remember(problem);
         clear(logoutHold ? 'logout_unconfirmed' : 'unavailable', problem);
+        if (problem.status === 429 && problem.retryAfterSeconds !== null) scheduleInspectionRetry();
         return;
       }
       const state: Session = session.kind === 'data' ? session.data.data : { state: 'signed_out' };
@@ -437,6 +452,8 @@ export function createStaffAccess({
       logoutProof = null;
       invitation = null;
       if (timer) clearTimeout(timer);
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = undefined;
       clear(configured ? 'checking' : 'unconfigured');
       emit({ ...snapshot, invitationAvailable: false });
       snapshot.scope.dispose();

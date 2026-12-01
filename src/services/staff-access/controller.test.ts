@@ -63,6 +63,38 @@ function authorization() {
   return url.href;
 }
 const instances: StaffAccess[] = [];
+it('automatically retries a rate-limited session check once after Retry-After without focus storms', async () => {
+  vi.useFakeTimers();
+  const f = fixture(authenticated());
+  const limited = error(429, 'RATE_LIMITED', 1);
+  limited.headers.set('Retry-After', '60');
+  f.send.mockResolvedValueOnce(limited);
+  await f.start();
+  expect(f.access.getSnapshot().phase).toBe('unavailable');
+  const before = f.send.mock.calls.length;
+  for (let n = 0; n < 10; n++) {
+    window.dispatchEvent(new Event('focus'));
+    await f.access.inspect();
+  }
+  await vi.advanceTimersByTimeAsync(59999);
+  expect(f.send).toHaveBeenCalledTimes(before);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.send).toHaveBeenCalledTimes(before + 2);
+  expect(f.access.getSnapshot().phase).toBe('authenticated');
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(f.send).toHaveBeenCalledTimes(before + 2);
+});
+
+it('cancels a pending session retry when stopped', async () => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.send.mockResolvedValueOnce(error(429, 'RATE_LIMITED', 60));
+  await f.start();
+  const before = f.send.mock.calls.length;
+  f.access.stop();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(f.send).toHaveBeenCalledTimes(before);
+});
 afterEach(() => {
   instances.forEach((value) => value.stop());
   instances.length = 0;
