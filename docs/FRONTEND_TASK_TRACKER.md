@@ -124,6 +124,12 @@ F10-01 and F10-02 have separate user instructions and retain their bounded compl
 
 | FW-02 | Align backend-style dev/main PR/CI and bootstrap the supplied frontend remote | CLOSED | [Git/CI implementation](FW02_GIT_CI_IMPLEMENTATION.md): local policy cases, dev bootstrap/protection/PR evidence and first stable main boundary. |
 
+## Browser test reliability
+
+| ID  | Work                              | Status | Owning record                                                                                                                                                                                        |
+| --- | --------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C49 | Fix cold browser navigation flake | OPEN   | [C49 investigation](C49_BROWSER_FLAKE.md): fixture navigation hangs before coin reads, including without mocks and with a minimal static server. The network cause and correction proof remain open. |
+
 ## Maintaining the tracker
 
 Add stable subtasks/defects when useful, for example `F02-01` or `F06-DEF-01`, with an owner, concrete next action and acceptance link. Do not renumber closed work, create parallel hidden status lists or mark a whole batch closed from one passing fixture. Reopen a regression with evidence; preserve earlier scope/history. Missing external evidence stays visible under its owner. Update CURRENT_STATE only when capabilities, priorities or blockers change.
