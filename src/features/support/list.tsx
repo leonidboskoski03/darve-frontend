@@ -19,6 +19,7 @@ export function TicketList({
   const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [creating, setCreating] = useState(false);
   const [body, setBody] = useState('');
+  const [subject, setSubject] = useState('');
   const [category, setCategory] = useState<SupportTicket['category']>('account');
   const [epoch, setEpoch] = useState(0);
   const key = client.scope.key(['support', 'tickets', epoch, cursor]);
@@ -40,6 +41,7 @@ export function TicketList({
     client,
     (id) => {
       setBody('');
+      setSubject('');
       onOpen(id);
     },
     refresh,
@@ -69,7 +71,14 @@ export function TicketList({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              command.run(() => client.prepareCreate({ category, body, contexts: [] }));
+              command.run(() =>
+                client.prepareCreate({
+                  subject: subject.trim() || null,
+                  category,
+                  body,
+                  contexts: [],
+                }),
+              );
             }}
           >
             <div className="ds-field">
@@ -90,6 +99,16 @@ export function TicketList({
                 ))}
               </select>
             </div>
+            <label className="ds-field">
+              <span className="ds-field__label">Subject (optional)</span>
+              <input
+                className="ds-input"
+                value={subject}
+                maxLength={120}
+                disabled={command.blocked}
+                onChange={(event) => setSubject(event.target.value)}
+              />
+            </label>
             <label className="ds-field">
               <span className="ds-field__label">Message (required)</span>
               <textarea
@@ -116,6 +135,7 @@ export function TicketList({
                 onClick={() => {
                   setCreating(false);
                   setBody('');
+                  setSubject('');
                 }}
               >
                 Cancel ticket

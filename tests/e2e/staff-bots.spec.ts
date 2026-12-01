@@ -77,6 +77,7 @@ for (const interrupted of [false, true]) {
     });
     await page.goto('http://127.0.0.1:4175/tests/fixtures/staff-coins.html?view=bots');
     await expect(page.getByRole('heading', { name: 'DarveBot accounts' })).toBeVisible();
+    await expect(page).toHaveURL('http://127.0.0.1:4175/bots');
     for (const provider of ['Twitch', 'YouTube', 'Kick'])
       await expect(page.getByRole('heading', { name: provider, exact: true })).toBeVisible();
     await page.getByLabel('TWITCH change reason').fill('Synthetic account maintenance');

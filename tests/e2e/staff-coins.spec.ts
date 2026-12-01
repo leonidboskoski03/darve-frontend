@@ -18,6 +18,8 @@ async function scenario(page: Page, owner = true) {
     writes: [] as { path: string; key: string | null; body: Record<string, unknown> }[],
     mode: 'ok' as 'ok' | 'stale' | 'lost',
     expired: false,
+    autoSync: false,
+    pendingReads: 0,
     reads: [] as string[],
     fees: [
       {
@@ -85,11 +87,14 @@ async function scenario(page: Page, owner = true) {
         }
         return send({ schemaVersion: 1, data: { revision: 2, state: 'configured' } });
       }
-      if (path.endsWith('/adjustments'))
+      if (path.endsWith('/adjustments')) {
+        state.account.state = 'synchronization_pending';
+        state.account.revision = 2;
         return send({
           schemaVersion: 1,
           data: { revision: 2, state: 'synchronization_pending', transactionId: ids.ticket },
         });
+      }
       if (path.endsWith('/prices')) {
         state.item = { ...state.item, amount: String(body.amount), priceRevision: 2 };
         return send(
@@ -120,7 +125,15 @@ async function scenario(page: Page, owner = true) {
     if (path === '/admin/v1/payments/creators/' + ids.creator + '/fee-agreements')
       return send(envelope({ ownerId: ids.creator, items: state.fees }));
     if (path === '/admin/v1/coins/configuration') return send(state.configuration);
-    if (path === '/admin/v1/coins/accounts/' + ids.creator) return send(state.account);
+    if (path === '/admin/v1/coins/accounts/' + ids.creator) {
+      if (
+        state.account.state === 'synchronization_pending' &&
+        ++state.pendingReads >= 2 &&
+        state.autoSync
+      )
+        state.account.state = 'synchronized';
+      return send(state.account);
+    }
     if (path === '/admin/v1/coins/templates') return send(envelope({ templates: [state.item] }));
     if (path.endsWith('/configuration-history'))
       return send(envelope({ items: state.configuration.configurations, nextCursor: null }));
@@ -252,7 +265,7 @@ test('account adjustment retains exact large balance and acknowledges pending sy
   await page.getByRole('button', { name: 'Review balance adjustment', exact: true }).click();
   await confirm(page);
   await expect(page.locator('.staff-coins-command').getByRole('status')).toContainText(
-    'Synchronization is pending',
+    'The server recorded the adjustment',
   );
   expect(state.writes[0]?.body).toMatchObject({
     direction: 'debit',
@@ -352,4 +365,24 @@ test('owner reads a creator fee agreement and offers a sponsorship version', asy
   });
   await expect(page.getByText('Version 2 · Staff offer: Sponsorship offer')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('automatically re-reads an adjusted account and stops when canonical state synchronizes', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  await page.goto(base + '?view=account&owner=' + ids.creator);
+  await page.getByLabel('Adjustment coins').fill('10');
+  await page.getByLabel('Balance adjustment reason').fill('Reviewed correction');
+  await page.getByRole('button', { name: 'Review balance adjustment', exact: true }).click();
+  await confirm(page);
+  await expect(page.getByText('synchronization pending', { exact: true })).toBeVisible();
+  const pendingReads = state.pendingReads;
+  state.autoSync = true;
+  await expect(page.getByText('synchronized', { exact: true })).toBeVisible();
+  const count = state.reads.length;
+  await page.clock.install();
+  await page.clock.runFor(30000);
+  expect(state.reads).toHaveLength(count);
+  expect(state.pendingReads).toBeGreaterThan(pendingReads);
 });

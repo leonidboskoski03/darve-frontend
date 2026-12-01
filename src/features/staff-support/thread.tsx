@@ -37,7 +37,6 @@ export function StaffThread({
     const recoveryKey = client.scope.key(['staff-support', 'recovery', id]);
     void client.scope.queryClient.cancelQueries({ queryKey: recoveryKey });
     client.scope.queryClient.removeQueries({ queryKey: recoveryKey });
-    setBody('');
     setCursor(null);
     setPrevious([]);
     setEpoch((value) => value + 1);
@@ -68,11 +67,19 @@ export function StaffThread({
       }
     },
   });
-  const command = useStaffCommand(client, () => reset(), reset);
+  const command = useStaffCommand(
+    client,
+    () => {
+      setBody('');
+      reset();
+    },
+    reset,
+  );
   const data = read.data;
   const maximum = data?.page.items.at(-1)?.sequence ?? 0;
   const changeKind = (next: 'notes' | 'messages') => {
     setKind(next);
+    setBody('');
     reset();
   };
   return (
@@ -90,7 +97,13 @@ export function StaffThread({
               : 'Checking for ticket updates…'}
         </p>
         <div className="staff-work-toolbar">
-          <Button tone="secondary" onClick={reset}>
+          <Button
+            tone="secondary"
+            onClick={() => {
+              setBody('');
+              reset();
+            }}
+          >
             Refresh ticket
           </Button>
           {phase === 'unavailable' ? (

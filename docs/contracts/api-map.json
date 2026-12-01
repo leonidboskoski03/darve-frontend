@@ -1,5 +1,5 @@
 {
-  "sourceRevision": "bd5d8974da997f8e87a4bfcee0f873eeb5c15c9a",
+  "sourceRevision": "2dd4274817ff3998eb703b78da63ceb85c185e7f",
   "status": "Adds owner DarveBot account status, audited refresh/revoke and creator chat availability diagnostics. Existing feature mappings retained.",
   "operations": [
     {

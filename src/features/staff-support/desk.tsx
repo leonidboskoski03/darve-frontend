@@ -6,7 +6,17 @@ import type { StaffSupportClient, QueueItem, StaffTicket } from '@/services/staf
 import { useStaffCommand } from './use-command';
 import { CommandResult } from './command';
 import { staffError } from './error';
-const date = (value: string) => new Date(value).toLocaleString();
+const categoryLabels = { account: 'Account', challenge: 'Challenge', stream: 'Stream' };
+function relativeActivity(value: string) {
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60000));
+  return minutes < 1
+    ? 'Just now'
+    : minutes < 60
+      ? minutes + ' min ago'
+      : minutes < 1440
+        ? Math.floor(minutes / 60) + ' hr ago'
+        : Math.floor(minutes / 1440) + ' days ago';
+}
 export function StaffDesk({
   client,
   onOpen,
@@ -137,29 +147,47 @@ export function StaffDesk({
             {page.data.items.map((item: QueueItem | StaffTicket) => (
               <li key={item.id}>
                 <div>
-                  <strong>
-                    {item.category} · {item.id.slice(0, 8)}
-                  </strong>
+                  <strong>{item.subject || categoryLabels[item.category]}</strong>
                   <p>
-                    {item.status.replaceAll('_', ' ')} · {date(item.createdAt)}
+                    {item.creatorDisplayName || 'Unnamed creator'} ·{' '}
+                    {relativeActivity(item.lastActivityAt)} ·{' '}
+                    {item.lastMessageSide === 'staff'
+                      ? 'Staff wrote last'
+                      : item.lastMessageSide === 'creator'
+                        ? 'Creator wrote last'
+                        : 'No messages'}
                   </p>
-                  {'unread' in item ? (
-                    <p>
-                      {item.unread} conversation unread · {item.noteUnread} notes unread
-                    </p>
+                  <small>
+                    {item.id.slice(0, 8)} · {item.messageCount} messages ·{' '}
+                    {item.status.replaceAll('_', ' ')}
+                  </small>
+                  {item.messagePreview ? <p>{item.messagePreview}</p> : null}
+                  {item.unread > 0 ? (
+                    <span className="staff-work-notice">{item.unread} unread</span>
                   ) : null}
                 </div>
                 {view === 'queue' ? (
-                  <Button
-                    tone="secondary"
-                    disabled={command.blocked || availability.data?.available !== true}
-                    onClick={() => {
-                      setClaim(item);
-                      setReason('');
-                    }}
-                  >
-                    Review claim
-                  </Button>
+                  <div>
+                    <Button
+                      tone="primary"
+                      disabled={command.blocked || availability.data?.available !== true}
+                      onClick={() =>
+                        command.run(() => client.prepareClaim(item, 'Taking this ticket'))
+                      }
+                    >
+                      Claim ticket
+                    </Button>
+                    <Button
+                      tone="secondary"
+                      disabled={command.blocked || availability.data?.available !== true}
+                      onClick={() => {
+                        setClaim(item);
+                        setReason('Taking this ticket');
+                      }}
+                    >
+                      Edit claim reason
+                    </Button>
+                  </div>
                 ) : (
                   <Button tone="secondary" onClick={() => onOpen(item.id)}>
                     Open ticket
@@ -205,18 +233,17 @@ export function StaffDesk({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              command.run(() => client.prepareClaim(claim, reason));
+              command.run(() => client.prepareClaim(claim, reason.trim() || 'Taking this ticket'));
             }}
           >
             <TextField
-              label="Claim reason"
-              required
+              label="Claim reason (optional)"
               value={reason}
               maxLength={2000}
               disabled={command.blocked}
               onChange={(event) => setReason(event.target.value)}
             />
-            <Button type="submit" disabled={command.blocked || !reason.trim()}>
+            <Button type="submit" disabled={command.blocked}>
               Confirm ticket claim
             </Button>
             <Button

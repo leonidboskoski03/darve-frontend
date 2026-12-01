@@ -43,13 +43,14 @@ export function createStaffRouter(access: StaffAccess) {
       '/tickets/:ticketId',
       '/reviews',
       '/coins',
+      '/bots',
     ].map((path) => ({
       path,
       lazy: path.startsWith('/tickets')
         ? work
         : path === '/reviews'
           ? administration
-          : path === '/coins'
+          : path === '/coins' || path === '/bots'
             ? coins
             : lazy,
       hydrateFallbackElement: (

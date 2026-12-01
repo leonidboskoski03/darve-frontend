@@ -30,6 +30,11 @@ export const staffSession = (owner = false) => ({
   csrfToken: 's'.repeat(43),
 });
 export const ticket = (): ReturnType<typeof StaffSupportTicketResponseSchema.parse>['data'] => ({
+  creatorDisplayName: 'Ada Creator',
+  subject: 'Login trouble',
+  lastActivityAt: new Date().toISOString(),
+  lastMessageSide: 'creator' as const,
+  messageCount: 2,
   id: ids.ticket,
   category: 'account',
   status: 'open',
@@ -48,6 +53,12 @@ export const ticket = (): ReturnType<typeof StaffSupportTicketResponseSchema.par
   noteReadSequence: 0,
 });
 export const queue = () => ({
+  creatorDisplayName: 'Ada Creator',
+  subject: 'Login trouble',
+  lastActivityAt: new Date().toISOString(),
+  lastMessageSide: 'creator' as const,
+  messageCount: 2,
+  unread: 1,
   id: ids.ticket,
   category: 'account' as const,
   status: 'open' as const,

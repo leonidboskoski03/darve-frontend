@@ -189,10 +189,10 @@ test('availability opt-in and reviewed queue claim use current revisions without
   await page.getByRole('button', { name: 'Become available for tickets', exact: true }).click();
   await expect(page.getByText('Available for new tickets', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Unassigned queue', exact: true }).click();
-  await page.getByRole('button', { name: 'Review claim', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit claim reason', exact: true }).click();
   expect(state.reads.some((path) => path.startsWith('/admin/v1/support/tickets/'))).toBe(false);
   await page
-    .getByLabel('Claim reason (required)', { exact: true })
+    .getByLabel('Claim reason (optional)', { exact: true })
     .fill('Reviewed queue assignment');
   await page.getByRole('button', { name: 'Confirm ticket claim', exact: true }).click();
   await expect(page.getByText('Synthetic creator question', { exact: true })).toBeVisible();

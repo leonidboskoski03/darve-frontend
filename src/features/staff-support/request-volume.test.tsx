@@ -1,4 +1,5 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createStaffAccess } from '@/services/staff-access/index';
 import { StaffWorkspace } from './workspace';
@@ -39,6 +40,11 @@ const staffSession = () => ({
   csrfToken: 's'.repeat(43),
 });
 const ticket = () => ({
+  creatorDisplayName: 'Ada Creator',
+  subject: 'Login trouble',
+  lastActivityAt: new Date().toISOString(),
+  lastMessageSide: 'creator' as const,
+  messageCount: 2,
   id: ids.ticket,
   category: 'account',
   status: 'open',
@@ -150,6 +156,167 @@ it.each([false, true])('counts page load/reload and an idle minute (ticket=%s)',
     );
     expect(paths.length - load).toBe(0);
     expect(paths.filter((p) => p.endsWith('/session'))).toHaveLength(1);
+  } finally {
+    cleanup();
+    access.stop();
+  }
+});
+
+it('shows useful rows and claims in one click with an audited default reason', async () => {
+  const session = staffSession();
+  session.permissions.push('tickets.queue.read');
+  const send = vi
+    .fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
+    .mockImplementation(async (input, init) => {
+      await Promise.resolve();
+      const path = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      ).pathname;
+      if (path.endsWith('/email-code'))
+        return new Response(JSON.stringify(errorBody()), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      let data: unknown = path.endsWith('/session')
+        ? session
+        : path.endsWith('/availability')
+          ? { available: true, revision: 1 }
+          : init?.method === 'POST'
+            ? { ticketId: ids.ticket }
+            : { items: [ticket()], nextCursor: null };
+      if (path.endsWith('/queue')) {
+        const t = ticket();
+        data = {
+          items: [
+            {
+              id: t.id,
+              category: t.category,
+              status: t.status,
+              createdAt: t.createdAt,
+              authorityRevision: t.authorityRevision,
+              creatorDisplayName: t.creatorDisplayName,
+              subject: t.subject,
+              lastActivityAt: t.lastActivityAt,
+              lastMessageSide: t.lastMessageSide,
+              messageCount: t.messageCount,
+              unread: t.unread,
+            },
+          ],
+          nextCursor: null,
+        };
+      }
+      return new Response(JSON.stringify(envelope(data)), {
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+  const access = createStaffAccess({
+    origin: 'https://staff.example.test',
+    frontendOrigin: 'https://staff.example.test',
+    authorizationEndpoint: 'https://identity.example.test/authorize',
+    fetcher: send,
+  });
+  access.start();
+  await access.inspect();
+  const onOpen = vi.fn();
+  try {
+    render(<StaffWorkspace access={access} onOpen={onOpen} onList={() => undefined} />);
+    expect(await screen.findByText('Login trouble')).toBeInTheDocument();
+    expect(screen.getByText(/Ada Creator.*Just now.*Creator wrote last/)).toBeInTheDocument();
+    expect(screen.getByText('1 unread')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unassigned queue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim ticket' }));
+    await vi.waitFor(() => expect(onOpen).toHaveBeenCalledWith(ids.ticket));
+    const claim = send.mock.calls.find(([input]) =>
+      (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).endsWith(
+        '/claims',
+      ),
+    );
+    expect(JSON.parse(typeof claim?.[1]?.body === 'string' ? claim[1].body : '{}')).toEqual({
+      expectedAuthorityRevision: 5,
+      reason: 'Taking this ticket',
+    });
+  } finally {
+    cleanup();
+    access.stop();
+  }
+});
+
+it('keeps a reply draft across hide/show but clears it when the session is revoked', async () => {
+  function GuardedWorkspace({ access }: { access: ReturnType<typeof createStaffAccess> }) {
+    const state = useSyncExternalStore(access.subscribe, access.getSnapshot);
+    return state.phase === 'authenticated' ? (
+      <StaffWorkspace
+        key={state.scope.id}
+        access={access}
+        id={ids.ticket}
+        onOpen={() => undefined}
+        onList={() => undefined}
+      />
+    ) : (
+      <p>Session closed</p>
+    );
+  }
+  const session = staffSession();
+  let revoked = false;
+  const send = vi
+    .fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
+    .mockImplementation(async (input) => {
+      await Promise.resolve();
+      const path = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      ).pathname;
+      if (path.endsWith('/email-code'))
+        return new Response(JSON.stringify(errorBody()), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        });
+      if (path.endsWith('/events'))
+        return new Response(new ReadableStream({ start() {} }), {
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      const data = path.endsWith('/session')
+        ? revoked
+          ? { state: 'signed_out' }
+          : session
+        : path.endsWith('/' + ids.ticket)
+          ? ticket()
+          : { items: [], nextCursor: null };
+      return new Response(JSON.stringify(envelope(data)), {
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+  const access = createStaffAccess({
+    origin: 'https://staff.example.test',
+    frontendOrigin: 'https://staff.example.test',
+    authorizationEndpoint: 'https://identity.example.test/authorize',
+    fetcher: send,
+  });
+  access.start();
+  await access.inspect();
+  try {
+    render(<GuardedWorkspace access={access} />);
+    const reply = await screen.findByLabelText('Creator reply (required)');
+    fireEvent.change(reply, { target: { value: 'Draft to keep' } });
+    const scope = access.getSnapshot().scope;
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(reply).toHaveValue('Draft to keep');
+    visibility.mockReturnValue('visible');
+    await act(async () => {
+      fireEvent(document, new Event('visibilitychange'));
+      await access.inspect();
+    });
+    expect(access.getSnapshot().scope).toBe(scope);
+    expect(reply).toHaveValue('Draft to keep');
+    revoked = true;
+    await act(async () => {
+      await access.inspect();
+      await flush();
+    });
+    expect(scope.signal.aborted).toBe(true);
+    expect(screen.queryByDisplayValue('Draft to keep')).not.toBeInTheDocument();
+    visibility.mockRestore();
   } finally {
     cleanup();
     access.stop();
