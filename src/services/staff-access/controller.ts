@@ -162,6 +162,7 @@ export function createStaffAccess({
       fetcher: options.fetcher,
     });
   function expire(scope: AuthorityScope, serverTime: string, expiresAt: string) {
+    if (timer) clearTimeout(timer);
     const deadline = now() + Date.parse(expiresAt) - Date.parse(serverTime);
     const tick = () => {
       if (!running || scope.signal.aborted) return;
@@ -177,7 +178,10 @@ export function createStaffAccess({
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = undefined;
     remember(error);
-    clear('checking');
+    const previous = snapshot;
+    const previousProof = proof;
+    const quiet = snapshot.phase === 'authenticated' && !force && !error;
+    if (!quiet) clear('checking');
     const scope = snapshot.scope;
     const task = (async () => {
       const [session, pending] = await Promise.all([
@@ -219,6 +223,23 @@ export function createStaffAccess({
         }
         holdLogout(false);
         logoutProof = null;
+      }
+      if (quiet) {
+        const unchanged =
+          pending.kind !== 'data' &&
+          state.state === 'authenticated' &&
+          state.staff.id === previous.staff?.id &&
+          state.staff.revision === previous.staff.revision &&
+          state.staff.role === previous.role &&
+          state.csrfToken === previousProof &&
+          state.authenticatedAt === previous.authenticatedAt &&
+          JSON.stringify(state.permissions) === JSON.stringify(previous.permissions);
+        if (!unchanged) {
+          clear('checking');
+          inspection = null;
+          void inspect(null, true);
+          return;
+        }
       }
       if (pending.kind === 'data') {
         proof = pending.data.data.csrfToken;
@@ -269,8 +290,7 @@ export function createStaffAccess({
     if (document.visibilityState !== 'hidden') void inspect();
   };
   const visibility = () => {
-    if (document.visibilityState === 'hidden') invalidate();
-    else focus();
+    if (document.visibilityState !== 'hidden') focus();
   };
 
   async function authorize(stepUp: boolean) {

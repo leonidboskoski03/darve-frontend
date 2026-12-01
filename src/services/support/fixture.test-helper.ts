@@ -29,6 +29,7 @@ export const syntheticSupportSession = {
 };
 export const envelope = (data: unknown) => ({ schemaVersion: 1, serverTime: stamp, data });
 export const ticket = (): SupportTicket => ({
+  subject: null,
   id: ids.ticket,
   category: 'account',
   status: 'open',

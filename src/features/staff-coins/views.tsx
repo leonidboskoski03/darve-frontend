@@ -1,10 +1,12 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
 import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm } from './forms';
 import { feeText, minorText } from './model';
 import { History, ReadFailure } from './history';
+import { useAccountSync } from './use-account-sync';
 export function Configuration({
   client,
   epoch,
@@ -94,6 +96,10 @@ export function Account({
       return { current, history };
     },
   });
+  const exhausted = useAccountSync(
+    !read.isError && read.data?.current.state === 'synchronization_pending',
+    read.refetch,
+  );
   if (!owner) return <p>Enter the immutable creator ID to read its coin account.</p>;
   if (read.isError)
     return (
@@ -124,6 +130,12 @@ export function Account({
             {current.progress} / {current.progressCap}
           </dd>
         </dl>
+        {exhausted && current.state === 'synchronization_pending' ? (
+          <p role="status">Synchronization is still pending. Automatic checks have stopped.</p>
+        ) : null}
+        <Button tone="quiet" disabled={read.isFetching} onClick={() => void read.refetch()}>
+          Refresh account
+        </Button>
         <AdjustmentForm
           key={current.revision}
           client={client}

@@ -1,4 +1,4 @@
-const paths = new Set(['/', '/staff/enrol', '/tickets', '/reviews', '/coins']);
+const paths = new Set(['/', '/staff/enrol', '/tickets', '/reviews', '/coins', '/bots']);
 const entryPaths = new Set([...paths, '/staff/verify-email']);
 export function staffCoinSearch(search: string) {
   if (search.length > 2048) return '';

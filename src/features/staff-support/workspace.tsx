@@ -32,6 +32,10 @@ export function StaffWorkspace({
             {access.getSnapshot().role === 'OWNER_ADMIN' ? 'Owner administrator' : 'Support'}
           </span>
           <nav aria-label="Staff workspace">
+            {access.getSnapshot().role === 'OWNER_ADMIN' &&
+            access.getSnapshot().permissions.includes('bots.read') ? (
+              <a href="/bots">DarveBot accounts</a>
+            ) : null}
             {access.getSnapshot().permissions.includes('coins.read') ? (
               <a href="/coins">Coin tools</a>
             ) : null}

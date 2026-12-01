@@ -201,6 +201,7 @@ test('creates a durable ticket only after an explicit plain-text form submit', a
   await page.goto(fixture());
   await expect(page.getByRole('heading', { name: 'No conversations on this page' })).toBeVisible();
   await page.getByRole('button', { name: 'New ticket', exact: true }).click();
+  await page.getByLabel('Subject (optional)', { exact: true }).fill('Login trouble');
   await page
     .getByLabel('Message (required)', { exact: true })
     .fill('Synthetic question <img src=x onerror=alert(1)>');
@@ -211,6 +212,7 @@ test('creates a durable ticket only after an explicit plain-text form submit', a
     page.getByText('Synthetic question <img src=x onerror=alert(1)>', { exact: true }),
   ).toBeVisible();
   expect(state.posts).toHaveLength(1);
+  expect(state.posts[0]?.body).toMatchObject({ subject: 'Login trouble' });
   expect(state.posts[0]?.key).toMatch(/^[a-f0-9-]{36}$/);
   await expect(page.locator('.support-messages img')).toHaveCount(0);
 });

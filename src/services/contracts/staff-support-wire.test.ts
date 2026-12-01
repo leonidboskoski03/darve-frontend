@@ -70,6 +70,7 @@ describe('pinned F08 browser contracts', () => {
   });
   it('rejects staff-only ticket fields at the creator transport boundary and retains redaction', async () => {
     const ticket = {
+      subject: null,
       id,
       category: 'stream',
       status: 'open',
@@ -82,6 +83,10 @@ describe('pinned F08 browser contracts', () => {
       readSequence: 0,
     };
     const staff = {
+      creatorDisplayName: 'Creator',
+      lastActivityAt: new Date().toISOString(),
+      lastMessageSide: 'creator',
+      messageCount: 1,
       ...ticket,
       ownerId: id,
       assigneeId: null,
@@ -120,7 +125,10 @@ describe('pinned F08 browser contracts', () => {
   });
   it('validates support hints separately from staff notes, message text and OBS events', () => {
     const data = { ticketId: id, revision: 2, readSequence: 0, unread: 1 };
-    const staff = { event: 'changed', data: { ...data, noteReadSequence: 0, noteUnread: 1 } };
+    const staff = {
+      event: 'changed',
+      data: { ...data, noteReadSequence: 0, noteUnread: 1 },
+    };
     expect(StaffSupportLiveEventSchema.safeParse(staff).success).toBe(true);
     expect(SupportLiveEventSchema.safeParse(staff).success).toBe(false);
     for (const event of ['changed', 'resync_required', 'heartbeat'])

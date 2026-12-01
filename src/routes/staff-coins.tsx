@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { StaffAccessScreen } from '@/features/staff-access/index';
 import { StaffCoins, type CoinToolSelection } from '@/features/staff-coins/index';
 import { StaffBots } from '@/features/staff-bots/index';
@@ -9,7 +9,8 @@ export function StaffCoinsRoute({ access }: { access: StaffAccess }) {
     [search, setSearch] = useSearchParams(),
     wrapper = useRef<HTMLDivElement>(null);
   const safe = new URLSearchParams(staffCoinSearch('?' + search.toString()));
-  const view = safe.get('view');
+  const location = useLocation();
+  const view = location.pathname === '/bots' ? 'bots' : safe.get('view');
   const selection: CoinToolSelection = {
     view:
       view === 'account' || view === 'prices' || view === 'fees' || view === 'bots'
@@ -25,6 +26,7 @@ export function StaffCoinsRoute({ access }: { access: StaffAccess }) {
         : 'Coin administration — Darve staff';
     wrapper.current?.querySelector<HTMLElement>('main')?.focus();
   }, [selection.view, selection.owner, selection.template]);
+  if (location.pathname === '/coins' && view === 'bots') return <Navigate to="/bots" replace />;
   if (snapshot.phase !== 'authenticated' || snapshot.error?.code === 'REAUTHENTICATION_REQUIRED')
     return <StaffAccessScreen access={access} />;
   if (

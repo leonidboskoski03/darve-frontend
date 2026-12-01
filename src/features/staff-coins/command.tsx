@@ -77,7 +77,7 @@ export function Command({ client, refresh }: { client: StaffCoinClient; refresh:
         <p role="status">
           {state.phase === 'recorded'
             ? state.outcome === 'synchronization_pending'
-              ? 'The server recorded the adjustment. Synchronization is pending. Refresh the canonical account and history; this receipt does not verify an available balance.'
+              ? 'The server recorded the adjustment. Check the current account below for synchronization and available balance.'
               : 'The server recorded the change. Current information is being read again.'
             : staffCoinMessage(new StaffCoinError(state.error!))}
         </p>
