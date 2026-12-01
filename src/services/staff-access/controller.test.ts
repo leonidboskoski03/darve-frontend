@@ -63,6 +63,55 @@ function authorization() {
   return url.href;
 }
 const instances: StaffAccess[] = [];
+it('caps a huge Retry-After at one hour with one automatic retry', async () => {
+  vi.useFakeTimers();
+  const f = fixture(authenticated());
+  const limited = error(429, 'RATE_LIMITED', 1);
+  limited.headers.set('Retry-After', '99999');
+  f.send.mockResolvedValueOnce(limited);
+  const started = Date.now();
+  await f.start();
+  expect(f.access.getSnapshot().retryAt).toBe(started + 3600000);
+  const before = f.send.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(3599999);
+  expect(f.send).toHaveBeenCalledTimes(before);
+  f.state.session = authenticated();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.send).toHaveBeenCalledTimes(before + 2);
+  expect(f.access.getSnapshot().phase).toBe('authenticated');
+});
+it('automatically retries a rate-limited session check once after Retry-After without focus storms', async () => {
+  vi.useFakeTimers();
+  const f = fixture(authenticated());
+  const limited = error(429, 'RATE_LIMITED', 1);
+  limited.headers.set('Retry-After', '60');
+  f.send.mockResolvedValueOnce(limited);
+  await f.start();
+  expect(f.access.getSnapshot().phase).toBe('unavailable');
+  const before = f.send.mock.calls.length;
+  for (let n = 0; n < 10; n++) {
+    window.dispatchEvent(new Event('focus'));
+    await f.access.inspect();
+  }
+  await vi.advanceTimersByTimeAsync(59999);
+  expect(f.send).toHaveBeenCalledTimes(before);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(f.send).toHaveBeenCalledTimes(before + 2);
+  expect(f.access.getSnapshot().phase).toBe('authenticated');
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(f.send).toHaveBeenCalledTimes(before + 2);
+});
+
+it('cancels a pending session retry when stopped', async () => {
+  vi.useFakeTimers();
+  const f = fixture();
+  f.send.mockResolvedValueOnce(error(429, 'RATE_LIMITED', 60));
+  await f.start();
+  const before = f.send.mock.calls.length;
+  f.access.stop();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(f.send).toHaveBeenCalledTimes(before);
+});
 afterEach(() => {
   instances.forEach((value) => value.stop());
   instances.length = 0;

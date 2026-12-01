@@ -235,6 +235,18 @@ the retired support launcher creates only labelled loopback tmpfs PostgreSQL/Red
 
 ### F08-03 staff entry and authority
 
+A6 follow-up (2026-12-01): session-check 429 responses with valid retry metadata
+schedule one pending inspection after the Retry-After delay, capped at one hour. Focus and
+visibility checks respect that delay; stopping the controller cancels the retry.
+Credential commands are never replayed automatically. The focused suite passes
+23 cases, including retry/cancellation, the huge-header cap and scripted HTTP-client request counts;
+the full local check passes 524 tests. Fresh desk and account-ticket loads/reloads
+make 4 and 8 requests respectively, each with one session check. Both add 0 HTTP
+requests during an idle minute with unchanged SSE heartbeats. This fixture omits
+focus transitions, stream rotation, user actions and optional linked contexts;
+it does not reproduce the reported local 38 requests/minute/window. Backend A6
+owns the session budget and trusted ingress setting.
+
 Authorized scope is the separate staff entry/build/origins, staff password-provider navigation, Darve email-code/enrollment/step-up/logout lifecycle, and local browser/API qualification. Source branch `feat/f08-staff-access` starts at integrated frontend dev `63d564b0b2bb5c54c5e6fa20182ae093c544c444` (PR20); backend pin remains `92e5e86763a57b66346f6d0832d9ed4f9549b05b`. No backend product change, ordinary database migration, external identity setup or Resend send is authorized by this slice.
 
 Implemented: independent `staff.html`/`dist-staff` and `vite.staff.config.ts`; localhost dev/preview on 5176/4176, separate browser-visible `STAFF_PUBLIC_` allowlist and staff API/authorization endpoint settings. The entry handles `/`, `/staff/enrol`, `/staff/verify-email` and the existing final-return destinations `/tickets`/`reviews`; the latter currently show staff access status, without fabricated ticket/review tools. The new screens use existing Inter/tokens/fields/buttons, with a responsive sign-in progress rail and explicit role acceptance. App/routes compose a lazy staff feature and independent QueryClient authority generation, without creator providers/features in the verified build graph. Staff-only services own private proof, canonical dual status reads, server-relative expiry, cache/draft cleanup, bounded cooldown, cross-tab/visibility invalidation and unknown-logout hold. Only the exact validated initial staff start can omit CSRF; pending/enrollment/session commands retain their applicable staff proof. External navigation pins endpoint, callback, state/nonce/PKCE and fresh-login parameters. Invitation fragments are stripped before mount/requests and discarded after transfer/consumption; no password, code, invitation or session proof enters browser storage.
