@@ -119,7 +119,10 @@ export function createStaffAccess({
   };
   const remember = (error: ApiFailure | null) => {
     if (error && [429, 503].includes(error.status ?? 0) && error.retryAfterSeconds !== null)
-      retryUntil = Math.max(retryUntil, now() + Math.max(1, error.retryAfterSeconds) * 1000);
+      retryUntil = Math.max(
+        retryUntil,
+        now() + Math.min(3600, Math.max(1, error.retryAfterSeconds)) * 1000,
+      );
   };
   function scheduleInspectionRetry() {
     if (retryTimer) clearTimeout(retryTimer);

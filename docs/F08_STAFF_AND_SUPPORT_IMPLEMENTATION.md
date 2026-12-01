@@ -236,11 +236,11 @@ the retired support launcher creates only labelled loopback tmpfs PostgreSQL/Red
 ### F08-03 staff entry and authority
 
 A6 follow-up (2026-12-01): session-check 429 responses with valid retry metadata
-schedule one pending inspection after the full Retry-After delay. Focus and
+schedule one pending inspection after the Retry-After delay, capped at one hour. Focus and
 visibility checks respect that delay; stopping the controller cancels the retry.
 Credential commands are never replayed automatically. The focused suite passes
-22 cases, including retry/cancellation and scripted HTTP-client request counts;
-the full local check passes 523 tests. Fresh desk and account-ticket loads/reloads
+23 cases, including retry/cancellation, the huge-header cap and scripted HTTP-client request counts;
+the full local check passes 524 tests. Fresh desk and account-ticket loads/reloads
 make 4 and 8 requests respectively, each with one session check. Both add 0 HTTP
 requests during an idle minute with unchanged SSE heartbeats. This fixture omits
 focus transitions, stream rotation, user actions and optional linked contexts;
