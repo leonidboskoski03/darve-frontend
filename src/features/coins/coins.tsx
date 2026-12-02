@@ -297,15 +297,15 @@ export function Coins({
       ) : (
         <BalanceHero
           value={account.data}
-          onCollect={
-            // Local / design preview only — never staging or production builds.
-            environment.appEnv === 'local'
-              ? () => {
+          {...(environment.appEnv === 'local'
+            ? {
+                // Local / design preview only — never staging or production builds.
+                onCollect: () => {
                   const base = shared ?? account.data.data.spendableBalance ?? '0';
                   writeCoinBalance((BigInt(base) + 40n).toString());
-                }
-              : undefined
-          }
+                },
+              }
+            : {})}
         />
       )}
 
