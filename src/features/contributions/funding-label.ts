@@ -6,7 +6,7 @@ export function fundingLabel(
   },
   seconds: number,
 ) {
-  if (value.funding.state === 'funded') return 'Goal reached — thank you!';
+  if (value.funding.state === 'funded') return 'Goal reached. Thank you!';
   if (value.funding.state === 'unsuccessful') return 'Funding closed';
   if (!value.checkoutAvailability.available) {
     switch (value.checkoutAvailability.reasonCode) {
@@ -15,7 +15,7 @@ export function fundingLabel(
       case 'deadline_passed':
         return 'Funding closed';
       case 'goal_reached':
-        return 'Goal reached — thank you!';
+        return 'Goal reached. Thank you!';
       case 'account_restricted':
       case 'source_unavailable':
       case 'payments_unconfigured':

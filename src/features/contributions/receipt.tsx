@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { moneyDisplay } from '@/design-system/money-display';
 import {
   contributionMessage,
-  contributionMoney,
   validReceiptId,
   type ContributionRuntime,
 } from '@/services/contributions/index';
@@ -34,8 +34,13 @@ export function ReceiptLookup({ onOpen }: { onOpen: (id: string) => void }) {
       </header>
       <form
         className="contribution-lookup"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          if (!id.trim()) {
+            setInvalid(true);
+            return;
+          }
           if (!validReceiptId(id.trim())) {
             setInvalid(true);
             return;
@@ -52,20 +57,20 @@ export function ReceiptLookup({ onOpen }: { onOpen: (id: string) => void }) {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            aria-required="true"
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? 'receipt-reference-error' : undefined}
             onChange={(event) => {
               setId(event.target.value);
               setInvalid(false);
             }}
-            required
           />
+          {invalid ? (
+            <p id="receipt-reference-error" className="ds-field__error" role="alert">
+              Enter a valid checkout reference.
+            </p>
+          ) : null}
         </label>
-        {invalid && (
-          <p id="receipt-reference-error" role="alert">
-            Enter a valid checkout reference.
-          </p>
-        )}
         <Button type="submit">Open private receipt</Button>
       </form>
       <p className="contribution-muted">
@@ -114,7 +119,7 @@ export function PrivateReceipt({
     },
     runtime.publicQueries,
   ).data?.data;
-  const fundedLabel = contributionMoney(
+  const fundedLabel = moneyDisplay(
     receipt?.amount.amountMinor ?? '0',
     receipt?.amount.currency ?? 'EUR',
   );
@@ -148,7 +153,7 @@ export function PrivateReceipt({
         )}
         {!visible ? (
           <p className="contribution-muted" role="status">
-            Private receipt hidden while this page is inactive.
+            This receipt is hidden for privacy. Reopen it from your confirmation link.
           </p>
         ) : query.isFetching && !receipt ? (
           <p className="contribution-muted" role="status">
@@ -190,9 +195,7 @@ export function PrivateReceipt({
             </h2>
             {receipt.paymentStatus === 'confirmed' ? (
               <p className="contribution-receipt__thanks">
-                {challengeTitle
-                  ? `Toward: ${challengeTitle}`
-                  : 'Thank you — your support is on the challenge.'}
+                Thank you. Your support is on the challenge.
               </p>
             ) : receipt.paymentStatus === 'failed' ? (
               <p className="contribution-muted">
@@ -203,28 +206,23 @@ export function PrivateReceipt({
                 Waiting for the payment provider. This usually takes a few seconds.
               </p>
             )}
+            {challengeTitle ? (
+              <p className="contribution-receipt__challenge">{challengeTitle}</p>
+            ) : null}
             <dl className="contribution-details">
               <div>
                 <dt>Contribution</dt>
-                <dd>{contributionMoney(receipt.amount.amountMinor, receipt.amount.currency)}</dd>
+                <dd>{moneyDisplay(receipt.amount.amountMinor, receipt.amount.currency)}</dd>
               </div>
               <div>
                 <dt>Payment processing fee</dt>
-                <dd>
-                  {contributionMoney(receipt.darveFee.amountMinor, receipt.darveFee.currency)}
-                </dd>
+                <dd>{moneyDisplay(receipt.darveFee.amountMinor, receipt.darveFee.currency)}</dd>
               </div>
               <div>
                 <dt>{receipt.verifiedPayments[0]?.paidAt ? 'Paid' : 'Checkout started'}</dt>
                 <dd>{time(receipt.verifiedPayments[0]?.paidAt ?? receipt.createdAt)}</dd>
               </div>
             </dl>
-            <a
-              className="contribution-receipt__link"
-              href={'/contribute/' + receipt.publicChallengeId}
-            >
-              {challengeTitle ?? 'View the public challenge'}
-            </a>
             {receipt.verifiedPayments.some((payment) => payment.eligibility === 'unclassified') && (
               <p className="contribution-muted">
                 We’re checking whether this payment counts toward the goal.
@@ -238,9 +236,6 @@ export function PrivateReceipt({
           onAcknowledged={() => heading.current?.focus()}
         />
       </div>
-      <p className="contribution-footnote">
-        <a href="/receipts">Look up another receipt</a>
-      </p>
     </>
   );
 }

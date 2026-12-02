@@ -14,6 +14,11 @@ export type Receiving = StripeReceiving | PayPalReceiving;
 export type Client = ReturnType<typeof createReceivingClient>;
 export type Reading = { status: Receiving['data']; deadline: number | null };
 export const providerName = { stripe: 'Stripe', paypal: 'PayPal' } as const;
+/** Public provider dashboards — not Darve login links. */
+export const providerDashboard = {
+  stripe: 'https://dashboard.stripe.com/',
+  paypal: 'https://www.paypal.com/businessmanage/home',
+} as const;
 export const flowProvider = (flow: Flow): Provider => (flow === 'paypal' ? 'paypal' : 'stripe');
 export const statusText: Record<Receiving['data']['state'], [string, string]> = {
   unconfigured: [
@@ -27,7 +32,7 @@ export const statusText: Record<Receiving['data']['state'], [string, string]> = 
     'The provider result needs to be reconciled. Check current status before taking another setup action.',
   ],
   restricted: ['Restricted', 'The provider has not confirmed all requirements for receiving.'],
-  ready: ['Connected', 'The provider confirmed receiving in the test environment.'],
+  ready: ['Ready to receive', 'Tips and challenge payouts can reach this account.'],
   unavailable: [
     'Verification unavailable',
     'Current receiving capability could not be confirmed. Verify again before relying on it.',
@@ -37,7 +42,7 @@ export const statusText: Record<Receiving['data']['state'], [string, string]> = 
 
 export function receivingMessage(error: unknown, setup = false) {
   if (error instanceof ReceivingError) {
-    if (error.problem.status === 429) return 'Too many attempts — wait a minute.';
+    if (error.problem.status === 429) return 'Too many attempts. Wait a minute.';
     if (error.problem.code === 'STALE_VERSION' || error.problem.code === 'CONFLICT')
       return 'The connection or setup has changed. Check current status and review your next action.';
     if (error.problem.code === 'RECONCILIATION_REQUIRED')

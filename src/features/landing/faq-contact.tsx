@@ -20,7 +20,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Can I control Darve from my phone while I'm streaming?",
-    a: 'Yes. Open your Darve dashboard on your phone and run everything from there — start a collection, pick a challenge and watch funding live — without alt-tabbing out of your game.',
+    a: 'Yes. Open your Darve dashboard on your phone and run everything from there: start a collection, pick a challenge, and watch funding live, without alt-tabbing out of your game.',
   },
   {
     q: 'Do I approve challenges before they go live?',
@@ -28,7 +28,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Does Darve take a percentage?',
-    a: 'Fees and payment processing costs depend on the applicable product and payment setup. Check the current terms before launching a funded challenge.',
+    a: "Darve takes a 10% platform fee on tips and payouts. Stripe or PayPal's own processing fees may also apply. Check the current terms before launching a funded challenge.",
   },
   {
     q: 'How does Darve increase engagement?',
@@ -65,10 +65,9 @@ export function FaqContact() {
           </p>
         </div>
         <div className="faq-list dv-reveal">
-          {FAQ_ITEMS.map((item, index) => (
+          {FAQ_ITEMS.map((item) => (
             <details className="faq-item" key={item.q}>
               <summary>
-                <span className="faq-num">{String(index + 1).padStart(2, '0')}</span>
                 <span className="faq-q">{item.q}</span>
                 <span aria-hidden="true" className="faq-plus" />
               </summary>
@@ -87,10 +86,9 @@ export function FaqContact() {
               <br />
               <span>TALK.</span>
             </h2>
-            <p className="dv-reveal">Questions, ideas, feedback? We&apos;re listening.</p>
           </div>
           <a className="contact-email dv-reveal" href="mailto:support@darve.app">
-            <span>GET IN TOUCH</span>
+            <span>Get in touch</span>
             <strong>support@darve.app</strong>
             <span aria-hidden="true" className="contact-arrow">
               ↗
@@ -105,7 +103,13 @@ export function FaqContact() {
             <a className="footer-brand" href="/" aria-label="Darve home">
               <Brand wordmark />
             </a>
-            <span>Built for streamers. Powered by the audience.</span>
+            <nav className="landing-legal" aria-label="Legal">
+              <a href="/legal/terms">Terms and Conditions</a>
+              <span aria-hidden="true" className="landing-legal__sep" />
+              <a href="/privacy">Privacy Policy</a>
+              <span aria-hidden="true" className="landing-legal__sep" />
+              <a href="/safety">Safety Guidelines</a>
+            </nav>
           </div>
           <div aria-label="Social media" className="landing-socials">
             <a
@@ -162,12 +166,6 @@ export function FaqContact() {
         </div>
         <div className="footer-lower">
           <span className="footer-copy">© 2026 DARVE</span>
-          <nav className="landing-legal" aria-label="Legal">
-            <a href="/privacy">Privacy</a>
-            <a href="/legal/terms">Terms</a>
-            <a href="/safety">Safety</a>
-          </nav>
-          <span className="footer-tag">Built for the moments that matter.</span>
         </div>
       </footer>
     </>

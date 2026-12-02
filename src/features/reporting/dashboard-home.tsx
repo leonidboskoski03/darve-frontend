@@ -47,9 +47,14 @@ export function DashboardHome({
     <div className={'dashboard-home' + (challengeBlocksStart ? ' has-active-challenge' : '')}>
       <MobileRemoteTip />
       <CurrentChallenge session={session} snapshot={snapshot} />
+      {challengeBlocksStart ? (
+        <p className="dashboard-home__unlock-note">
+          New collections unlock when this challenge ends.
+        </p>
+      ) : null}
 
       <div className="dashboard-home__tools">
-        {collectionNode}
+        {challengeBlocksStart ? null : collectionNode}
         {obs}
       </div>
 

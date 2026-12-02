@@ -19,6 +19,7 @@ export function TicketThread({
 }) {
   const [epoch, setEpoch] = useState(0);
   const [body, setBody] = useState('');
+  const [bodyError, setBodyError] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const markedSequence = useRef(0);
   const reset = useCallback(() => {
@@ -148,7 +149,7 @@ export function TicketThread({
                     <strong>{fromYou ? 'You' : 'Darve support'}</strong>
                     <time dateTime={message.createdAt}>{date(message.createdAt)}</time>
                   </div>
-                  <p className={message.redacted ? 'support-muted' : ''}>
+                  <p className={message.redacted ? 'support-muted' : undefined}>
                     {message.redacted ? 'This message is no longer available.' : message.body}
                   </p>
                 </li>
@@ -157,13 +158,19 @@ export function TicketThread({
           </ol>
           {!data.messages.items.length ? (
             <p className="support-muted support-messages-empty">
-              No messages yet. Say hello below.
+              No messages yet. Write your reply below.
             </p>
           ) : null}
           <form
             className="support-reply"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              if (!body.trim()) {
+                setBodyError('Enter a reply before sending.');
+                return;
+              }
+              setBodyError(null);
               command.run(() => client.prepareReply(data.ticket, body));
             }}
           >
@@ -171,17 +178,27 @@ export function TicketThread({
               <span className="sr-only">Your message</span>
               <textarea
                 className="ds-input support-textarea support-reply__input"
-                required
                 maxLength={8000}
                 disabled={command.blocked}
                 value={body}
                 placeholder={
                   data.ticket.status === 'resolved'
                     ? 'Reply to reopen this conversation…'
-                    : 'Write a message…'
+                    : 'Write a reply…'
                 }
-                onChange={(event) => setBody(event.target.value)}
+                onChange={(event) => {
+                  setBody(event.target.value);
+                  setBodyError(null);
+                }}
+                aria-required="true"
+                aria-invalid={bodyError ? true : undefined}
+                aria-describedby={bodyError ? 'support-reply-error' : undefined}
               />
+              {bodyError ? (
+                <span id="support-reply-error" className="ds-field__error" role="alert">
+                  {bodyError}
+                </span>
+              ) : null}
             </label>
             <div className="support-reply__bar">
               <span className="support-muted">{body.length.toLocaleString()} / 8,000</span>

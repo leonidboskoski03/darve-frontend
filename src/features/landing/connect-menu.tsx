@@ -67,7 +67,7 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span>CONNECT</span>
+        <span>Connect</span>
         <svg
           aria-hidden="true"
           className="landing-connect__chevron"

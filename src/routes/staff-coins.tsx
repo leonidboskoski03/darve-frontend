@@ -15,7 +15,7 @@ export function StaffCoinsRoute({ access }: { access: StaffAccess }) {
     template: safe.get('template') ?? '',
   };
   useEffect(() => {
-    document.title = 'Coin administration — Darve staff';
+    document.title = 'Coin administration · Darve staff';
     wrapper.current?.querySelector<HTMLElement>('main')?.focus();
   }, [selection.view, selection.owner, selection.template]);
   if (snapshot.phase !== 'authenticated' || snapshot.error?.code === 'REAUTHENTICATION_REQUIRED')

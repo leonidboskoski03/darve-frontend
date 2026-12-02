@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { MenuSelect } from '@/design-system/menu-select';
 import {
   CheckoutError,
   checkoutMessage,
@@ -25,6 +26,7 @@ export function CheckoutFlow({
   const [confirmed, setConfirmed] = useState(false);
   const [held, setHeld] = useState<CheckoutAttempt | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; provider?: string }>({});
   const mutation = useMutation({
     mutationFn: (attempt: CheckoutAttempt) => runtime.payments.create(attempt),
     retry: false,
@@ -56,6 +58,7 @@ export function CheckoutFlow({
         Redirect checkout
       </h2>
       <form
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (mutation.isPending) return;
@@ -64,9 +67,17 @@ export function CheckoutFlow({
             if (!confirmed) return;
             let attempt = held;
             if (!attempt) {
-              if (!current || !provider) return;
+              const nextErrors: { amount?: string; provider?: string } = {};
+              const parsed = Number(amount);
+              if (amount.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
+                nextErrors.amount = 'Enter a valid amount greater than 0.';
+              }
+              if (!provider) nextErrors.provider = 'Choose a payment method.';
+              setFieldErrors(nextErrors);
+              if (nextErrors.amount || nextErrors.provider || !current || !provider) return;
               attempt = runtime.payments.prepare(current, provider, amount);
             }
+            setFieldErrors({});
             setHeld(attempt);
             mutation.mutate(attempt);
           } catch (error) {
@@ -85,25 +96,45 @@ export function CheckoutFlow({
               inputMode="decimal"
               value={amount}
               autoComplete="off"
-              onChange={(event) => setAmount(event.target.value)}
-              required
+              onChange={(event) => {
+                setAmount(event.target.value);
+                setFieldErrors((current) => ({ ...current, amount: undefined }));
+              }}
+              aria-required="true"
+              aria-invalid={fieldErrors.amount ? true : undefined}
+              aria-describedby={fieldErrors.amount ? 'checkout-amount-error' : undefined}
             />
+            {fieldErrors.amount ? (
+              <span id="checkout-amount-error" className="ds-field__error" role="alert">
+                {fieldErrors.amount}
+              </span>
+            ) : null}
           </label>
           <label className="ds-field">
-            <span className="ds-field__label">Payment method</span>
-            <select
-              className="ds-input"
+            <span className="ds-field__label" id="checkout-method-label">
+              Payment method
+            </span>
+            <MenuSelect
               value={provider}
-              onChange={(event) => setProvider(event.target.value as 'stripe' | 'paypal' | '')}
-              required
-            >
-              <option value="">Choose a method</option>
-              {methods.map((method) => (
-                <option key={method} value={method}>
-                  {method === 'stripe' ? 'Stripe' : 'PayPal'}
-                </option>
-              ))}
-            </select>
+              aria-labelledby="checkout-method-label"
+              placeholder="Choose a method"
+              options={[
+                { value: '', label: 'Choose a method', disabled: true },
+                ...methods.map((method) => ({
+                  value: method,
+                  label: method === 'stripe' ? 'Stripe' : 'PayPal',
+                })),
+              ]}
+              onChange={(next) => {
+                setProvider(next as 'stripe' | 'paypal' | '');
+                setFieldErrors((current) => ({ ...current, provider: undefined }));
+              }}
+            />
+            {fieldErrors.provider ? (
+              <span id="checkout-provider-error" className="ds-field__error" role="alert">
+                {fieldErrors.provider}
+              </span>
+            ) : null}
           </label>
           {current?.fundingWindow && (
             <p className="contribution-viewer-text">{current.fundingWindow.disclosure}</p>

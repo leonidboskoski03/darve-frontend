@@ -51,19 +51,22 @@ export function Dashboard({
           className="report-panel report-panel--account"
           aria-labelledby="dash-history-title"
         >
-          <h2 id="dash-history-title">Analytics · All time</h2>
-          <div className="report-earned">
-            <p className="report-earned__label">Total earned</p>
-            <p className="report-earned__value">
-              {totalTippedInEur(value.history.contributionsByCurrency)}
-            </p>
-            <p className="report-earned__note">EUR + USD tips, shown in euros</p>
+          <h2 id="dash-history-title" className="report-panel__title--quiet">
+            Analytics
+          </h2>
+          <div className="report-glance">
+            <div className="report-earned">
+              <p className="report-earned__label">Total earned</p>
+              <p className="report-earned__value">
+                {totalTippedInEur(value.history.contributionsByCurrency)}
+              </p>
+            </div>
+            <Totals value={value.history} plain />
           </div>
-          <Totals value={value.history} plain />
           <p className="report-payouts-link">
             <a href="/account/payments">View payouts</a>
           </p>
-          <h3 className="report-money__heading">By currency</h3>
+          <h3 className="report-money__heading report-money__heading--quiet">By currency</h3>
           <CurrencyRows rows={value.history.contributionsByCurrency} hideUnavailable plain />
         </section>
       ) : null}

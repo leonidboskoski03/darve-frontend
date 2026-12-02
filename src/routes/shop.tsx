@@ -25,7 +25,7 @@ function Configured() {
 export function Component() {
   const session = useContext(CreatorSessionContext);
   useEffect(() => {
-    document.title = 'Shop — Darve';
+    document.title = 'Shop · Darve';
   }, []);
   return session?.origin ? (
     <Configured />

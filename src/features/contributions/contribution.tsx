@@ -24,6 +24,7 @@ export function Contribution({
 }) {
   const [amount, setAmount] = useState({ text: '10', revision: 0 });
   const [guestName, setGuestName] = useState('');
+  const [guestTouched, setGuestTouched] = useState(false);
   const [method, setMethod] = useState<PayMethod>('stripe');
   const query = useQuery(
     {
@@ -68,6 +69,13 @@ export function Contribution({
         : 'stripe';
   const showStripe = activeMethod === 'stripe';
   const showPaypal = activeMethod === 'paypal';
+  const identityReady = guestName.trim().length > 0;
+  const guestError = guestTouched && !identityReady ? 'Enter your username to continue.' : null;
+  const amountError =
+    amount.text.trim() === '' || Number(amount.text) <= 0
+      ? 'Enter a valid amount greater than 0.'
+      : null;
+
   return (
     <>
       <div className="contribution-panel">
@@ -94,21 +102,33 @@ export function Contribution({
             <AmountPicker
               amount={amount.text}
               currency={value.terms.goal.currency}
+              error={amountError}
               onAmount={(text) =>
                 setAmount((current) => ({ text, revision: current.revision + 1 }))
               }
             />
             <label className="contribution-guest-name ds-field">
-              <span className="ds-field__label">Your name (optional)</span>
+              <span className="ds-field__label">Your username</span>
               <input
                 className="ds-input"
                 type="text"
                 name="guest-display-name"
                 autoComplete="nickname"
                 placeholder="your_username"
+                aria-required="true"
+                aria-invalid={guestError ? true : undefined}
+                aria-describedby={guestError ? 'guest-name-error' : undefined}
                 value={guestName}
                 onChange={(event) => setGuestName(event.target.value)}
+                onBlur={() => setGuestTouched(true)}
               />
+              {guestError ? (
+                <span id="guest-name-error" className="ds-field__error" role="alert">
+                  {guestError}
+                </span>
+              ) : (
+                <span className="contribution-guest-name__hint">Required to continue</span>
+              )}
             </label>
             {(stripeReady || paypalReady) && (
               <div
@@ -144,6 +164,7 @@ export function Contribution({
                 challenge={value}
                 picked={amount}
                 quoteQuery={quotes.stripe}
+                identityReady={identityReady && !amountError}
               />
             )}
             {showPaypal && (
@@ -152,6 +173,7 @@ export function Contribution({
                 challenge={value}
                 picked={amount}
                 quoteQuery={quotes.paypal}
+                identityReady={identityReady && !amountError}
               />
             )}
             <p className="contribution-secure">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { StaffAdminClient, StaffMember } from '@/services/staff-admin/index';
 import { TextField } from '@/design-system/text-field';
+import { MenuSelect } from '@/design-system/menu-select';
 import type { AdminCommand } from './use-command';
 import { ReviewedAction } from './reviewed-action';
 export function MemberActions({
@@ -78,20 +79,23 @@ export function InvitationActions({
         this action does not send email. Pending invitations have no listing endpoint, so revocation
         requires a known invitation ID.
       </p>
-      <label htmlFor="staff-invite-kind">Identity binding</label>
-      <select
+      <label id="staff-invite-kind-label" htmlFor="staff-invite-kind">
+        Identity binding
+      </label>
+      <MenuSelect
         id="staff-invite-kind"
-        className="ds-input"
+        aria-labelledby="staff-invite-kind-label"
         disabled={command.blocked}
         value={kind}
-        onChange={(event) => {
-          setKind(event.target.value === 'subject' ? 'subject' : 'email');
+        options={[
+          { value: 'email', label: 'Verified email' },
+          { value: 'subject', label: 'Immutable provider subject' },
+        ]}
+        onChange={(next) => {
+          setKind(next === 'subject' ? 'subject' : 'email');
           setIdentity('');
         }}
-      >
-        <option value="email">Verified email</option>
-        <option value="subject">Immutable provider subject</option>
-      </select>
+      />
       <TextField
         label="Invited identity"
         value={identity}
@@ -99,19 +103,20 @@ export function InvitationActions({
         disabled={command.blocked}
         onChange={(event) => setIdentity(event.target.value)}
       />
-      <label htmlFor="staff-invite-role">Invited role</label>
-      <select
+      <label id="staff-invite-role-label" htmlFor="staff-invite-role">
+        Invited role
+      </label>
+      <MenuSelect
         id="staff-invite-role"
-        className="ds-input"
+        aria-labelledby="staff-invite-role-label"
         disabled={command.blocked}
         value={role}
-        onChange={(event) =>
-          setRole(event.target.value === 'OWNER_ADMIN' ? 'OWNER_ADMIN' : 'SUPPORT')
-        }
-      >
-        <option value="SUPPORT">Support</option>
-        <option value="OWNER_ADMIN">Owner administrator</option>
-      </select>
+        options={[
+          { value: 'SUPPORT', label: 'Support' },
+          { value: 'OWNER_ADMIN', label: 'Owner administrator' },
+        ]}
+        onChange={(next) => setRole(next === 'OWNER_ADMIN' ? 'OWNER_ADMIN' : 'SUPPORT')}
+      />
       <ReviewedAction
         key={kind + identity + role}
         title="Create staff invitation"

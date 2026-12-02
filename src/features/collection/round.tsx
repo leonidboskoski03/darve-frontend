@@ -194,7 +194,7 @@ export function CollectionRound({
 
       {!fresh ? (
         <p role="status" className="collection-warning">
-          Connection blipped. Collection can keep running — wait a moment before stopping.
+          Connection blipped. Collection can keep running. Wait a moment before stopping.
         </p>
       ) : null}
       <CollectionProblem error={query.error} />
@@ -222,7 +222,7 @@ export function CollectionRound({
           <CollectionLiveIdeas origin={origin} scope={snapshot.scope} roundId={roundId} />
         ) : (
           <section className="collection-panel collection-ideas">
-            <p className="collection-muted">Almost ready — ideas are not collected yet.</p>
+            <p className="collection-muted">Almost ready. Ideas are not collected yet.</p>
           </section>
         )}
         <CollectionLaunchPanel

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/button';
+import { moneyDisplay } from '@/design-system/money-display';
 import {
-  contributionMoney,
   loadQuickPaySdk,
   quickPayMessage,
   quickPayMinor,
@@ -20,11 +20,14 @@ export function QuickPay({
   challenge,
   picked,
   quoteQuery,
+  identityReady = true,
 }: {
   runtime: ContributionRuntime;
   challenge: PublicChallengeDto | null;
   picked: PrimaryAmount;
   quoteQuery: PrimaryQuotes['paypal'];
+  /** Guest username must be present before checkout can start. */
+  identityReady?: boolean;
 }) {
   const [rejectedKey, setRejectedKey] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress>('idle');
@@ -64,22 +67,39 @@ export function QuickPay({
         ].join(':')
       : null;
   const reviewed = reviewKey !== null && rejectedKey !== reviewKey;
-  const setup = useRef({ reviewed, challenge, amountMinor, quote, available, amount });
+  const setup = useRef({
+    reviewed,
+    challenge,
+    amountMinor,
+    quote,
+    available,
+    amount,
+    identityReady,
+  });
   useEffect(() => {
-    setup.current = { reviewed, challenge, amountMinor, quote, available, amount };
-  }, [reviewed, challenge, amountMinor, quote, available, amount]);
+    setup.current = {
+      reviewed,
+      challenge,
+      amountMinor,
+      quote,
+      available,
+      amount,
+      identityReady,
+    };
+  }, [reviewed, challenge, amountMinor, quote, available, amount, identityReady]);
 
   const createOrder = useCallback(() => {
     if (orderPromise.current) return orderPromise.current;
     const current = setup.current;
     if (
+      !current.identityReady ||
       !current.reviewed ||
       !current.challenge ||
       !current.amountMinor ||
       !current.quote ||
       !current.available
     )
-      return Promise.reject(new Error('Review the amount and fee before continuing'));
+      return Promise.reject(new Error('Enter your username before continuing'));
     const held =
       attempt.current ??
       runtime.quickPay.prepare(current.challenge, current.amountMinor, current.quote);
@@ -139,7 +159,8 @@ export function QuickPay({
     merchantId = quote?.merchantId,
     currency = quote?.currency,
     attributionId = quote?.attributionId;
-  const showButtons = reviewed && progress !== 'confirmed' && progress !== 'pending';
+  const showButtons =
+    identityReady && reviewed && progress !== 'confirmed' && progress !== 'pending';
   useEffect(() => {
     if (
       !showButtons ||
@@ -207,7 +228,7 @@ export function QuickPay({
       </h2>
       {progress === 'confirmed' ? (
         <p role="status">
-          <strong>Payment confirmed</strong> — <a href={'/receipts/' + receiptId}>View receipt</a>
+          <strong>Payment confirmed.</strong> <a href={'/receipts/' + receiptId}>View receipt</a>
         </p>
       ) : (
         <>
@@ -223,8 +244,8 @@ export function QuickPay({
                 onChange={(event) => setRejectedKey(event.target.checked ? null : reviewKey)}
               />
               <span className="contribution-consent__fee">
-                {contributionMoney(quote.feeMinor, quote.currency)} payment processing fee · Darve
-                takes 0%
+                {moneyDisplay(quote.feeMinor, quote.currency)} payment processing fee · Darve takes
+                10%
               </span>
             </label>
           )}

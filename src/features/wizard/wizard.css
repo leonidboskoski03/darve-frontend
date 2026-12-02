@@ -132,7 +132,7 @@
 .wizard__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -250,6 +250,103 @@
   margin-bottom: 0;
 }
 
+.wizard__overlay-create,
+.wizard__overlay-link {
+  display: grid;
+  gap: 12px;
+}
+
+.wizard__overlay-status {
+  margin: 0;
+  color: var(--landing-muted);
+  font-family: var(--landing-font);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.wizard__overlay-create .obs-confirm,
+.wizard__overlay-link .obs-url-field {
+  color: inherit;
+}
+
+/* Local OBS URL styles (keep wizard free of overlay-settings imports). */
+.wizard .obs-actions {
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+}
+
+.wizard .obs-actions__hint {
+  margin: 0;
+  max-width: 28rem;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.wizard .obs-url-privacy {
+  margin: 0.35rem 0 0;
+  max-width: 28rem;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.wizard .obs-url-field {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.wizard .obs-url-field > span {
+  color: var(--landing-muted);
+  font-size: 13px;
+}
+
+.wizard .obs-url-field__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.wizard .obs-url-field__row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.55rem;
+  padding: 0 0.75rem;
+  border: 1px solid #3a303a;
+  border-radius: 10px;
+  background: #100e12;
+  color: #d4d4d8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--landing-mono);
+  font-size: 0.8125rem;
+}
+
+.wizard .obs-url-toggle {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--landing-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wizard .obs-url-toggle:hover {
+  color: #fff;
+}
+
+.wizard .obs-copy.is-copied {
+  border-color: color-mix(in srgb, #3ecf8e 45%, #2a2a30) !important;
+  color: #9fefc2 !important;
+}
+
 .wizard__copy-row {
   display: flex;
   gap: 8px;
@@ -339,25 +436,25 @@
   gap: 10px;
 }
 
-/* Match landing CONNECT pill exactly */
+/* Match Start collection: sentence case, body font, semibold */
 .wizard__btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  height: 42px;
-  min-height: 42px;
-  padding: 0 22px;
-  border-radius: 9999px;
+  gap: 10px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
   border: 1px solid transparent;
   font-family: var(--landing-font);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.075em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: normal;
   line-height: 1;
   text-decoration: none;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
   box-shadow: none;
   cursor: pointer;
@@ -380,9 +477,22 @@
 
 .wizard__btn--primary:hover:not(:disabled),
 .wizard__btn--primary:focus-visible:not(:disabled) {
-  background: #fff;
-  border-color: #fff;
-  color: var(--landing-accent);
+  background: #b81484;
+  border-color: #b81484;
+  color: #fff;
+}
+
+.wizard__btn--secondary {
+  background: #1a161c;
+  border-color: #4a404a;
+  color: #fff;
+}
+
+.wizard__btn--secondary:hover:not(:disabled),
+.wizard__btn--secondary:focus-visible:not(:disabled) {
+  background: #241e26;
+  border-color: #6a5a6a;
+  color: #fff;
 }
 
 .wizard__btn--ghost {
@@ -393,9 +503,9 @@
 
 .wizard__btn--ghost:hover,
 .wizard__btn--ghost:focus-visible {
-  background: #fff;
-  border-color: #fff;
-  color: var(--landing-accent);
+  background: #1a161c;
+  border-color: #6a5a6a;
+  color: #fff;
 }
 
 .wizard__btn--block {
@@ -403,10 +513,22 @@
   margin-top: 4px;
 }
 
+.wizard__btn__mark {
+  display: inline-flex;
+  flex: none;
+  color: currentColor;
+}
+
+.wizard__btn__mark svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .wizard__providers {
   display: grid;
   gap: 10px;
-  margin: 4px 0 0;
+  margin: 4px 0 28px;
 }
 
 .wizard__providers .wizard__btn--block {
@@ -422,7 +544,8 @@
   background: transparent;
   border-color: transparent;
   color: var(--landing-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: normal;
+  font-weight: 600;
 }
 
 .wizard__btn--quiet:hover,

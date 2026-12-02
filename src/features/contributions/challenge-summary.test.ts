@@ -11,14 +11,14 @@ describe('viewer funding status', () => {
 
   it('distinguishes a confirmed goal from an unsuccessful close even at zero seconds', () => {
     expect(fundingLabel({ ...open, funding: { state: 'funded' } }, 0)).toBe(
-      'Goal reached — thank you!',
+      'Goal reached. Thank you!',
     );
     expect(fundingLabel({ ...open, funding: { state: 'unsuccessful' } }, 0)).toBe('Funding closed');
   });
 
   it.each([
     ['reconciliation_required', 'Confirming a payment…'],
-    ['goal_reached', 'Goal reached — thank you!'],
+    ['goal_reached', 'Goal reached. Thank you!'],
     ['deadline_passed', 'Funding closed'],
     ['receiving_unavailable', 'Contributions unavailable'],
     ['payments_unconfigured', 'Contributions unavailable'],

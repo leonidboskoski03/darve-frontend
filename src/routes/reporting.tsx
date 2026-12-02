@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { CreatorAccess, ConnectionSummary } from '@/features/creator-access/index';
 import { DashboardCollection } from '@/features/collection/index';
@@ -15,7 +15,10 @@ import { CollectedIdeas } from '@/features/suggestion-review/index';
 
 function Configured() {
   const { controller, snapshot } = useCreatorSession(),
-    { pathname } = useLocation(),
+    location = useLocation(),
+    { pathname } = location,
+    routeState: unknown = location.state,
+    navigate = useNavigate(),
     { challengeId, roundId } = useParams(),
     [search, setSearch] = useSearchParams();
   if (snapshot.phase !== 'authenticated' || snapshot.user?.termsStatus.status !== 'accepted')
@@ -67,7 +70,24 @@ function Configured() {
     <DashboardHome
       session={controller}
       scope={snapshot.scope}
-      collection={<DashboardCollection {...runtime} />}
+      collection={
+        <DashboardCollection
+          {...runtime}
+          routeState={routeState}
+          onClearRouteState={() => {
+            void navigate('/dashboard', { replace: true, state: null });
+          }}
+          onRoundFinished={(finishedRoundId) => {
+            void navigate(
+              {
+                pathname: '/dashboard',
+                search: `?round=${encodeURIComponent(finishedRoundId)}`,
+              },
+              { replace: true, state: null },
+            );
+          }}
+        />
+      }
       obs={<DashboardOverlay session={controller} scope={snapshot.scope} />}
       connections={<ConnectionSummary session={controller} scope={snapshot.scope} />}
       challengesView={search.get('challenges')}
@@ -101,7 +121,7 @@ export function Component() {
             ? 'Challenge'
             : pathname === '/challenges'
               ? 'History'
-              : 'Challenges') + ' — Darve';
+              : 'Challenges') + ' · Darve';
   }, [pathname]);
   return session?.origin ? (
     <Configured />

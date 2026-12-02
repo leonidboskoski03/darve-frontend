@@ -1,12 +1,16 @@
 import { creatorTime } from '@/shared/creator-time';
 import { useEffect, useRef, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { Check, ExternalLink } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { controlStyles } from '@/design-system/control-styles';
 import { Dialog } from '@/design-system/dialog';
+import { PageIntro } from '@/design-system/page-intro';
 import type { CreatorSession } from '@/services/creator-session/index';
 import { createReceivingClient } from '@/services/receiving/index';
 import {
   flowProvider,
+  providerDashboard,
   providerName,
   receivingMessage,
   statusText,
@@ -33,11 +37,11 @@ function ProviderMark({ provider }: { provider: Provider }) {
   return (
     <span className={'payout-mark payout-mark--' + provider} aria-hidden="true">
       {provider === 'stripe' ? (
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 7.667 0 4.764 2.372 4.764 6.248c0 4.108 2.756 5.75 7.23 7.414 2.427.917 3.245 1.563 3.245 2.558 0 .978-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C6.417 22.93 9.435 24 12.99 24c4.719 0 8.03-2.355 8.03-6.386 0-4.035-2.48-5.696-7.044-8.464z" />
         </svg>
       ) : (
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.311.76-4.825.76-4.825a.932.932 0 0 1 .922-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z" />
         </svg>
       )}
@@ -143,67 +147,89 @@ function ProviderCard({
     });
   }
 
+  const connected =
+    !!account && !['not_connected', 'unconfigured', 'revoked'].includes(account.state);
+
   return (
     <section className="payout-provider" aria-labelledby={'payout-' + provider}>
-      <div className="payout-provider-heading">
+      <header className="payout-provider-heading">
         <ProviderMark provider={provider} />
-        <div>
-          <h2 id={'payout-' + provider}>{name}</h2>
-          <p>{provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account'}</p>
-        </div>
-        <span className="payout-state" data-state={state}>
-          {label}
-        </span>
-      </div>
-      <p className="payout-summary" role="status">
-        {details}
-      </p>
-      {account && !['not_connected', 'unconfigured', 'revoked'].includes(account.state) ? (
-        <div className="payout-identity">
-          <dl className="payout-identity__name">
-            <dt>Account holder</dt>
-            <dd>{holderName}</dd>
-          </dl>
-          <dl className="payout-identity__meta">
-            <div>
-              <dt>{provider === 'stripe' ? 'Stripe account' : 'PayPal account'}</dt>
+        <h2 id={'payout-' + provider}>{name}</h2>
+        {state === 'ready' ? (
+          <p className="payout-ready">
+            <Check size={15} aria-hidden="true" />
+            {label}
+          </p>
+        ) : (
+          <span className="payout-state" data-state={state}>
+            {label}
+          </span>
+        )}
+      </header>
+      {connected ? (
+        <>
+          <p className="payout-account-name">{holderName}</p>
+          {state === 'ready' ? null : (
+            <p className="payout-summary" role="status">
+              {details}
+            </p>
+          )}
+          <dl className="payout-capabilities">
+            <div className="payout-capability">
+              <dt>Account</dt>
               <dd data-mono="true">{account.accountLabel ?? 'Pending provider id'}</dd>
             </div>
-            <div>
+            <div className="payout-capability">
               <dt>Country</dt>
               <dd>{account.country ?? '—'}</dd>
             </div>
-            {'walletActive' in account ? (
-              <>
-                <div>
-                  <dt>PayPal wallet</dt>
-                  <dd>{!expired && account.walletActive ? 'Confirmed' : 'Unconfirmed'}</dd>
-                </div>
-                <div>
-                  <dt>Card payments</dt>
-                  <dd>
-                    {!expired && 'cardsActive' in account && account.cardsActive === true
-                      ? 'Confirmed'
-                      : 'Unconfirmed'}
-                  </dd>
-                </div>
-              </>
+            <div className="payout-capability">
+              <dt>Currencies</dt>
+              <dd>
+                {!expired && account.currencies.length ? account.currencies.join(' · ') : '—'}
+              </dd>
+            </div>
+            {account.observedAt ? (
+              <div className="payout-capability">
+                <dt>Last checked</dt>
+                <dd>{creatorTime(account.observedAt)}</dd>
+              </div>
             ) : null}
           </dl>
-          <div className="payout-facts" aria-label="Verified details">
-            <span className="payout-chip">
-              <span>Currencies</span>
-              {!expired && account.currencies.length ? account.currencies.join(' · ') : '—'}
-            </span>
-            {account.observedAt ? (
-              <span className="payout-chip">
-                <span>Checked</span>
-                {creatorTime(account.observedAt)}
-              </span>
+          <div className="payout-account-actions">
+            <a
+              className={controlStyles('secondary')}
+              href={providerDashboard[provider]}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open {name}
+              <ExternalLink size={15} aria-hidden="true" />
+            </a>
+            {canDisconnect ? (
+              <button
+                type="button"
+                className="payout-disconnect"
+                onClick={() => {
+                  if (account.version == null) return;
+                  setConfirmed(false);
+                  setTarget({
+                    version: account.version,
+                    country: account.country,
+                    reconcile: canStartOver,
+                  });
+                }}
+              >
+                {canStartOver ? 'Start over' : 'Disconnect'}
+              </button>
             ) : null}
           </div>
-        </div>
-      ) : null}
+        </>
+      ) : (
+        <p className="payout-summary" role="status">
+          {details}
+        </p>
+      )}
       {problem ? (
         <p className="payout-feedback" role="alert">
           {problem}
@@ -232,23 +258,22 @@ function ProviderCard({
           )}
         </div>
       ) : null}
-      {canDisconnect ? (
-        <div className="payout-actions payout-actions--disconnect">
-          <Button
-            tone="quiet"
-            className="payout-disconnect"
-            onClick={() => {
-              setConfirmed(false);
-              setTarget({
-                version: account.version!,
-                country: account.country,
-                reconcile: canStartOver,
-              });
-            }}
-          >
-            {canStartOver ? 'Start over' : 'Disconnect'} {name}
-          </Button>
-        </div>
+      {!connected && canDisconnect ? (
+        <button
+          type="button"
+          className="payout-disconnect"
+          onClick={() => {
+            if (!account || account.version == null) return;
+            setConfirmed(false);
+            setTarget({
+              version: account.version,
+              country: account.country,
+              reconcile: canStartOver,
+            });
+          }}
+        >
+          {canStartOver ? 'Start over' : 'Disconnect'}
+        </button>
       ) : null}
       {target ? (
         <Dialog
@@ -393,17 +418,13 @@ export function PayoutSettings({
 
   return (
     <div className="payout-page">
-      <header className="payout-header">
-        <div>
-          <h1 ref={heading} id="payout-title" tabIndex={-1}>
-            Your payout accounts
-          </h1>
-          <p className="payout-header__description">
-            Connect Stripe or PayPal so viewer contributions can reach you. Status below comes from
-            the provider.
-          </p>
-        </div>
-      </header>
+      <div ref={heading} tabIndex={-1}>
+        <PageIntro
+          titleId="payout-title"
+          title="Your payout accounts"
+          lede="Connect Stripe or PayPal so contributions can reach you."
+        />
+      </div>
       {stripeIneligible && (
         <p className="payout-alert" role="status">
           This Stripe account can't accept payments yet. Finish setup in Stripe or connect another
@@ -429,10 +450,6 @@ export function PayoutSettings({
             onSetup={showSetup}
           />
         </div>
-        <p className="payout-disclaimer">
-          After connecting, return here and verify receiving. Darve uses the current provider status
-          to decide whether contributions are available.
-        </p>
       </div>
       {setup && !open ? (
         <Button ref={resume} tone="secondary" onClick={() => setOpen(true)}>

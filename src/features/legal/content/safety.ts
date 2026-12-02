@@ -10,7 +10,7 @@ These Guidelines apply to all Users of the Darve platform, including:
 
 - Streamers (creators who receive, accept, and complete Challenges during live broadcasts)
 - Viewers (supporters who suggest Challenges, fund them through Donations, and interact with the platform)
-- Any other individuals who access, use, or interact with the Service in any capacity These Guidelines apply to all Content on the Service, including Challenge suggestions, chat messages collected during Collection Windows, Clip content, profile information, Donation messages, and any other User-Generated Content. Violations of these Guidelines may also constitute violations of Twitch's Community Guidelines and Terms of Service, and may be reported to Twitch independently.
+- Any other individuals who access, use, or interact with the Service in any capacity These Guidelines apply to all Content on the Service, including Challenge suggestions, chat messages collected during Collection Windows, Clip content, profile information, Donation messages, and any other User-Generated Content. Violations of these Guidelines may also constitute violations of Twitch, Kick, or YouTube Community Guidelines and Terms of Service, and may be reported to those platforms independently.
 
 ## 3. Challenge Safety Rules
 

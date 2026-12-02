@@ -3,10 +3,13 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { ProviderMark } from '@/design-system/provider-mark';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
+import { MenuSelect } from '@/design-system/menu-select';
+import { PageIntro } from '@/design-system/page-intro';
 import type { CollectionClient } from '@/services/collection/index';
 import type { Connection } from '@/services/creator-access/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { CollectionProblem } from './error';
+import type { CollectionLaunchConfig } from './launch-config';
 import { StartSettings } from './start-settings';
 
 const providers = [
@@ -19,12 +22,14 @@ export function CollectionSetup({
   session,
   client,
   snapshot,
+  onLaunch,
   onStarted,
   onActiveConflict,
 }: {
   session: CreatorSession;
   client: CollectionClient;
   snapshot: CreatorSnapshot;
+  onLaunch: (config: CollectionLaunchConfig) => void;
   onStarted: (roundId: string) => void;
   onActiveConflict: () => void;
 }) {
@@ -48,123 +53,163 @@ export function CollectionSetup({
     heldConnection ??
     accounts.find((row) => row.id === connectionId) ??
     (accounts.length === 1 ? accounts[0] : undefined);
+  const accountName = selected?.channels[0]?.displayName ?? null;
 
   return (
-    <>
-      <div className="collection-page-heading">
-        <span className="collection-eyebrow">Your stream</span>
-        <h1>Collection setup</h1>
-        <p>
-          Pick your live stream and timer here. Start collecting from the Dashboard. Viewers send
-          ideas with <strong>#darve</strong>.
-        </p>
-      </div>
+    <section className="collection-setup" aria-labelledby="setup-title">
+      <PageIntro
+        titleId="setup-title"
+        title="Setup"
+        lede={
+          <>
+            Pick a platform, set the timer, then start. Chat sends ideas with{' '}
+            <strong>#darve</strong>.
+          </>
+        }
+      />
 
-      <section className="collection-panel collection-setup" aria-labelledby="setup-title">
-        <h2 id="setup-title" className="sr-only">
-          Collection setup
-        </h2>
-
-        <div className="collection-setup__block">
-          <p className="collection-setup__label">Platform</p>
-          <fieldset className="collection-fieldset" disabled={locked}>
-            <legend className="sr-only">Streaming platform</legend>
-            <div className="collection-platforms">
-              {providers.map((item) => (
-                <label key={item.id} className="collection-platform">
+      <div className="collection-deck">
+        <aside className="collection-deck__platforms">
+          <p className="collection-setup__label" id="collection-platform-label">
+            Platform
+          </p>
+          <div
+            className="collection-platforms"
+            role="radiogroup"
+            aria-labelledby="collection-platform-label"
+          >
+            {providers.map((item) => {
+              const selectedPlatform = provider === item.id;
+              const connected = accounts.length > 0 && selectedPlatform && Boolean(selected);
+              return (
+                <label
+                  key={item.id}
+                  className={
+                    'collection-platform' +
+                    (selectedPlatform ? ' is-selected' : '') +
+                    (selectedPlatform && connected ? ' is-ready' : '')
+                  }
+                >
                   <input
                     type="radio"
                     name="provider"
                     value={item.id}
-                    checked={provider === item.id}
+                    checked={selectedPlatform}
+                    disabled={locked}
                     onChange={() => {
                       setProvider(item.id);
                       setConnectionId('');
                     }}
                   />
-                  <ProviderMark provider={item.id} />
-                  <span>{item.name}</span>
+                  <span className="collection-platform__icon" aria-hidden="true">
+                    <ProviderMark provider={item.id} size={22} />
+                  </span>
+                  <span className="collection-platform__copy">
+                    <span className="collection-platform__name">{item.name}</span>
+                    <span className="collection-platform__hint">
+                      {selectedPlatform
+                        ? connected
+                          ? 'Selected'
+                          : query.isPending
+                            ? 'Checking…'
+                            : 'Not connected'
+                        : 'Tap to select'}
+                    </span>
+                  </span>
                 </label>
-              ))}
-            </div>
-          </fieldset>
+              );
+            })}
+          </div>
+        </aside>
 
-          {query.isPending ? (
-            <LoadingState label="Loading connected accounts" />
-          ) : query.isError ? (
-            <>
-              <CollectionProblem error={query.error} />
+        <div className="collection-deck__main">
+          <header className="collection-deck__head">
+            <div className="collection-deck__head-copy">
+              <p className="collection-setup__label">Account</p>
+              {query.isPending ? (
+                <LoadingState label="Loading connected accounts" />
+              ) : query.isError ? (
+                <div className="collection-setup__account-actions">
+                  <CollectionProblem error={query.error} />
+                  <Button
+                    tone="secondary"
+                    disabled={locked}
+                    onClick={() => {
+                      void query.refetch();
+                    }}
+                  >
+                    Refresh accounts
+                  </Button>
+                </div>
+              ) : accounts.length === 0 ? (
+                <p className="collection-deck__head-status is-warn">
+                  No account on this platform. <a href="/integrations">Connect one</a>
+                </p>
+              ) : accounts.length > 1 ? (
+                <label className="ds-field collection-setup__account">
+                  <span className="ds-field__label" id="collection-account-label">
+                    Choose account
+                  </span>
+                  <MenuSelect
+                    wide
+                    value={selected?.id ?? ''}
+                    disabled={locked}
+                    aria-labelledby="collection-account-label"
+                    placeholder="Choose an account"
+                    options={[
+                      { value: '', label: 'Choose an account', disabled: true },
+                      ...accounts.map((row) => ({
+                        value: row.id,
+                        label:
+                          row.channels
+                            .map((channel) => channel.displayName ?? 'Connected channel')
+                            .join(', ') || 'Connected account',
+                      })),
+                    ]}
+                    onChange={setConnectionId}
+                  />
+                </label>
+              ) : accountName ? (
+                <p className="collection-deck__head-status is-ready">
+                  <span className="collection-deck__dot" aria-hidden="true" />
+                  Connected as <strong>{accountName}</strong>
+                </p>
+              ) : null}
+            </div>
+
+            {query.hasNextPage ? (
               <Button
                 tone="secondary"
+                busy={query.isFetchingNextPage}
                 disabled={locked}
                 onClick={() => {
-                  void query.refetch();
+                  void query.fetchNextPage();
                 }}
               >
-                Refresh accounts
+                Load more accounts
               </Button>
-            </>
-          ) : accounts.length === 0 ? (
-            <p className="collection-muted">
-              {query.hasNextPage
-                ? 'Load the remaining accounts before choosing a source.'
-                : 'No account connected on this platform.'}{' '}
-              <a href="/integrations">Manage connections</a>
-            </p>
-          ) : accounts.length > 1 ? (
-            <label className="ds-field">
-              <span className="ds-field__label">Account</span>
-              <select
-                className="ds-input"
-                value={selected?.id ?? ''}
-                disabled={locked}
-                onChange={(event) => setConnectionId(event.target.value)}
-              >
-                <option value="" disabled>
-                  Choose an account
-                </option>
-                {accounts.map((row) => (
-                  <option value={row.id} key={row.id}>
-                    {row.channels
-                      .map((channel) => channel.displayName ?? 'Connected channel')
-                      .join(', ') || 'Connected account'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : selected ? (
-            <p className="collection-muted">
-              Connected as <strong>{selected.channels[0]?.displayName ?? 'your account'}</strong>
-            </p>
-          ) : null}
+            ) : null}
+          </header>
 
-          {query.hasNextPage ? (
-            <Button
-              tone="secondary"
-              busy={query.isFetchingNextPage}
-              disabled={locked}
-              onClick={() => {
-                void query.fetchNextPage();
-              }}
-            >
-              Load more accounts
-            </Button>
-          ) : null}
+          {selected && (locked || (!query.hasNextPage && !query.isError)) ? (
+            <StartSettings
+              key={`${selected.id}:${selected.version}`}
+              session={session}
+              client={client}
+              snapshot={snapshot}
+              connection={selected}
+              onLaunch={onLaunch}
+              onStarted={onStarted}
+              onLocked={(value) => setHeldConnection(value ? selected : null)}
+              onActiveConflict={onActiveConflict}
+            />
+          ) : (
+            <p className="collection-deck__empty">
+              Connect this platform to set the timer and start collecting.
+            </p>
+          )}
         </div>
-
-        {selected && (locked || (!query.hasNextPage && !query.isError)) ? (
-          <StartSettings
-            key={`${selected.id}:${selected.version}`}
-            session={session}
-            client={client}
-            snapshot={snapshot}
-            connection={selected}
-            onStarted={onStarted}
-            onLocked={(value) => setHeldConnection(value ? selected : null)}
-            onActiveConflict={onActiveConflict}
-          />
-        ) : null}
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

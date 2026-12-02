@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { createCollectionClient } from '@/services/collection/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { Button } from '@/design-system/button';
+import { MenuSelect } from '@/design-system/menu-select';
 export function SourcePicker({
   session,
   snapshot,
@@ -58,22 +59,25 @@ export function SourcePicker({
         <p role="status">Loading connected accounts…</p>
       ) : (
         <label className="ds-field">
-          <span className="ds-field__label">Reporting account</span>
-          <select
-            className="ds-input"
+          <span className="ds-field__label" id="report-account-label">
+            Reporting account
+          </span>
+          <MenuSelect
+            wide
             value={selected?.id ?? ''}
-            onChange={(event) => setConnectionId(event.target.value)}
-          >
-            <option value="">Choose an account</option>
-            {rows.map((row) => (
-              <option value={row.id} key={row.id}>
-                {row.provider} ·{' '}
-                {row.channels
+            aria-labelledby="report-account-label"
+            placeholder="Choose an account"
+            options={[
+              { value: '', label: 'Choose an account' },
+              ...rows.map((row) => ({
+                value: row.id,
+                label: `${row.provider} · ${row.channels
                   .map((channel) => channel.displayName ?? 'Connected channel')
-                  .join(', ')}
-              </option>
-            ))}
-          </select>
+                  .join(', ')}`,
+              })),
+            ]}
+            onChange={setConnectionId}
+          />
         </label>
       )}
       {accounts.hasNextPage && (
@@ -90,20 +94,24 @@ export function SourcePicker({
       {selected && !accounts.hasNextPage && (
         <>
           <label className="ds-field">
-            <span className="ds-field__label">Reporting broadcast</span>
-            <select
-              className="ds-input"
+            <span className="ds-field__label" id="report-broadcast-label">
+              Reporting broadcast
+            </span>
+            <MenuSelect
+              wide
               value={broadcasts.some((row) => row.id === value) ? value : ''}
-              onChange={(event) => onChange(event.target.value)}
+              aria-labelledby="report-broadcast-label"
+              placeholder="Choose a broadcast"
               disabled={streams.isFetching || !!streams.hasNextPage || streams.isError}
-            >
-              <option value="">Choose a broadcast</option>
-              {broadcasts.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.status} · {row.providerBroadcastId ?? row.id}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Choose a broadcast' },
+                ...broadcasts.map((row) => ({
+                  value: row.id,
+                  label: `${row.status} · ${row.providerBroadcastId ?? row.id}`,
+                })),
+              ]}
+              onChange={onChange}
+            />
           </label>
           {streams.hasNextPage && (
             <Button

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
+import { MenuSelect } from '@/design-system/menu-select';
 import type {
   StaffCoinClient,
   CoinConfiguration,
@@ -144,15 +145,19 @@ export function AdjustmentForm({
         )
       }
     >
-      <label htmlFor={id}>Adjustment direction</label>
-      <select
+      <label id={`${id}-label`} htmlFor={id}>
+        Adjustment direction
+      </label>
+      <MenuSelect
         id={id}
+        aria-labelledby={`${id}-label`}
         value={direction}
-        onChange={(event) => setDirection(event.target.value === 'debit' ? 'debit' : 'credit')}
-      >
-        <option value="credit">Credit coins</option>
-        <option value="debit">Debit coins</option>
-      </select>
+        options={[
+          { value: 'credit', label: 'Credit coins' },
+          { value: 'debit', label: 'Debit coins' },
+        ]}
+        onChange={(next) => setDirection(next === 'debit' ? 'debit' : 'credit')}
+      />
       <TextField
         label="Adjustment coins"
         required

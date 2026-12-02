@@ -275,8 +275,13 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 0.85rem 0.9rem calc(1.35rem + env(safe-area-inset-bottom, 0px));
+  padding: 1.35rem 0.9rem calc(1.35rem + env(safe-area-inset-bottom, 0px));
   overflow-x: clip;
+}
+
+/* Catalogue-style pages: tight under the topbar rule. */
+.workspace-body > main:has(.shop-page, .obs-settings, .collection-page, .history-page) {
+  padding-top: 6px;
 }
 
 /* Shared page rhythm for Shop / OBS (and later siblings). */
@@ -329,7 +334,7 @@
   }
 
   .workspace-body > main {
-    padding: 0.8rem 0.85rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.15rem 0.85rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

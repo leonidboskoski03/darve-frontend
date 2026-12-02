@@ -4,7 +4,6 @@ import './experience.css';
 const CHALLENGES = [
   {
     name: 'WIN WITH RANDOMIZED CONTROLS',
-    description: 'Win a match with completely randomized key bindings.',
     raised: 240,
     goal: 300,
     pct: 80,
@@ -12,7 +11,6 @@ const CHALLENGES = [
   },
   {
     name: 'GET THE RONALDO 2002 HAIRCUT',
-    description: "Get Ronaldo Nazário's iconic 2002 World Cup haircut live if funded.",
     raised: 460,
     goal: 800,
     pct: 57.5,
@@ -20,7 +18,6 @@ const CHALLENGES = [
   },
   {
     name: 'STREAM IN A DINOSAUR COSTUME',
-    description: 'Play the next ranked match in an inflatable dinosaur costume.',
     raised: 90,
     goal: 150,
     pct: 60,
@@ -102,7 +99,7 @@ export function Experience() {
       ref={sectionRef}
       aria-labelledby="experience-title"
     >
-      <p className="experience-kicker landing-micro">In Action</p>
+      <p className="experience-kicker landing-micro">Action</p>
       <h2 id="experience-title">
         THE NEXT MOMENT
         <br />
@@ -147,20 +144,14 @@ export function Experience() {
       </div>
 
       <div className="dv64-experience-demo dv-reveal">
-        <div className="dv64-demo-intro">
-          <span className="dv64-demo-tag">OBS OVERLAY / INTERACTIVE PREVIEW</span>
-          <span className="landing-micro">ILLUSTRATIVE DEMO VALUES</span>
-        </div>
         <div className={`dv64-demo-stage${bump ? ' dv64-bump' : ''}`}>
           <div className="dv64-stream-top">
             <span>
-              <i /> LIVE STREAM / DEMO
+              <i /> LIVE STREAM
             </span>
-            <span>VIEWER-FUNDED CHALLENGE</span>
           </div>
           <div className="dv64-game-scene">
             <div className="dv64-scene-grid" />
-            <span>YOUR STREAM</span>
           </div>
           {demoLive ? (
             <iframe
@@ -194,9 +185,6 @@ export function Experience() {
             </div>
           </div>
         </div>
-        <p className="dv64-demo-foot">
-          {selected.description} Funding and deadline figures are illustrative only.
-        </p>
       </div>
     </section>
   );

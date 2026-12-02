@@ -11,7 +11,7 @@ import {
 
 export function PublicHome() {
   useEffect(() => {
-    document.title = 'Darve — Make Your Stream Legendary';
+    document.title = 'Darve · Make Your Stream Legendary';
   }, []);
   // Design lane: Connect → Wizard → Dashboard. Real OAuth still enters via /authorize
   // when Leonid wires provider return; landing CTA previews the wizard first.

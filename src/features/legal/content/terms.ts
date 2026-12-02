@@ -106,7 +106,7 @@ As a Streamer, you agree to:
 - (a) Make good-faith efforts to complete accepted and funded Challenges;
 - (b) Decline any Challenge that you believe to be unsafe, illegal, or in violation of these Terms or our Community & Safety Guidelines;
 - (c) Stop any Challenge immediately if it becomes unsafe during execution;
-- (d) Comply with all applicable laws and Twitch's Terms of Service during your streams;
+- (d) Comply with all applicable laws and the Terms of Service of Twitch, Kick, and YouTube during your streams;
 - (e) Not solicit or encourage Viewers to submit Challenges that violate these Terms or our Community & Safety Guidelines;
 - (f) Provide accurate payment and tax information for the purpose of receiving Payouts;
 - (g) Moderate and exercise editorial discretion over the Challenges you accept.
@@ -201,13 +201,13 @@ To request a refund, contact us at support@darve.app with details of the transac
 
 ## 11. Platform Fees & Commissions
 
-### 11.1 Launch Period
+### 11.1 Platform Fee
 
-During the initial launch period of the Service, Darve charges zero percent (0%) platform fees on Donations. This means that 100% of Viewer Donations (minus Stripe processing fees) are passed through to Streamers. The launch period end date will be announced with at least thirty (30) days' notice before any Platform Fees take effect.
+Darve charges a ten percent (10%) Platform Fee on Donations facilitated through the Service. The remaining amount (after the Platform Fee and applicable payment-processor fees) is passed through to Streamers.
 
-### 11.2 Future Fee Structure
+### 11.2 Fee Changes
 
-Darve reserves the right to introduce Platform Fees in the future. Any changes to the fee structure will be communicated to all Users with at least thirty (30) days' advance notice. The updated fee schedule will be published on the Service and reflected in updated Terms.
+Any changes to the fee structure will be communicated to all Users with at least thirty (30) days' advance notice. The updated fee schedule will be published on the Service and reflected in updated Terms.
 
 ### 11.3 Stripe Processing Fees
 

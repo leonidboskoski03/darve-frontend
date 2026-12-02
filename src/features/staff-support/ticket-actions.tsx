@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
+import { MenuSelect } from '@/design-system/menu-select';
 import type { StaffSupportClient, StaffTicket } from '@/services/staff-support/index';
 import type { useStaffCommand } from './use-command';
 
@@ -37,21 +38,24 @@ export function TicketActions({
           }}
         >
           <h3>Change status</h3>
-          <label htmlFor="staff-work-status">New ticket status</label>
-          <select
+          <label id="staff-work-status-label" htmlFor="staff-work-status">
+            New ticket status
+          </label>
+          <MenuSelect
             id="staff-work-status"
-            className="ds-input"
+            aria-labelledby="staff-work-status-label"
             disabled={blocked}
             value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as StaffTicket['status']);
+            options={[
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'waiting_for_streamer', label: 'Waiting for creator' },
+              { value: 'resolved', label: 'Resolved' },
+            ]}
+            onChange={(next) => {
+              setStatus(next as StaffTicket['status']);
               setConfirmed(false);
             }}
-          >
-            <option value="in_progress">In progress</option>
-            <option value="waiting_for_streamer">Waiting for creator</option>
-            <option value="resolved">Resolved</option>
-          </select>
+          />
           <TextField
             label="Status reason"
             required

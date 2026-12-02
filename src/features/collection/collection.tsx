@@ -5,6 +5,7 @@ import { LoadingState } from '@/design-system/loading-state';
 import { ContentState } from '@/design-system/content-state';
 import { createCollectionClient } from '@/services/collection/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
+import type { CollectionLaunchConfig } from './launch-config';
 import { CollectionSetup } from './setup';
 import { CollectionRound } from './round';
 import { useCurrentCollection } from './current-query';
@@ -14,6 +15,7 @@ export function Collection({
   session,
   snapshot,
   roundId,
+  onLaunch,
   onStarted,
   onFinished,
   collected,
@@ -21,6 +23,7 @@ export function Collection({
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   roundId?: string | undefined;
+  onLaunch: (config: CollectionLaunchConfig) => void;
   onStarted: (roundId: string) => void;
   onFinished: () => void;
   /** Idle / live Collection page slot — compose Collected ideas from the route. */
@@ -35,7 +38,7 @@ export function Collection({
   const liveId = roundId ?? startedId ?? resumedId;
 
   const handleStarted = (id: string) => {
-    setStartedId(id);
+    queryClient.setQueryData(snapshot.scope.key(['collection-current']), id);
     onStarted(id);
   };
 
@@ -85,6 +88,7 @@ export function Collection({
               session={session}
               client={client}
               snapshot={snapshot}
+              onLaunch={onLaunch}
               onStarted={handleStarted}
               onActiveConflict={() => {
                 void current.refetch();

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { coinAmount } from '@/services/coins/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
+import { MenuSelect } from '@/design-system/menu-select';
 import { ConfigurationForm, AdjustmentForm, PriceForm } from './forms';
 import { History, ReadFailure } from './history';
 export function Configuration({
@@ -186,20 +187,25 @@ export function Prices({
     <>
       <section>
         <h2>Template prices</h2>
-        <label htmlFor={selectId}>Template to inspect</label>
-        <select
+        <label id={`${selectId}-label`} htmlFor={selectId}>
+          Template to inspect
+        </label>
+        <MenuSelect
           id={selectId}
+          aria-labelledby={`${selectId}-label`}
+          wide
           disabled={blocked}
           value={template}
-          onChange={(event) => choose(event.target.value)}
-        >
-          <option value="">Choose a template</option>
-          {catalogue.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.displayName} ({row.id})
-            </option>
-          ))}
-        </select>
+          placeholder="Choose a template"
+          options={[
+            { value: '', label: 'Choose a template' },
+            ...catalogue.map((row) => ({
+              value: row.id,
+              label: `${row.displayName} (${row.id})`,
+            })),
+          ]}
+          onChange={choose}
+        />
         {!catalogue.length ? <p>No templates are available to inspect.</p> : null}
         {item ? (
           <>

@@ -20,13 +20,15 @@ export function History({
   onFilters?: (current: boolean, filter: HistoryFilter) => void;
 }) {
   return (
-    <ChallengesBoard
-      session={session}
-      snapshot={snapshot}
-      view="past"
-      origin="challenges"
-      onView={() => undefined}
-      pastOnly
-    />
+    <div className="history-page">
+      <ChallengesBoard
+        session={session}
+        snapshot={snapshot}
+        view="past"
+        origin="challenges"
+        onView={() => undefined}
+        pastOnly
+      />
+    </div>
   );
 }

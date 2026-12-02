@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
-import { consumerMoney } from '@/services/contracts/index';
+import { MenuSelect } from '@/design-system/menu-select';
+import { moneyDisplay } from '@/design-system/money-display';
 import {
   reviewMessage,
   uncertainReview,
@@ -13,6 +14,24 @@ import {
   type AcceptedChallenge,
   type AcceptancePolicy,
 } from '@/services/suggestions/index';
+import './review.css';
+
+const DURATION_CHIPS = [5, 10, 15, 30] as const;
+const GOAL_CHIPS = ['10', '25', '50', '100'] as const;
+
+function currencySymbol(currency: string) {
+  if (currency === 'EUR') return '€';
+  if (currency === 'USD') return '$';
+  return currency + ' ';
+}
+
+function minutesLabel(seconds: number) {
+  const mins = seconds / 60;
+  if (!Number.isFinite(mins)) return `${seconds} sec`;
+  if (Number.isInteger(mins)) return mins === 1 ? '1 min' : `${mins} min`;
+  return `${mins} min`;
+}
+
 export function AcceptDialog({
   client,
   page,
@@ -32,11 +51,15 @@ export function AcceptDialog({
   onAccepted: (value: AcceptedChallenge) => void;
   onReconcile: () => Promise<unknown>;
 }) {
-  const [decimal, setDecimal] = useState('');
+  const [decimal, setDecimal] = useState('25');
+  const [goalCustom, setGoalCustom] = useState(false);
   const [currency, setCurrency] = useState('EUR');
-  const [seconds, setSeconds] = useState('');
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [minutes, setMinutes] = useState('10');
+  const [durationCustom, setDurationCustom] = useState(false);
   const [attempt, setAttempt] = useState<AcceptanceAttempt | null>(null);
   const [inputError, setInputError] = useState<unknown>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ goal?: string; duration?: string }>({});
   const [denied, setDenied] = useState(false);
   const policyRead = useQuery({
     queryKey: client.scope.key(['suggestion-acceptance-policy']),
@@ -72,6 +95,11 @@ export function AcceptDialog({
     current.selectedChallengeId !== null ||
     ('dismissed' in current && current.dismissed) ||
     ('state' in current && current.state !== 'allowed');
+  const symbol = currencySymbol(chosenCurrency);
+  const minutesValue = Number(minutes);
+  const selectedDurationChip = DURATION_CHIPS.find((value) => value === minutesValue);
+  const selectedGoalChip = GOAL_CHIPS.find((value) => value === decimal);
+
   return (
     <Dialog
       open
@@ -95,15 +123,27 @@ export function AcceptDialog({
       ) : null}
       {!attempt ? (
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             setInputError(null);
+            const nextErrors: { goal?: string; duration?: string } = {};
+            const goalAmount = Number(decimal);
+            if (decimal.trim() === '' || !Number.isFinite(goalAmount) || goalAmount <= 0) {
+              nextErrors.goal = 'Enter a funding goal greater than 0.';
+            }
+            const wholeMinutes = Math.round(Number(minutes));
+            if (!Number.isFinite(wholeMinutes) || wholeMinutes < 1) {
+              nextErrors.duration = 'Enter a funding duration in whole minutes (1 or more).';
+            }
+            setFieldErrors(nextErrors);
+            if (nextErrors.goal || nextErrors.duration) return;
             try {
               setAttempt(
                 client.prepare(page, item, {
                   decimal,
                   currency: chosenCurrency,
-                  seconds,
+                  seconds: String(wholeMinutes * 60),
                   policy: policy ?? null,
                   extensionAccepted: consentedPolicy === policy,
                 }),
@@ -113,43 +153,152 @@ export function AcceptDialog({
             }
           }}
         >
-          <label className="ds-field">
+          <div className="ds-field accept-sheet__field">
             <span className="ds-field__label">Funding goal</span>
-            <input
-              className="ds-input"
-              inputMode="decimal"
-              autoComplete="off"
-              value={decimal}
-              onChange={(event) => setDecimal(event.target.value)}
-              placeholder="e.g. 25.50"
-              required
-            />
-          </label>
-          <label className="ds-field">
-            <span className="ds-field__label">Currency</span>
-            <select
-              className="ds-input"
-              value={chosenCurrency}
-              onChange={(event) => setCurrency(event.target.value)}
-            >
-              {currencies.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
+            <div className="accept-sheet__chips" role="group" aria-label="Suggested goals">
+              {GOAL_CHIPS.map((pick) => (
+                <button
+                  key={pick}
+                  type="button"
+                  className={
+                    'accept-sheet__chip' +
+                    (!goalCustom && selectedGoalChip === pick ? ' is-selected' : '')
+                  }
+                  aria-pressed={!goalCustom && selectedGoalChip === pick}
+                  onClick={() => {
+                    setGoalCustom(false);
+                    setDecimal(pick);
+                    setFieldErrors((current) => ({ ...current, goal: undefined }));
+                  }}
+                >
+                  {symbol}
+                  {pick}
+                </button>
               ))}
-            </select>
-          </label>
-          <label className="ds-field">
-            <span className="ds-field__label">Funding duration in seconds</span>
-            <input
-              className="ds-input"
-              inputMode="numeric"
-              value={seconds}
-              onChange={(event) => setSeconds(event.target.value)}
-              placeholder="e.g. 600"
-              required
-            />
-          </label>
+              <button
+                type="button"
+                className={'accept-sheet__chip' + (goalCustom ? ' is-selected' : '')}
+                aria-pressed={goalCustom}
+                onClick={() => setGoalCustom(true)}
+              >
+                Custom
+              </button>
+            </div>
+            <div className="accept-sheet__goal-row">
+              <span className="accept-sheet__goal-symbol" aria-hidden="true">
+                {symbol}
+              </span>
+              <input
+                className="ds-input accept-sheet__goal-input"
+                inputMode="decimal"
+                autoComplete="off"
+                value={decimal}
+                onChange={(event) => {
+                  setGoalCustom(true);
+                  setDecimal(event.target.value);
+                  setFieldErrors((current) => ({ ...current, goal: undefined }));
+                }}
+                placeholder="e.g. 25.50"
+                aria-required="true"
+                aria-invalid={fieldErrors.goal ? true : undefined}
+                aria-describedby={fieldErrors.goal ? 'accept-goal-error' : undefined}
+                aria-label="Funding goal amount"
+              />
+            </div>
+            {fieldErrors.goal ? (
+              <p id="accept-goal-error" className="ds-field__error" role="alert">
+                {fieldErrors.goal}
+              </p>
+            ) : null}
+            <div className="accept-sheet__currency">
+              {currencyOpen && currencies.length > 1 ? (
+                <MenuSelect
+                  value={chosenCurrency}
+                  aria-label="Currency"
+                  options={currencies.map((value) => ({ value, label: value }))}
+                  onChange={(next) => {
+                    setCurrency(next);
+                    setCurrencyOpen(false);
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="accept-sheet__currency-toggle"
+                  onClick={() => setCurrencyOpen(true)}
+                  disabled={currencies.length <= 1}
+                >
+                  {chosenCurrency || 'EUR'}
+                  {currencies.length > 1 ? ' · Change' : ''}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="ds-field accept-sheet__field">
+            <span className="ds-field__label">Funding duration</span>
+            <div className="accept-sheet__chips" role="group" aria-label="Suggested durations">
+              {DURATION_CHIPS.map((pick) => (
+                <button
+                  key={pick}
+                  type="button"
+                  className={
+                    'accept-sheet__chip' +
+                    (!durationCustom && selectedDurationChip === pick ? ' is-selected' : '')
+                  }
+                  aria-pressed={!durationCustom && selectedDurationChip === pick}
+                  onClick={() => {
+                    setDurationCustom(false);
+                    setMinutes(String(pick));
+                    setFieldErrors((current) => ({ ...current, duration: undefined }));
+                  }}
+                >
+                  {pick} min
+                </button>
+              ))}
+              <button
+                type="button"
+                className={'accept-sheet__chip' + (durationCustom ? ' is-selected' : '')}
+                aria-pressed={durationCustom}
+                onClick={() => setDurationCustom(true)}
+              >
+                Custom
+              </button>
+            </div>
+            {durationCustom ? (
+              <label className="accept-sheet__minutes">
+                <span className="sr-only">Custom duration in minutes</span>
+                <input
+                  className="ds-input"
+                  inputMode="numeric"
+                  value={minutes}
+                  onChange={(event) => {
+                    setMinutes(event.target.value);
+                    setFieldErrors((current) => ({ ...current, duration: undefined }));
+                  }}
+                  placeholder="e.g. 12"
+                  aria-required="true"
+                  aria-invalid={fieldErrors.duration ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.duration ? 'accept-duration-error' : 'accept-duration-hint'
+                  }
+                />
+                <span className="accept-sheet__minutes-suffix">min</span>
+              </label>
+            ) : (
+              <input type="hidden" value={minutes} readOnly />
+            )}
+            {fieldErrors.duration ? (
+              <p id="accept-duration-error" className="ds-field__error" role="alert">
+                {fieldErrors.duration}
+              </p>
+            ) : durationCustom ? (
+              <p id="accept-duration-hint" className="ds-field__hint">
+                Whole minutes, 1 or more
+              </p>
+            ) : null}
+          </div>
+
           {policyRead.isPending ? <p role="status">Checking current acceptance policy…</p> : null}
           {policyRead.isError ? (
             <>
@@ -200,12 +349,9 @@ export function AcceptDialog({
         <>
           <dl className="review-terms">
             <dt>Funding goal</dt>
-            <dd>
-              {consumerMoney(attempt.input.goal.amountMinor, attempt.input.goal.currency).decimal}{' '}
-              {attempt.input.goal.currency}
-            </dd>
+            <dd>{moneyDisplay(attempt.input.goal.amountMinor, attempt.input.goal.currency)}</dd>
             <dt>Funding duration</dt>
-            <dd>{attempt.input.fundingDurationSeconds} seconds</dd>
+            <dd>{minutesLabel(attempt.input.fundingDurationSeconds)}</dd>
             {attempt.input.extensionPolicyVersion ? (
               <>
                 <dt>Accepted extension disclosure</dt>
@@ -214,11 +360,6 @@ export function AcceptDialog({
                 </dd>
               </>
             ) : null}
-            <dt>Source</dt>
-            <dd>
-              {'rank' in item ? `Published idea #${item.rank}` : 'Allowed by you'} · version{' '}
-              {attempt.input.expectedVersion}
-            </dd>
           </dl>
           {uncertain ? (
             <p role="status">

@@ -5,33 +5,23 @@ import './how-it-works.css';
 const HIW_STEPS = [
   {
     marker: 'STEP 01',
-    tag: 'COLLECT',
     title: 'START A COLLECTION.',
     body: 'The streamer starts a 30-second challenge collection from the DARVE dashboard. Viewers submit ideas using #darve in connected live chat.',
   },
   {
     marker: 'STEP 02',
-    tag: 'FILTER',
     title: 'DARVE FILTERING.',
     body: 'DARVE AI reviews submissions for safety, creativity, engagement, and funding potential, then creates a shortlist.',
   },
   {
     marker: 'STEP 03',
-    tag: 'CHOOSE',
     title: 'PICK YOUR CHALLENGE.',
     body: 'The streamer chooses a challenge and sets its funding goal and deadline.',
   },
   {
     marker: 'STEP 04',
-    tag: 'FUND',
     title: 'FUNDING.',
-    body: 'Viewers contribute through a link or QR code. The OBS overlay displays the challenge, funding progress, and remaining time.',
-  },
-  {
-    marker: 'STEP 05',
-    tag: 'DELIVER',
-    title: 'MAKE IT HAPPEN.',
-    body: 'If the challenge reaches its goal before the deadline, the streamer performs it live.',
+    body: 'Viewers contribute through a link or QR code. The OBS overlay shows progress, and if the goal is hit before the deadline, the streamer performs it live.',
   },
 ] as const;
 
@@ -125,9 +115,7 @@ export function HowItWorks() {
           >
             <span className="dv63-dot" aria-hidden="true" />
             <div className="dv63-side">
-              <div className="dv63-marker">
-                {step.marker} <span>/ {step.tag}</span>
-              </div>
+              <div className="dv63-marker">{step.marker}</div>
               <div className="dv63-copy">
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
@@ -135,10 +123,6 @@ export function HowItWorks() {
             </div>
           </article>
         ))}
-      </div>
-      <div className="dv63-end dv-reveal">
-        <span className="landing-micro">THAT&apos;S DARVE.</span>
-        <strong>YOUR CHAT. YOUR CHALLENGES. YOUR MOMENTS.</strong>
       </div>
     </section>
   );

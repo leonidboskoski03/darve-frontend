@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
+import { MenuSelect } from '@/design-system/menu-select';
 import {
   createStaffAdminClient,
   type AdminSelection,
@@ -186,19 +187,22 @@ function Filters({
           />
           {selection.view === 'reviews' ? (
             <>
-              <label htmlFor="staff-review-state">Review state</label>
-              <select
+              <label id="staff-review-state-label" htmlFor="staff-review-state">
+                Review state
+              </label>
+              <MenuSelect
                 id="staff-review-state"
-                className="ds-input"
+                aria-labelledby="staff-review-state-label"
                 disabled={disabled}
                 value={state}
-                onChange={(event) => setState(event.target.value)}
-              >
-                <option value="">All review states</option>
-                <option value="open">Open</option>
-                <option value="in_review">In review</option>
-                <option value="resolved">Resolved</option>
-              </select>
+                options={[
+                  { value: '', label: 'All review states' },
+                  { value: 'open', label: 'Open' },
+                  { value: 'in_review', label: 'In review' },
+                  { value: 'resolved', label: 'Resolved' },
+                ]}
+                onChange={setState}
+              />
             </>
           ) : null}
           <Button type="submit" tone="secondary" disabled={disabled}>
@@ -212,19 +216,20 @@ function Filters({
           onSelect({ view: kind, id: id.trim(), owner: '', state: '' });
         }}
       >
-        <label htmlFor="staff-inspection-kind">Inspection target</label>
-        <select
+        <label id="staff-inspection-kind-label" htmlFor="staff-inspection-kind">
+          Inspection target
+        </label>
+        <MenuSelect
           id="staff-inspection-kind"
-          className="ds-input"
+          aria-labelledby="staff-inspection-kind-label"
           disabled={disabled}
           value={kind}
-          onChange={(event) =>
-            setKind(event.target.value === 'streamer' ? 'streamer' : 'challenge')
-          }
-        >
-          <option value="challenge">Challenge</option>
-          <option value="streamer">Creator</option>
-        </select>
+          options={[
+            { value: 'challenge', label: 'Challenge' },
+            { value: 'streamer', label: 'Creator' },
+          ]}
+          onChange={(next) => setKind(next === 'streamer' ? 'streamer' : 'challenge')}
+        />
         <TextField
           label="Inspection target ID"
           required

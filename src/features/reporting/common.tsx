@@ -1,4 +1,5 @@
-import { reportingMessage, moneyText, reportTime } from '@/services/reporting/index';
+import { moneyDisplay } from '@/design-system/money-display';
+import { reportingMessage, reportTime } from '@/services/reporting/index';
 import type { DashboardMoneyDto, DashboardTotalsDto } from '@/services/contracts/index';
 
 export function ReportProblem({ error }: { error: unknown }) {
@@ -22,9 +23,9 @@ const totalLabels = {
     completed: 'Streamer-declared completions',
   },
   plain: {
-    accepted: 'Challenges you took',
-    funded: 'Challenges that got funded',
-    completed: 'Challenges you marked done',
+    accepted: 'Accepted',
+    funded: 'Funded',
+    completed: 'Completed',
   },
 } as const;
 
@@ -38,7 +39,7 @@ export function Totals({
 }) {
   const labels = plain ? totalLabels.plain : totalLabels.technical;
   return (
-    <dl className="report-stats">
+    <dl className={'report-stats' + (plain ? ' report-stats--ledger' : '')}>
       <div>
         <dt>{labels.accepted}</dt>
         <dd>{value.acceptedChallenges.toLocaleString('en')}</dd>
@@ -67,10 +68,10 @@ const moneyLabels = {
     remainingContributions: 'Held for this challenge',
   },
   plain: {
-    grossContributions: 'Total tipped',
-    deadlineEligibleGross: 'On-time tips',
-    lateGross: 'Late tips',
-    timingUnclassifiedGross: 'Tips still checking timing',
+    grossContributions: 'Total received',
+    deadlineEligibleGross: 'On-time contributions',
+    lateGross: 'Late contributions',
+    timingUnclassifiedGross: 'Timing still checking',
     refundedGross: 'Refunded',
     reversedGross: 'Reversed',
     adjustedGross: 'Adjustments',
@@ -103,7 +104,7 @@ function MoneyFields({
       {keys.map((key) => (
         <div key={key}>
           <dt>{labels[key]}</dt>
-          <dd>{moneyText(row[key], row.currency)}</dd>
+          <dd>{moneyDisplay(row[key], row.currency)}</dd>
         </div>
       ))}
     </dl>
@@ -127,25 +128,33 @@ export function CurrencyRows({
     : [...moneyKeys];
   return rows.length === 0 ? (
     <p className="report-muted">
-      {plain ? 'No tip totals yet.' : 'No verified contribution rows in this scope.'}
+      {plain ? 'No contribution totals yet.' : 'No verified contribution rows in this scope.'}
     </p>
   ) : (
-    <div className="report-money">
+    <div className={'report-money' + (plain ? ' report-money--ledger' : '')}>
       {rows.map((row) => {
         const keys = visible.filter((key) => !hideUnavailable || row[key] !== null);
-        const summaryKeys = keys.filter((key) => key === 'grossContributions');
         const detailKeys = keys.filter((key) => key !== 'grossContributions');
+        const total = row.grossContributions;
         return (
-          <article className="report-currency" key={row.currency}>
-            <h3>{row.currency}</h3>
-            <p>
-              {plain
-                ? `${row.paymentCount.toLocaleString('en')} tip${row.paymentCount === 1 ? '' : 's'} received`
-                : `${row.paymentCount} verified payments`}
-            </p>
+          <article
+            className={'report-currency' + (plain ? ' report-currency--ledger' : '')}
+            key={row.currency}
+          >
             {plain ? (
               <>
-                <MoneyFields row={row} keys={summaryKeys} labels={labels} />
+                <div className="report-currency__row">
+                  <div className="report-currency__meta">
+                    <strong>{row.currency}</strong>
+                    <span>
+                      {row.paymentCount.toLocaleString('en')} contribution
+                      {row.paymentCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <p className="report-currency__total">
+                    {total === null ? '—' : moneyDisplay(total, row.currency)}
+                  </p>
+                </div>
                 {detailKeys.length > 0 ? (
                   <details className="report-currency__details">
                     <summary>Details</summary>
@@ -154,17 +163,23 @@ export function CurrencyRows({
                 ) : null}
               </>
             ) : (
-              <MoneyFields row={row} keys={keys} labels={labels} />
+              <>
+                <h3>{row.currency}</h3>
+                <p>{`${row.paymentCount} verified payments`}</p>
+                <MoneyFields row={row} keys={keys} labels={labels} />
+              </>
             )}
             {row.adjustmentReviewRequired && (
               <p role="status">
-                {plain ? 'Some tip amounts still need a review.' : 'Adjustment review is required.'}
+                {plain
+                  ? 'Some contribution amounts still need a review.'
+                  : 'Adjustment review is required.'}
               </p>
             )}
             {row.adjustmentInconsistent && (
               <p role="status">
                 {plain
-                  ? 'Some tip amounts look inconsistent and need a check.'
+                  ? 'Some contribution amounts look inconsistent and need a check.'
                   : 'Adjustment information is inconsistent.'}
               </p>
             )}

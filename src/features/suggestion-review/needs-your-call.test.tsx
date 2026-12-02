@@ -13,7 +13,7 @@ const idea: UncertainIdea = {
   text: '<b>Take a shot after a death</b>',
   supporterCount: 7,
   reasonCode: 'policy_review_required',
-  reasonLabel: 'Might break platform rules — your call',
+  reasonLabel: 'Might break platform rules. Your call',
   state: 'pending',
   selectedChallengeId: null,
 };
@@ -30,11 +30,11 @@ it('shows private wording, exact text, supporters and Allow/Skip with no public 
     <NeedsYourCall items={[idea]} busy={false} canSelect onDecision={decision} onUse={use} />,
   );
   expect(
-    screen.getByRole('heading', { name: 'Needs your call — only you can see this' }),
+    screen.getByRole('heading', { name: 'Needs your call. Only you can see this' }),
   ).toBeVisible();
   expect(screen.getByText(idea.text)).toBeVisible();
   expect(container.querySelector('b')).toBeNull();
-  expect(screen.getByText('7 supporters · Might break platform rules — your call')).toBeVisible();
+  expect(screen.getByText('7 supporters · Might break platform rules. Your call')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
   expect(decision).toHaveBeenLastCalledWith(idea, 'allow');
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));

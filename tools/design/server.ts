@@ -353,7 +353,7 @@ export function designPreview(origin: string): Plugin {
             text: 'Draw the next scene with your eyes closed',
             supporterCount: 4,
             reasonCode: 'policy_review_required',
-            reasonLabel: 'Might break platform rules — your call',
+            reasonLabel: 'Might break platform rules. Your call',
             state: 'pending',
             selectedChallengeId: null,
           },
@@ -425,55 +425,58 @@ export function designPreview(origin: string): Plugin {
       row.funding.state = 'funded';
       row.funding.confirmedGross = input.amountMinor;
       row.funding.eligibleGross = input.amountMinor;
-      row.funding.goalReachedAt = input.acceptedAt;
+      // Demo: goal hit a few minutes after accept so “Reached in” is meaningful.
+      row.funding.goalReachedAt = new Date(Date.parse(input.acceptedAt) + 4 * 60_000).toISOString();
       row.funding.remainingContributions = '0';
       row.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
       if (input.kind === 'complete' && input.declarationId) {
         row.performance.state = 'declared_complete';
         row.performance.revision = 2;
         row.performance.declarationId = input.declarationId;
-        row.performance.declaredAt = input.acceptedAt;
+        row.performance.declaredAt = new Date(
+          Date.parse(input.acceptedAt) + 12 * 60_000,
+        ).toISOString();
         row.performance.streamContextStatus = 'confirmed_original_broadcast';
       } else {
         row.performance.state = 'awaiting_performance';
       }
       return row;
     };
-    const historyItems = showsHistoryExamples(mode)
-      ? [
-          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9', {
-            text: 'Play a match with eyes closed challenge',
-            author: 'NextLevelTV',
-            amountMinor: '1000',
-            acceptedAt: time(-86_400_000),
-            kind: 'complete',
-            declarationId: contributionIds.other,
-          }),
-          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee8', {
-            text: 'Speedrun the tutorial with a controller upside down',
-            author: 'pixelotter',
-            amountMinor: '2500',
-            acceptedAt: time(-172_800_000),
-            kind: 'funded',
-          }),
-          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee7', {
-            text: 'Draw your chat’s worst idea in 60 seconds',
-            author: 'mossandink',
-            amountMinor: '1850',
-            acceptedAt: time(-259_200_000),
-            kind: 'complete',
-            declarationId: contributionIds.payment,
-          }),
-          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee6', {
-            text: 'Sing the donation message on stream',
-            author: 'Avery Draws',
-            amountMinor: '5000',
-            acceptedAt: time(-345_600_000),
-            kind: 'missed',
-          }),
-        ]
-      : [];
-    const history = historyItems[0];
+    // Always build demo past rows so detail URLs work even if the list state is empty.
+    const demoPastChallenges = [
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9', {
+        text: 'Play a match with eyes closed challenge',
+        author: 'NextLevelTV',
+        amountMinor: '1000',
+        acceptedAt: time(-86_400_000),
+        kind: 'complete',
+        declarationId: contributionIds.other,
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee8', {
+        text: 'Speedrun the tutorial with a controller upside down',
+        author: 'pixelotter',
+        amountMinor: '2500',
+        acceptedAt: time(-172_800_000),
+        kind: 'funded',
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee7', {
+        text: 'Draw your chat’s worst idea in 60 seconds',
+        author: 'mossandink',
+        amountMinor: '1850',
+        acceptedAt: time(-259_200_000),
+        kind: 'complete',
+        declarationId: contributionIds.payment,
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee6', {
+        text: 'Sing the donation message on stream',
+        author: 'Avery Draws',
+        amountMinor: '5000',
+        acceptedAt: time(-345_600_000),
+        kind: 'missed',
+      }),
+    ];
+    const historyItems = showsHistoryExamples(mode) ? demoPastChallenges : [];
+    const history = demoPastChallenges[0];
     const challenge = challengeFixture();
     challenge.data.terms.text = titles[0]!;
     const accepted = preview.ideas.items.some((item) => item.selectedChallengeId);
@@ -486,7 +489,7 @@ export function designPreview(origin: string): Plugin {
           ...(accepted ? [challenge.data] : []),
         ]),
       );
-    const pastMatch = historyItems.find((item) => path === '/api/challenges/' + item.id);
+    const pastMatch = demoPastChallenges.find((item) => path === '/api/challenges/' + item.id);
     if (pastMatch && method === 'GET') return reply(c.ChallengeResponseSchema, pastMatch);
     const queued = reportingChallenge();
     queued.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
@@ -822,7 +825,7 @@ export function designPreview(origin: string): Plugin {
         owned,
         ownershipState: owned ? ('owned' as const) : ('not_owned' as const),
       });
-      // Shop families: Compact owned (all colours), Glass/Sky locked.
+      // Shop families: Compact owned (all colours), Glass/Starwars locked.
       const compactOwned = [
         row('darve_compact', 'Compact', true, '0'),
         row('compact_twitch', 'Compact · Twitch', true, '0'),
@@ -838,11 +841,11 @@ export function designPreview(origin: string): Plugin {
         row('glass_darve', 'Glass · Darve', false, '120'),
       ];
       const skyLocked = [
-        row('drift', 'Sky', false, '120'),
-        row('drift_twitch', 'Sky · Twitch', false, '120'),
-        row('drift_youtube', 'Sky · YouTube', false, '120'),
-        row('drift_kick', 'Sky · Kick', false, '120'),
-        row('drift_darve', 'Sky · Darve', false, '120'),
+        row('drift', 'Starwars', false, '120'),
+        row('drift_twitch', 'Starwars · Twitch', false, '120'),
+        row('drift_youtube', 'Starwars · YouTube', false, '120'),
+        row('drift_kick', 'Starwars · Kick', false, '120'),
+        row('drift_darve', 'Starwars · Darve', false, '120'),
       ];
       const catalogue = [...compactOwned, ...glassLocked, ...skyLocked];
       return reply(c.coinEnvelope(c.CoinCatalogueDataSchema), {

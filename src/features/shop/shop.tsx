@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
+import { PageIntro } from '@/design-system/page-intro';
 import {
   shopFamilies,
   showcasePreviewUrl,
@@ -59,7 +60,7 @@ function Preview({
           width: CARD_WIDTH,
           height: CARD_HEIGHT,
           transform: `scale(${scale})`,
-          background: 'transparent',
+          background: '#080809',
         }}
       />
     </div>
@@ -97,12 +98,19 @@ function ProductCard({ family, onOpen }: { family: ShopFamily; onOpen: () => voi
                 (premium ? ' shop-card__kind--premium' : ' shop-card__kind--included')
               }
             >
-              {premium ? 'Premium' : 'Included'}
+              {premium ? 'Premium' : 'STANDARD'}
             </p>
             <h2>{family.name}</h2>
             <p className="shop-card__price">{priceLabel(family)}</p>
           </div>
-          <span className="shop-card__cta">{cardCta(family)}</span>
+          <span
+            className={
+              'shop-card__cta' +
+              (family.owned ? ' shop-card__cta--open' : ' shop-card__cta--unlock')
+            }
+          >
+            {cardCta(family)}
+          </span>
         </div>
       </button>
     </article>
@@ -131,9 +139,69 @@ function ProductPage({
         {balance}
       </div>
 
-      <div className="shop-product__layout">
-        <div className="shop-product__visual">
-          <Preview templateId={active.templateId} scene={scene} className="shop-preview--hero" />
+      <div className="shop-product__panel">
+        <div className="shop-product__layout">
+          <div className="shop-product__info">
+            <p
+              className={
+                'shop-card__kind' +
+                (!family.owned ? ' shop-card__kind--premium' : ' shop-card__kind--included')
+              }
+            >
+              {family.owned ? 'STANDARD' : 'Premium'}
+            </p>
+            <h2>{family.name}</h2>
+            <p className="shop-product__price">{priceLabel(family)}</p>
+            {family.blurb ? <p className="shop-product__blurb">{family.blurb}</p> : null}
+
+            <div className="shop-product__variants">
+              <p className="shop-product__label">Colour</p>
+              <div className="shop-product__swatches" role="group" aria-label="Colour">
+                {family.colours.map((value) => (
+                  <button
+                    key={value.id}
+                    type="button"
+                    className={'shop-product__swatch' + (colour === value.id ? ' is-active' : '')}
+                    aria-label={value.label}
+                    aria-pressed={colour === value.id}
+                    title={value.label}
+                    style={{ '--swatch': value.swatch } as CSSProperties}
+                    onClick={() => setColour(value.id)}
+                  />
+                ))}
+              </div>
+              <p className="shop-product__variant-name">
+                {family.colours.find((value) => value.id === colour)?.label}
+              </p>
+            </div>
+          </div>
+
+          <div className="shop-product__visual">
+            <Preview templateId={active.templateId} scene={scene} className="shop-preview--hero" />
+          </div>
+
+          <div className="shop-product__buy">
+            {family.owned ? (
+              <ActionLink
+                className="shop-product__primary"
+                href={`/obs?template=${active.templateId}`}
+              >
+                Use on OBS
+              </ActionLink>
+            ) : (
+              <>
+                <ActionLink className="shop-product__primary" href="/templates">
+                  Unlock · {family.coinPrice} coins
+                </ActionLink>
+                {family.moneyLabel ? (
+                  <Button tone="quiet" disabled title="Card checkout comes later">
+                    Buy {family.moneyLabel}
+                  </Button>
+                ) : null}
+              </>
+            )}
+          </div>
+
           <div
             className="ds-segment shop-product__moments"
             role="group"
@@ -158,63 +226,6 @@ function ProductPage({
             ))}
           </div>
         </div>
-
-        <div className="shop-product__info">
-          <p
-            className={
-              'shop-card__kind' +
-              (!family.owned ? ' shop-card__kind--premium' : ' shop-card__kind--included')
-            }
-          >
-            {family.owned ? 'Included' : 'Premium'}
-          </p>
-          <h2>{family.name}</h2>
-          <p className="shop-product__price">{priceLabel(family)}</p>
-          <p className="shop-product__blurb">{family.blurb}</p>
-
-          <div className="shop-product__variants">
-            <p className="shop-product__label">Colour</p>
-            <div className="shop-product__swatches" role="group" aria-label="Colour">
-              {family.colours.map((value) => (
-                <button
-                  key={value.id}
-                  type="button"
-                  className={'shop-product__swatch' + (colour === value.id ? ' is-active' : '')}
-                  aria-label={value.label}
-                  aria-pressed={colour === value.id}
-                  title={value.label}
-                  style={{ '--swatch': value.swatch } as CSSProperties}
-                  onClick={() => setColour(value.id)}
-                />
-              ))}
-            </div>
-            <p className="shop-product__variant-name">
-              {family.colours.find((value) => value.id === colour)?.label}
-            </p>
-          </div>
-
-          <div className="shop-product__buy">
-            {family.owned ? (
-              <ActionLink
-                className="shop-product__primary"
-                href={`/obs?template=${active.templateId}`}
-              >
-                Use on OBS
-              </ActionLink>
-            ) : (
-              <>
-                <ActionLink className="shop-product__primary" href="/templates">
-                  Unlock · {family.coinPrice} coins
-                </ActionLink>
-                {family.moneyLabel ? (
-                  <Button tone="quiet" disabled title="Card checkout comes later">
-                    Buy {family.moneyLabel}
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -230,15 +241,11 @@ export function Shop({ balance }: { balance: ReactNode }) {
         <ProductPage family={open} onBack={() => setOpenId(null)} balance={balance} />
       ) : (
         <>
-          <header className="shop-intro">
-            <div className="shop-intro__row">
-              <div className="shop-intro__copy">
-                <h2 className="shop-intro__title">Catalogue</h2>
-                <p>Compact is yours. Unlock Glass or Sky when you want a new look on stream.</p>
-              </div>
-              {balance}
-            </div>
-          </header>
+          <PageIntro
+            title="Catalogue"
+            lede="Pick an overlay look for your stream. Preview colours and moments before you unlock."
+            actions={balance}
+          />
 
           <section className="shop-grid" aria-label="Catalogue">
             {shopFamilies.map((family) => (

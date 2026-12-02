@@ -213,7 +213,7 @@
   font-weight: 600;
 }
 
-/* Desktop zigzag — center spine; 1/3/5 right, 2/4 left */
+/* Desktop zigzag — center spine; odd steps right, even steps left */
 @media (min-width: 901px) {
   .dv63-timeline {
     width: 100%;

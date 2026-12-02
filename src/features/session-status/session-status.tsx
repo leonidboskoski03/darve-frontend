@@ -83,7 +83,7 @@ export function SessionStatus() {
             onClick={() => setOpen(false)}
           >
             <UserRound size={16} aria-hidden="true" />
-            <span>My account</span>
+            <span>Account</span>
           </a>
           <button
             type="button"
@@ -95,7 +95,7 @@ export function SessionStatus() {
             }}
           >
             <Smartphone size={16} aria-hidden="true" />
-            <span>Phone remote</span>
+            <span>Open on phone</span>
           </button>
           <div className="session-status__divider" role="separator" />
           <button

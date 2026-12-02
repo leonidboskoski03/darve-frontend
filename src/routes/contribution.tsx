@@ -23,7 +23,7 @@ function Configured({ runtime }: { runtime: ContributionRuntime }) {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     main.current?.focus();
-    document.title = (publicId || slug ? 'Support a challenge' : 'Private receipt') + ' — Darve';
+    document.title = (publicId || slug ? 'Support a challenge' : 'Private receipt') + ' · Darve';
   }, [publicId, checkoutId, slug, location.pathname]);
   return (
     <div className="contribution-shell">

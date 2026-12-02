@@ -18,7 +18,7 @@ export function StaffWorkRoute({ access }: { access: StaffAccess }) {
   );
   const wrapper = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    document.title = ticketId ? 'Support ticket — Darve staff' : 'Support desk — Darve staff';
+    document.title = ticketId ? 'Support ticket · Darve staff' : 'Support desk · Darve staff';
     wrapper.current?.querySelector<HTMLElement>('main')?.focus();
   }, [ticketId]);
   if (snapshot.phase !== 'authenticated' || snapshot.error?.code === 'REAUTHENTICATION_REQUIRED')

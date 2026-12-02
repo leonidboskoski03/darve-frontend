@@ -139,6 +139,101 @@
   white-space: pre-wrap;
 }
 
+.accept-sheet__field {
+  display: grid;
+  gap: 0.55rem;
+  margin-block: 0.75rem;
+}
+
+.accept-sheet__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.accept-sheet__chip {
+  min-height: 2.35rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #2f2f36;
+  border-radius: 0.65rem;
+  background: #161618;
+  color: #ececf1;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accept-sheet__chip.is-selected {
+  border-color: #a00070;
+  background: #2a1524;
+  color: #fff;
+}
+
+.accept-sheet__goal-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.accept-sheet__goal-symbol {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.accept-sheet__goal-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.accept-sheet__currency {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.accept-sheet__currency-toggle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #9a9aa3;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accept-sheet__currency-toggle:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.accept-sheet__currency-toggle:not(:disabled):hover {
+  color: #e4a1cd;
+}
+
+.accept-sheet__minutes {
+  position: relative;
+  display: block;
+  max-width: 10rem;
+}
+
+.accept-sheet__minutes .ds-input {
+  padding-right: 2.75rem;
+}
+
+.accept-sheet__minutes-suffix {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8a8a94;
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
 /* Mobile configure / confirm acceptance sheet */
 @media (max-width: 52rem) {
   .accept-sheet.ds-dialog {

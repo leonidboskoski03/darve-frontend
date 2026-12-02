@@ -1,25 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock3, Lock, UserRound } from 'lucide-react';
-import {
-  canDeclare,
-  moneyText,
-  type ChallengeDto,
-  type DeclarationAttempt,
-} from '@/services/reporting/index';
+import { Clock3, UserRound } from 'lucide-react';
+import { canDeclare, type ChallengeDto, type DeclarationAttempt } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
+import { moneyDisplay } from '@/design-system/money-display';
 import { pulseHaptic } from '@/shared/device-presence';
 import { DeclarationDialog } from './declaration-dialog';
 import { ReportProblem } from './common';
 import { useCurrentChallenge } from './use-current-challenge';
 import './reporting.css';
-
-function cardMoney(amountMinor: string | null, currency: string) {
-  const raw = moneyText(amountMinor, currency);
-  if (amountMinor === null) return raw;
-  if (currency === 'EUR') return '€' + raw.replace(/ EUR$/, '');
-  if (currency === 'USD') return '$' + raw.replace(/ USD$/, '');
-  return raw;
-}
 
 function FundingClock({ deadline, serverTime }: { deadline: string; serverTime: string }) {
   const remaining = Date.parse(deadline) - Date.parse(serverTime);
@@ -165,16 +153,23 @@ export function CurrentChallenge({
         </div>
 
         <div className="current-challenge__side">
-          <span className="current-challenge__live">Live on stream</span>
+          <div className="current-challenge__badges">
+            <span className="current-challenge__live">Live on stream</span>
+            <span
+              className={'current-challenge__goal-badge' + (ready ? ' is-success' : ' is-neutral')}
+            >
+              {ready ? 'Goal reached' : 'Goal not reached'}
+            </span>
+          </div>
           <div className="current-challenge__funding">
             <div>
               <p className="current-challenge__raised-label">Raised so far</p>
               <p className="current-challenge__raised">
-                {cardMoney(challenge.funding.eligibleGross, currency)}
+                {moneyDisplay(challenge.funding.eligibleGross, currency)}
               </p>
             </div>
             <p className="current-challenge__goal">
-              Goal {cardMoney(challenge.terms.goal.amountMinor, currency)}
+              Goal {moneyDisplay(challenge.terms.goal.amountMinor, currency)}
             </p>
           </div>
           <div
@@ -187,8 +182,8 @@ export function CurrentChallenge({
           >
             <span style={{ width: progress + '%' }} />
           </div>
-          <div className="current-challenge__actions">
-            {ready ? (
+          {ready ? (
+            <div className="current-challenge__actions">
               <button
                 ref={action}
                 type="button"
@@ -202,20 +197,13 @@ export function CurrentChallenge({
                   }
                 }}
               >
-                <span className="current-challenge__label-desktop">Challenge Completed</span>
-                <span className="current-challenge__label-mobile">Declare completion</span>
+                Mark as completed
               </button>
-            ) : (
-              <button type="button" className="current-challenge__locked" disabled>
-                <Lock size={15} aria-hidden="true" />
-                <span className="current-challenge__label-desktop">Goal Not Reached</span>
-                <span className="current-challenge__label-mobile">Goal not reached</span>
-              </button>
-            )}
-          </div>
+            </div>
+          ) : null}
           {ready ? (
             <p className="current-challenge__next">
-              Goal reached — declare when you finish on stream.
+              Goal reached. Declare when you finish on stream.
             </p>
           ) : null}
           <ReportProblem error={problem} />

@@ -92,17 +92,15 @@ export function StreamersSay() {
       >
         <div className="dv62-voice-track" ref={trackRef}>
           <article className="dv62-voice-card dv62-voice-photo">
-            <div className="dv62-avatar-art">
-              <span>01</span>
+            <div className="dv62-avatar-art dv62-avatar-art--centered">
               <strong>
                 LIVE
                 <br />
                 ON AIR.
               </strong>
-              <span className="dv62-avatar-badge">● STREAMING</span>
             </div>
             <div className="dv62-voice-person">
-              <small>NOVA REYES · VARIETY STREAMER</small>
+              <small>MARKO RISTIĆ · GAMING</small>
             </div>
           </article>
 
@@ -113,7 +111,7 @@ export function StreamersSay() {
               next.
             </p>
             <div className="dv62-voice-person">
-              <small>MILO VEX · GAMING CREATOR</small>
+              <small>ANA KOVAČ · VARIETY</small>
             </div>
           </article>
 
@@ -124,7 +122,7 @@ export function StreamersSay() {
               MORE <em>CHAOS.</em>
             </p>
             <div className="dv62-voice-person">
-              <small>JAX MORROW · LIVE CREATOR</small>
+              <small>LUKA HORVAT · LIVE</small>
             </div>
           </article>
 
@@ -132,22 +130,20 @@ export function StreamersSay() {
             <span className="dv62-quote-mark">“</span>
             <p>It&apos;s the kind of audience interaction I&apos;ve always wanted in my streams.</p>
             <div className="dv62-voice-person">
-              <small>ARIA VALE · VARIETY STREAMER</small>
+              <small>NIKOLA JANKOVIĆ · GAMING</small>
             </div>
           </article>
 
           <article className="dv62-voice-card dv62-voice-photo dv62-voice-photo-alt">
             <div className="dv62-avatar-art">
-              <span>02</span>
               <strong>
                 THE
                 <br />
                 MOMENT.
               </strong>
-              <span className="dv62-avatar-badge">● CLIP SAVED</span>
             </div>
             <div className="dv62-voice-person">
-              <small>KAI MERCER · GAMING CREATOR</small>
+              <small>IVANA MARIĆ · VARIETY</small>
             </div>
           </article>
 
@@ -155,14 +151,10 @@ export function StreamersSay() {
             <span className="dv62-quote-mark">“</span>
             <p>The best part? The challenge isn&apos;t mine. The whole community made it happen.</p>
             <div className="dv62-voice-person">
-              <small>LENA CROSS · LIVE CREATOR</small>
+              <small>STEFAN PETROVIĆ · LIVE</small>
             </div>
           </article>
         </div>
-      </div>
-
-      <div className="dv62-voices-bottom">
-        <p className="dv62-disclaimer">Illustrative creator reactions — not actual testimonials.</p>
       </div>
     </section>
   );

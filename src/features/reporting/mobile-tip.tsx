@@ -16,7 +16,7 @@ export function MobileRemoteTip() {
 
   return (
     <aside className="mobile-remote-tip" role="status">
-      <p>Tip: keep this open next to you while you play — no alt-tab needed.</p>
+      <p>Tip: keep this open next to you while you play. No alt-tab needed.</p>
       <button
         type="button"
         className="mobile-remote-tip__dismiss"

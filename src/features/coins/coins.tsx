@@ -10,7 +10,6 @@ import {
   type CoinAccountResponse,
   type CoinMissionsResponse,
 } from '@/services/coins/index';
-import { environment } from '@/services/config/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { coinAmount, coinTime, coinProblem, missionDetails, ledgerRows } from './model';
 import { readCoinBalance, subscribeCoinBalance, writeCoinBalance } from './balance-store';
@@ -71,7 +70,7 @@ const accountStates = {
 function Checked({ time }: { time: string }) {
   return (
     <p className="coins-checked">
-      Last checked <time dateTime={time}>{coinTime(time)}</time>
+      <time dateTime={time}>{coinTime(time)}</time>
     </p>
   );
 }
@@ -88,7 +87,7 @@ function CoinMark() {
   return <span className="coins-mark" aria-hidden="true" />;
 }
 
-function BalanceHero({ value, onCollect }: { value: CoinAccountResponse; onCollect?: () => void }) {
+function BalanceHero({ value }: { value: CoinAccountResponse }) {
   const shared = useSyncExternalStore(subscribeCoinBalance, readCoinBalance, readCoinBalance);
   const state = accountStates[value.data.state];
   const spendable = shared ?? value.data.spendableBalance;
@@ -97,7 +96,6 @@ function BalanceHero({ value, onCollect }: { value: CoinAccountResponse; onColle
   const available = Number.isFinite(spendableNumber)
     ? counted.toLocaleString('en')
     : coinAmount(spendable);
-  const recorded = coinAmount(shared ?? value.data.balance);
 
   return (
     <section className="coins-hero" aria-labelledby="coins-balance-heading">
@@ -111,19 +109,15 @@ function BalanceHero({ value, onCollect }: { value: CoinAccountResponse; onColle
             <span className="coins-hero__amount">{available}</span>
             <span>coins</span>
           </p>
-          <p className="coins-hero__meta">
-            Recorded {recorded}
-            {!value.data.redemptionAllowed ? ' · Redemptions paused' : null}
-          </p>
-          {onCollect ? (
-            <button type="button" className="coins-hero__demo" onClick={onCollect}>
-              Collect +40 demo coins
-            </button>
+          {!value.data.redemptionAllowed ? (
+            <p className="coins-hero__meta">Redemptions paused</p>
           ) : null}
         </div>
       </div>
       <div className="coins-hero__aside">
-        <span className={'coins-pill coins-pill--' + state.tone}>{state.label}</span>
+        {value.data.state !== 'synchronized' ? (
+          <span className={'coins-pill coins-pill--' + state.tone}>{state.label}</span>
+        ) : null}
         <p>Coins have no cash value and cannot be transferred.</p>
         <Checked time={value.serverTime} />
       </div>
@@ -228,8 +222,6 @@ function Missions({ value }: { value: CoinMissionsResponse }) {
       ) : (
         <p className="coins-ideas__done">All idea milestones completed.</p>
       )}
-
-      <Checked time={value.serverTime} />
     </section>
   );
 }
@@ -295,18 +287,7 @@ export function Coins({
           <Problem error={account.error} />
         </div>
       ) : (
-        <BalanceHero
-          value={account.data}
-          {...(environment.appEnv === 'local'
-            ? {
-                // Local / design preview only — never staging or production builds.
-                onCollect: () => {
-                  const base = shared ?? account.data.data.spendableBalance ?? '0';
-                  writeCoinBalance((BigInt(base) + 40n).toString());
-                },
-              }
-            : {})}
-        />
+        <BalanceHero value={account.data} />
       )}
 
       <div className="coins-missions-shell">
@@ -370,7 +351,6 @@ export function Coins({
             </Button>
           </div>
         ) : null}
-        {history.data?.pages[0] ? <Checked time={history.data.pages[0].serverTime} /> : null}
       </section>
     </div>
   );

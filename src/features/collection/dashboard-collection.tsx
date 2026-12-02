@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Dialog } from '@/design-system/dialog';
 import { Button } from '@/design-system/button';
-import { ActionLink } from '@/design-system/action-link';
 import {
   createCollectionClient,
   isCollectionVisible,
@@ -15,12 +14,20 @@ import {
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { CollectionProblem } from './error';
 import { CollectionLaunchPanel } from './launch-panel';
+import { readAutoStartCollection, type CollectionLaunchConfig } from './launch-config';
 import { useCurrentCollection } from './current-query';
 import { useDisplayClock } from './use-display-clock';
 import { useWakeLock } from './use-wake-lock';
 import './collection.css';
 
 const DURATION_OPTIONS = [15, 30] as const;
+
+function providerLabel(provider: string | undefined) {
+  if (provider === 'youtube') return 'YouTube';
+  if (provider === 'kick') return 'Kick';
+  if (provider === 'twitch') return 'Twitch';
+  return 'Twitch, Kick, or YouTube';
+}
 
 function awaitsRoundUpdate(round: RoundDto) {
   if (round.reviewState)
@@ -87,7 +94,7 @@ function DashboardLiveRound({
   const preparing = round?.state === 'preparing';
   const canStop = Boolean(
     round &&
-    fresh &&
+    (round.state === 'preparing' || round.state === 'collecting') &&
     round.allowedActions.some((action) => action === 'stop' || action === 'cancel') &&
     !stop.isPending,
   );
@@ -138,7 +145,7 @@ function DashboardLiveRound({
             <Button
               tone="danger"
               busy={stop.isPending}
-              disabled={!fresh}
+              disabled={stop.isPending}
               onClick={() => stop.mutate(round)}
             >
               {preparing ? 'Confirm cancel' : 'Confirm stop'}
@@ -154,32 +161,92 @@ export function DashboardCollection({
   session,
   snapshot,
   challengeBlocksStart = false,
+  routeState = null,
+  onClearRouteState,
+  onRoundFinished,
 }: {
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   /** When a challenge is live (funding or awaiting declaration), block a new collection start. */
   challengeBlocksStart?: boolean;
+  /** Location state from routes (handoff / auto-start). */
+  routeState?: unknown;
+  onClearRouteState?: () => void;
+  onRoundFinished?: (roundId: string) => void;
 }) {
   const [client] = useState(() => createCollectionClient(session));
   const current = useCurrentCollection(client, snapshot.scope);
-  const [startedId, setStartedId] = useState<string | null>(null);
+  const handedOffRoundId =
+    routeState &&
+    typeof routeState === 'object' &&
+    routeState !== null &&
+    'startedRoundId' in routeState &&
+    typeof (routeState as { startedRoundId?: unknown }).startedRoundId === 'string'
+      ? (routeState as { startedRoundId: string }).startedRoundId
+      : null;
+  const autoStartConfig = readAutoStartCollection(routeState);
+  const autoStartArmed = useRef(false);
+  const [startedId, setStartedId] = useState<string | null>(handedOffRoundId);
   const [startError, setStartError] = useState<unknown>(null);
-  const [duration, setDuration] = useState<(typeof DURATION_OPTIONS)[number]>(30);
+  const [duration, setDuration] = useState<(typeof DURATION_OPTIONS)[number]>(() => {
+    const seconds = autoStartConfig?.collectionDurationSeconds;
+    if (
+      typeof seconds === 'number' &&
+      DURATION_OPTIONS.includes(seconds as (typeof DURATION_OPTIONS)[number])
+    ) {
+      return seconds as (typeof DURATION_OPTIONS)[number];
+    }
+    return 30;
+  });
   const [editOpen, setEditOpen] = useState(false);
   const [draftDuration, setDraftDuration] = useState<(typeof DURATION_OPTIONS)[number]>(30);
+  const [platform, setPlatform] = useState('Twitch, Kick, or YouTube');
   const liveId = startedId ?? current.data ?? null;
   const startSuspended = !liveId && challengeBlocksStart;
 
+  useEffect(() => {
+    if (!handedOffRoundId) return;
+    snapshot.scope.queryClient.setQueryData(
+      snapshot.scope.key(['collection-current']),
+      handedOffRoundId,
+    );
+    onClearRouteState?.();
+  }, [handedOffRoundId, onClearRouteState, snapshot.scope]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void client.connections(null, snapshot.scope.signal).then((connections) => {
+      if (cancelled) return;
+      const connection = connections.items[0];
+      if (connection) setPlatform(providerLabel(connection.provider));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, snapshot.scope.signal]);
+
   const start = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (launch?: CollectionLaunchConfig) => {
+      if (launch) {
+        const attempt = client.prepareStart({
+          connectionId: launch.connectionId,
+          broadcastId: launch.broadcastId,
+          collectionDurationSeconds: launch.collectionDurationSeconds,
+          announcementPinMode: launch.announcementPinMode,
+          ...(launch.streamerContext ? { streamerContext: launch.streamerContext } : {}),
+        });
+        return client.start(attempt);
+      }
       const connections = await client.connections(null, snapshot.scope.signal);
-      const connection =
-        connections.items.find((row) => row.provider === 'twitch') ?? connections.items[0];
+      const connection = connections.items[0];
       if (!connection) throw new Error('Connect a streaming account before starting.');
+      setPlatform(providerLabel(connection.provider));
       const broadcasts = await client.broadcasts(connection.id, null, snapshot.scope.signal);
       const live = broadcasts.items.find((row) => row.status === 'live');
       if (!live) {
-        const error = new Error('Go live on Twitch, then start collection.');
+        const error = new Error(
+          `Go live on ${providerLabel(connection.provider)}, then start collection.`,
+        );
         Object.assign(error, { code: 'STREAM_OFFLINE' });
         throw error;
       }
@@ -199,6 +266,10 @@ export function DashboardCollection({
         snapshot.scope.key(['collection-round', read.round.id]),
         read,
       );
+      snapshot.scope.queryClient.setQueryData(
+        snapshot.scope.key(['collection-current']),
+        read.round.id,
+      );
       setStartedId(read.round.id);
       setStartError(null);
       void current.refetch();
@@ -207,6 +278,13 @@ export function DashboardCollection({
       if (!snapshot.scope.signal.aborted) setStartError(error);
     },
   });
+
+  useEffect(() => {
+    if (!autoStartConfig || autoStartArmed.current || liveId || startSuspended) return;
+    autoStartArmed.current = true;
+    start.mutate(autoStartConfig);
+    onClearRouteState?.();
+  }, [autoStartConfig, liveId, onClearRouteState, start, startSuspended]);
 
   const offline =
     startError instanceof Error &&
@@ -228,17 +306,14 @@ export function DashboardCollection({
           <h2 id="dash-collection-title">
             {liveId ? 'Collecting' : startSuspended ? 'Collection paused' : 'Start collection'}
           </h2>
-          <ActionLink tone="quiet" className="dash-start__setup" href="/collection">
-            Open collection setup
-          </ActionLink>
         </div>
-        <p>
-          {liveId
-            ? 'Ideas from chat appear below when this round finishes. You can stop early anytime.'
-            : startSuspended
-              ? 'Finish or cancel the current challenge before starting a new collection.'
-              : 'Opens a timed window where chat sends ideas with #darve.'}
-        </p>
+        {liveId || startSuspended ? (
+          <p>
+            {liveId
+              ? 'Ideas from chat appear below when this round finishes. You can stop early anytime.'
+              : 'Finish or cancel the current challenge before starting a new collection.'}
+          </p>
+        ) : null}
       </header>
 
       {liveId ? (
@@ -250,6 +325,8 @@ export function DashboardCollection({
             roundId={liveId}
             onFinished={() => {
               setStartedId(null);
+              // Keep this round in Recent Activity (same idea list as Collection).
+              onRoundFinished?.(liveId);
               void current.refetch();
             }}
           />
@@ -263,7 +340,7 @@ export function DashboardCollection({
           ) : null}
           {offline && !startSuspended ? (
             <p className="dash-start__status">
-              Stream is offline. Go live on Twitch to start collecting.
+              Stream is offline. Go live on {platform} to start collecting.
             </p>
           ) : null}
           <CollectionProblem error={offline || startSuspended ? null : startError} />
@@ -285,7 +362,7 @@ export function DashboardCollection({
           {!startSuspended ? (
             <div className="dash-start__settings">
               <p>
-                <span>Twitch</span>
+                <span>{platform}</span>
                 <span aria-hidden="true">·</span>
                 <span>Live stream</span>
                 <span aria-hidden="true">·</span>
@@ -317,7 +394,7 @@ export function DashboardCollection({
           <div className="dash-start-edit">
             <div className="dash-start-edit__block">
               <p className="dash-start-edit__label">Platform</p>
-              <p className="dash-start-edit__value">Twitch</p>
+              <p className="dash-start-edit__value">{platform}</p>
             </div>
             <div className="dash-start-edit__block">
               <p className="dash-start-edit__label">Stream</p>

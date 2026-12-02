@@ -211,7 +211,7 @@ const families: { label: string; ids: Record<Colour, string> }[] = (
   [
     ['Compact', 'compact', 'darve_compact'],
     ['Glass', 'glass', 'minimal_glass'],
-    ['Sky', 'drift', 'drift'],
+    ['Starwars', 'drift', 'drift'],
   ] as const
 ).map(([label, prefix, base]) => ({
   label,

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
 import {
+  canRetryOverlayIssue,
   copyOverlayAccessLink,
   createOverlayOwner,
   overlayMessage,
@@ -18,7 +18,11 @@ export function DashboardOverlay({
   scope: CreatorSnapshot['scope'];
 }) {
   const [client] = useState(() => createOverlayOwner(session));
+  const [link, setLink] = useState<string | null>(null);
   const [showLink, setShowLink] = useState(false);
+  const [issueFinished, setIssueFinished] = useState(false);
+  const [issueFailure, setIssueFailure] = useState<{ error: unknown } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -32,33 +36,33 @@ export function DashboardOverlay({
     retry: false,
     networkMode: 'always',
   });
-  const ready = !preferences.isFetching && !preferences.isError && !!preferences.data?.template;
-  const grant = useQuery({
-    queryKey: scope.key(['overlay-dashboard-grant']),
-    queryFn: () => client.issue(),
-    enabled: ready,
-    retry: false,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const link = grant.data?.presentationUrl ?? null;
-  const busy = preferences.isFetching || grant.isFetching || grant.isPending;
+  const canRetryIssue = issueFailure !== null && canRetryOverlayIssue(issueFailure.error);
+  const issueLocked = issueFinished || (issueFailure !== null && !canRetryIssue);
+
+  const createOverlayUrl = async () => {
+    if (busy || issueLocked) return;
+    setBusy(true);
+    setIssueFailure(null);
+    setNotice('');
+    try {
+      const result = await client.issue();
+      if (scope.signal.aborted) return;
+      setLink(result.presentationUrl);
+      setShowLink(true);
+      setIssueFinished(true);
+    } catch (error) {
+      if (!scope.signal.aborted) setIssueFailure({ error });
+    } finally {
+      if (!scope.signal.aborted) setBusy(false);
+    }
+  };
 
   return (
     <section className="dash-panel dash-overlay" aria-labelledby="dash-overlay-title">
       <header className="dash-panel__intro">
         <div className="dash-overlay__heading">
           <h2 id="dash-overlay-title">Overlay (OBS / Streamlabs)</h2>
-          <ActionLink tone="quiet" className="dash-overlay__setup" href="/obs">
-            Open overlay setup
-          </ActionLink>
         </div>
-        <p>
-          Add Darve as a browser source in OBS / Streamlabs and make sure everything looks perfect
-          before you go live.
-        </p>
       </header>
 
       {preferences.isError ? (
@@ -105,7 +109,7 @@ export function DashboardOverlay({
                               setNotice('Copied');
                             } else {
                               setCopied(false);
-                              setNotice('Couldn’t copy — select the URL and copy it.');
+                              setNotice('Couldn’t copy. Select the URL and copy it.');
                             }
                           })
                         }
@@ -114,6 +118,9 @@ export function DashboardOverlay({
                       </Button>
                     </span>
                   </label>
+                  <p className="obs-url-privacy">
+                    Keep this link private. Anyone with it can show your overlay.
+                  </p>
                   <button
                     type="button"
                     className="obs-url-toggle"
@@ -130,19 +137,25 @@ export function DashboardOverlay({
                 </>
               ) : (
                 <>
-                  <p className="dash-overlay__status">
-                    {busy
-                      ? 'Preparing overlay link…'
-                      : grant.isError
-                        ? overlayMessage(grant.error, 'issue')
-                        : 'Create a private Browser Source URL for OBS.'}
-                  </p>
-                  {grant.isError ? (
-                    <Button tone="secondary" onClick={() => void grant.refetch()}>
-                      Try again
-                    </Button>
+                  {issueFailure ? (
+                    <p className="dash-overlay__status" role="alert">
+                      {overlayMessage(issueFailure.error, 'issue')}
+                    </p>
                   ) : null}
-                  <ActionLink href="/obs">Open full OBS setup</ActionLink>
+                  <div className="obs-actions">
+                    <Button
+                      disabled={issueLocked || busy || preferences.isFetching}
+                      aria-busy={busy}
+                      onClick={() => void createOverlayUrl()}
+                    >
+                      {canRetryIssue ? 'Try again' : 'Create overlay URL'}
+                    </Button>
+                    {issueLocked && !canRetryIssue ? (
+                      <p className="obs-actions__hint" role="status">
+                        This create attempt is finished. Refresh the page if you need a new link.
+                      </p>
+                    ) : null}
+                  </div>
                 </>
               )}
             </div>

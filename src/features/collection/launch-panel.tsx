@@ -28,10 +28,11 @@ export function CollectionLaunchPanel({
 }) {
   const total = Math.max(1, duration);
   const left = preparing ? total : Math.max(0, remaining ?? total);
-  const progress = preparing ? 0 : Math.max(0, Math.min(1, (total - left) / total));
+  /* Remaining fraction — full brand ring at start, empties as time runs out. */
+  const remainingRatio = preparing ? 1 : Math.max(0, Math.min(1, left / total));
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - progress);
+  const offset = circumference * (1 - remainingRatio);
 
   return (
     <section className="collection-launch" aria-labelledby="collection-launch-title">
@@ -77,15 +78,15 @@ export function CollectionLaunchPanel({
             </svg>
             <div className="collection-launch__ring-label">
               <strong aria-live="polite">
-                {preparing
-                  ? '…'
-                  : remaining === null
-                    ? '—'
-                    : remaining === 0
-                      ? '0'
-                      : `${remaining}`}
+                {preparing ? `${total}` : remaining === null ? `${left}` : `${remaining}`}
               </strong>
-              <span>{preparing ? 'Getting ready' : remaining === 0 ? 'Ending' : 'sec left'}</span>
+              <span>
+                {preparing
+                  ? 'Getting ready'
+                  : remaining === 0 || left === 0
+                    ? 'Ending'
+                    : 'sec left'}
+              </span>
             </div>
           </div>
           <Button

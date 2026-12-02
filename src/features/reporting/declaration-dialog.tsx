@@ -2,23 +2,15 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import { moneyDisplay } from '@/design-system/money-display';
 import {
   declarationUncertain,
-  moneyText,
   type ReportingClient,
   type DeclarationAttempt,
   type Declaration,
   type ChallengeDto,
 } from '@/services/reporting/index';
 import { ReportProblem } from './common';
-
-function moneyShort(amountMinor: string | null, currency: string) {
-  const raw = moneyText(amountMinor, currency);
-  if (amountMinor === null) return raw;
-  if (currency === 'EUR') return '€' + raw.replace(/ EUR$/, '');
-  if (currency === 'USD') return '$' + raw.replace(/ USD$/, '');
-  return raw;
-}
 
 export function DeclarationDialog({
   client,
@@ -43,8 +35,8 @@ export function DeclarationDialog({
   const [denied, setDenied] = useState(false);
   const [done, setDone] = useState<Declaration | null>(null);
   const live = current ?? challenge;
-  const goal = moneyShort(live.terms.goal.amountMinor, live.terms.goal.currency);
-  const raised = moneyShort(live.funding.eligibleGross, live.terms.goal.currency);
+  const goal = moneyDisplay(live.terms.goal.amountMinor, live.terms.goal.currency);
+  const raised = moneyDisplay(live.funding.eligibleGross, live.terms.goal.currency);
   const mutation = useMutation({
     mutationFn: () => client.declare(attempt),
     retry: false,

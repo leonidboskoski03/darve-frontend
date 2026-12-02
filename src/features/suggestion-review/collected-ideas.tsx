@@ -192,6 +192,7 @@ export function CollectedIdeas({
               type="button"
               className={'challenges-board__icon' + (item.pinned ? ' is-active' : '')}
               aria-label={`${item.pinned ? 'Unpin' : 'Pin'} idea ${number}`}
+              title={item.pinned ? 'Unpin' : 'Pin for later'}
               disabled={!canAct || selected !== null || item.dismissed}
               onClick={() => disposition.mutate({ item, pinned: !item.pinned, dismissed: false })}
             >
@@ -203,6 +204,7 @@ export function CollectedIdeas({
               aria-label={
                 item.dismissed ? `Restore idea ${number}` : `Mark idea ${number} not recommended`
               }
+              title={item.dismissed ? 'Restore' : 'Dismiss'}
               disabled={!canAct || selected !== null}
               onClick={() =>
                 disposition.mutate({ item, pinned: false, dismissed: !item.dismissed })
@@ -263,7 +265,9 @@ export function CollectedIdeas({
           />
         </svg>
         <p className="challenges-board__empty-title">No ideas yet</p>
-        <p>Start a collection and tell chat to type #darve + their idea.</p>
+        <p className="challenges-board__empty-lede">
+          Start a collection and tell chat to type #darve + their idea.
+        </p>
       </div>
     );
   }
@@ -284,15 +288,14 @@ export function CollectedIdeas({
   if (!available) {
     return (
       <div className="challenges-board__empty" role="status">
-        <p>Ideas are still being prepared for this round. Check collection status.</p>
-        <a href={`/collection/${encodeURIComponent(roundId)}`}>Open collection</a>
+        <p>Waiting for ideas… tell chat to type #darve + their idea.</p>
       </div>
     );
   }
   if (shown.length === 0) {
     return (
       <div className="challenges-board__empty">
-        <p>No matching ideas in this round.</p>
+        <p>Waiting for ideas… tell chat to type #darve + their idea.</p>
       </div>
     );
   }

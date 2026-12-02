@@ -25,10 +25,12 @@ export function AmountPicker({
   amount,
   currency,
   onAmount,
+  error,
 }: {
   amount: string;
   currency: string;
   onAmount: (amount: string) => void;
+  error?: string | null;
 }) {
   const symbol = currencySymbol(currency);
   return (
@@ -46,9 +48,16 @@ export function AmountPicker({
           value={amount}
           placeholder="0"
           aria-label={`Custom amount (${currency})`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'contribution-amount-error' : undefined}
           onChange={(event) => onAmount(event.target.value)}
         />
       </label>
+      {error ? (
+        <p id="contribution-amount-error" className="ds-field__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <div className="contribution-quick-picks" role="group" aria-label="Suggested amounts">
         {PRESETS.map((pick) => (
           <Button

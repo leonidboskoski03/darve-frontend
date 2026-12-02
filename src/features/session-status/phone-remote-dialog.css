@@ -1,27 +1,27 @@
 .ds-dialog.phone-remote-dialog {
-  --phone-remote-qr: min(20rem, calc(100vw - 4.5rem));
+  --phone-remote-qr: min(28rem, calc(100vw - 2.75rem));
   width: fit-content;
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100vw - 1.5rem);
   max-height: none;
   overflow: visible;
-  padding: 1.1rem 1.1rem 1.25rem;
-  border-color: #2a2a30;
-  background:
-    radial-gradient(ellipse 80% 55% at 50% 100%, rgb(160 0 112 / 18%), transparent 62%), #0c0c0e;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
 }
 
 .phone-remote-dialog .ds-dialog__header h2 {
   font-family: var(--font-brand);
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   letter-spacing: -0.03em;
 }
 
 .phone-remote-dialog .ds-dialog__description {
-  margin: 0.35rem 0 1.15rem;
-  max-width: none;
-  color: #a8a8b2;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  margin: 0.4rem 0 1rem;
+  max-width: 28rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .phone-remote-dialog__stage {
@@ -33,27 +33,15 @@
   aspect-ratio: 1;
 }
 
-.phone-remote-dialog__glow {
-  position: absolute;
-  inset: 8%;
-  border-radius: 1.25rem;
-  background: radial-gradient(circle, rgb(160 0 112 / 35%), transparent 70%);
-  filter: blur(18px);
-  pointer-events: none;
-}
-
 .phone-remote-dialog__qr {
   position: relative;
   z-index: 1;
   width: 100%;
   aspect-ratio: 1;
-  padding: 0.85rem;
-  border-radius: 1.1rem;
-  border: 1px solid rgb(160 0 112 / 35%);
-  background: linear-gradient(160deg, #17171b 0%, #0f0f11 100%);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 4%) inset,
-    0 18px 40px rgb(0 0 0 / 45%);
+  padding: 0.55rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-raised);
 }
 
 @media (max-width: 52rem) {

@@ -60,7 +60,7 @@ export const overlayStyleFamilies: OverlayStyleFamily[] = [
   },
   {
     id: 'sky',
-    name: 'Sky',
+    name: 'Starwars',
     owned: false,
     colours: colourSet('drift', 'drift', '#b9c6ff'),
   },

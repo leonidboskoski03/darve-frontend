@@ -11,6 +11,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
+import { Dialog } from '@/design-system/dialog';
+import { PageIntro } from '@/design-system/page-intro';
 import { catalogueTemplate } from '@/entities/overlay-template/index';
 import {
   canRetryOverlayIssue,
@@ -266,8 +268,7 @@ export function OverlaySettings({
     [issueFailure, setIssueFailure] = useState<{ error: unknown } | null>(null);
   const canRetryIssue = issueFailure !== null && canRetryOverlayIssue(issueFailure.error);
   const issueLocked = issueFinished || (issueFailure !== null && !canRetryIssue);
-  const [issueReviewed, setIssueReviewed] = useState(false),
-    [revokeReviewed, setRevokeReviewed] = useState(false);
+  const [revokeReviewed, setRevokeReviewed] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -353,16 +354,15 @@ export function OverlaySettings({
   return (
     <div className="obs-settings">
       <aside className="obs-mobile-banner" role="note">
-        Overlay setup works best on desktop — you&apos;ll paste this URL into OBS.
+        Overlay setup works best on desktop. You&apos;ll paste this URL into OBS.
       </aside>
-      <header className="obs-intro">
-        <p>Place the overlay, pick a colour, then paste the Browser Source URL into OBS.</p>
-      </header>
+      <PageIntro
+        titleId="obs-look-title"
+        title="Design & position"
+        lede="Place the overlay, pick a colour, then paste the Browser Source URL into OBS."
+      />
 
       <section className="obs-panel" aria-labelledby="obs-look-title">
-        <div className="obs-panel__head">
-          <h2 id="obs-look-title">Design &amp; position</h2>
-        </div>
         {preferences.isFetching && <p role="status">Loading…</p>}
         {preferences.isError && <p role="alert">Couldn’t load overlay settings.</p>}
         {currentPreferences && (
@@ -414,25 +414,10 @@ export function OverlaySettings({
 
           {!link && (
             <>
-              <label className={'obs-confirm' + (issueReviewed ? ' is-on' : '')}>
-                <input
-                  type="checkbox"
-                  checked={issueReviewed}
-                  disabled={busy || issueLocked}
-                  onChange={(e) => setIssueReviewed(e.target.checked)}
-                />
-                <span className="obs-confirm__box" aria-hidden="true" />
-                <span className="obs-confirm__copy">
-                  <span className="obs-confirm__title">Keep this link private</span>
-                  <span className="obs-confirm__hint">
-                    Only paste it into your own OBS / Streamlabs Browser Source
-                  </span>
-                </span>
-              </label>
               {issueFailure && <p role="alert">{overlayMessage(issueFailure.error, 'issue')}</p>}
               <div className="obs-actions">
                 <Button
-                  disabled={!issueReviewed || issueLocked || busy}
+                  disabled={issueLocked || busy}
                   aria-busy={busy}
                   onClick={() =>
                     void run(async () => {
@@ -449,11 +434,7 @@ export function OverlaySettings({
                 >
                   {canRetryIssue ? 'Try again' : 'Create overlay URL'}
                 </Button>
-                {!issueReviewed && !issueLocked ? (
-                  <p className="obs-actions__hint" id="obs-issue-hint">
-                    Check “Keep this link private” to enable Create overlay URL.
-                  </p>
-                ) : issueLocked && !canRetryIssue ? (
+                {issueLocked && !canRetryIssue ? (
                   <p className="obs-actions__hint" role="status">
                     This create attempt is finished. Refresh the page if you need a new link.
                   </p>
@@ -503,7 +484,7 @@ export function OverlaySettings({
                                 setNotice('Copied');
                               } else {
                                 setCopied(false);
-                                setNotice('Couldn’t copy — select the URL and copy it.');
+                                setNotice('Couldn’t copy. Select the URL and copy it.');
                               }
                             })
                           }
@@ -512,6 +493,9 @@ export function OverlaySettings({
                         </Button>
                       </span>
                     </label>
+                    <p className="obs-url-privacy">
+                      Keep this link private. Anyone with it can show your overlay.
+                    </p>
                     <button
                       type="button"
                       className="obs-url-toggle"
@@ -552,59 +536,59 @@ export function OverlaySettings({
                   </div>
                 </details>
               </div>
-
-              <div className="obs-turnoff">
-                {!revokeReviewed ? (
-                  <button
-                    type="button"
-                    className="obs-turnoff__quiet"
-                    disabled={busy || !OverlayParamsSchema.safeParse({ id: grantId }).success}
-                    onClick={() => setRevokeReviewed(true)}
-                  >
-                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                      <path
-                        fill="currentColor"
-                        d="M12 3a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1zm5.66 3.34a1 1 0 0 1 1.41 1.42 8 8 0 1 1-14.14 0 1 1 0 1 1 1.41-1.42 6 6 0 1 0 11.32 0z"
-                      />
-                    </svg>
-                    Turn off link
-                  </button>
-                ) : (
-                  <div className="obs-turnoff__confirm">
-                    <span>Stop OBS from reading Darve?</span>
-                    <button
-                      type="button"
-                      className="obs-turnoff__quiet obs-turnoff__quiet--danger"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          setLink(null);
-                          setIssueFinished(false);
-                          setIssueReviewed(false);
-                          await client.revoke(grantId);
-                          setNotice('');
-                          setRevokeReviewed(false);
-                          setGrantId('');
-                        })
-                      }
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      className="obs-turnoff__quiet"
-                      disabled={busy}
-                      onClick={() => setRevokeReviewed(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </div>
             </>
           )}
         </div>
       </section>
+
+      {link ? (
+        <section className="obs-danger" aria-labelledby="obs-danger-title">
+          <div className="obs-danger__copy">
+            <h2 id="obs-danger-title">Danger zone</h2>
+            <p>Stops OBS / Streamlabs from reading this Darve overlay URL.</p>
+          </div>
+          <Button
+            tone="danger"
+            disabled={busy || !OverlayParamsSchema.safeParse({ id: grantId }).success}
+            onClick={() => setRevokeReviewed(true)}
+          >
+            Turn off overlay link
+          </Button>
+        </section>
+      ) : null}
+
+      {revokeReviewed ? (
+        <Dialog
+          open
+          title="Stop OBS from reading Darve?"
+          description="This turns off the current overlay URL. You can create a new one later."
+          onDismiss={() => {
+            if (!busy) setRevokeReviewed(false);
+          }}
+        >
+          <div className="obs-danger__actions">
+            <Button tone="secondary" disabled={busy} onClick={() => setRevokeReviewed(false)}>
+              Cancel
+            </Button>
+            <Button
+              tone="danger"
+              busy={busy}
+              onClick={() =>
+                void run(async () => {
+                  setLink(null);
+                  setIssueFinished(false);
+                  await client.revoke(grantId);
+                  setNotice('');
+                  setRevokeReviewed(false);
+                  setGrantId('');
+                })
+              }
+            >
+              Confirm
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
 
       {problem?.action === 'other' && (
         <p className="obs-toast" role="alert">
@@ -639,7 +623,6 @@ function StyleForm({
 }) {
   const streamDelaySeconds = value.streamDelaySeconds ?? 0;
   const [styles, setStyles] = useState(() => clampStyles(value.styles));
-  const [reviewed, setReviewed] = useState(false);
   const [previewId, setPreviewId] = useState(activeTemplateId);
   const [familyId, setFamilyId] = useState(() => {
     const nextFamily = familyForTemplate(activeTemplateId);
@@ -653,9 +636,16 @@ function StyleForm({
   const styleMenuRef = useRef<HTMLDivElement>(null);
 
   const updateStyles = (next: Preferences['styles']) => {
-    setReviewed(false);
     setStyles(clampStyles(next));
   };
+
+  const savedStyles = clampStyles(value.styles);
+  const dirty =
+    styles.position !== savedStyles.position ||
+    styles.scale !== savedStyles.scale ||
+    styles.opacity !== savedStyles.opacity ||
+    styles.marginX !== savedStyles.marginX ||
+    styles.marginY !== savedStyles.marginY;
 
   const ownedFamilies = overlayStyleFamilies.filter((family) =>
     familyIsOwned(family, ownedTemplateIds),
@@ -684,7 +674,6 @@ function StyleForm({
 
   const pickTemplate = (templateId: string) => {
     setPreviewId(templateId);
-    setReviewed(false);
     onPickColour(templateId);
   };
 
@@ -708,15 +697,6 @@ function StyleForm({
                   onClick={() => setStyleMenuOpen((open) => !open)}
                 >
                   <span className="obs-style-trigger__name">{activeFamily.name}</span>
-                  <svg
-                    className="obs-style-trigger__chevron"
-                    viewBox="0 0 12 8"
-                    width="12"
-                    height="8"
-                    aria-hidden="true"
-                  >
-                    <path fill="currentColor" d="M1.1 1.4 6 6.3l4.9-4.9" />
-                  </svg>
                 </button>
                 <ActionLink href="/shop" className="obs-shop-link" aria-label="Open Shop">
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -865,26 +845,10 @@ function StyleForm({
             </div>
 
             <div className="obs-save">
-              <label className={'obs-confirm' + (reviewed ? ' is-on' : '')}>
-                <input
-                  type="checkbox"
-                  checked={reviewed}
-                  disabled={busy}
-                  onChange={(e) => setReviewed(e.target.checked)}
-                />
-                <span className="obs-confirm__box" aria-hidden="true" />
-                <span className="obs-confirm__copy">
-                  <span className="obs-confirm__title">Apply this look</span>
-                  <span className="obs-confirm__hint">Saves size, place, and opacity for OBS</span>
-                </span>
-              </label>
               <div className="obs-actions obs-actions--save">
-                <Button type="submit" disabled={busy || !reviewed}>
-                  Save
+                <Button type="submit" disabled={busy || !dirty}>
+                  {dirty ? 'Save' : 'Saved ✓'}
                 </Button>
-                {!reviewed ? (
-                  <p className="obs-actions__hint">Check “Apply this look” to enable Save.</p>
-                ) : null}
               </div>
             </div>
           </form>

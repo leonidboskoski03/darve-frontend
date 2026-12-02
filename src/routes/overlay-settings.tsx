@@ -28,7 +28,7 @@ function Configured() {
 export function Component() {
   const session = useContext(CreatorSessionContext);
   useEffect(() => {
-    document.title = 'OBS display — Darve';
+    document.title = 'OBS display · Darve';
   }, []);
   return session?.origin ? (
     <Configured />

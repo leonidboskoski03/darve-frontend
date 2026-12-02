@@ -1,10 +1,10 @@
 import { creatorTime } from '@/shared/creator-time';
 import { SupportError, type SupportTicket } from '@/services/support/index';
 export const categoryLabels = {
-  account: 'Account help',
-  challenge: 'Challenge help',
-  stream: 'Stream help',
-  other: 'Something else',
+  account: 'Account',
+  challenge: 'Challenge',
+  stream: 'Stream',
+  other: 'Other',
 } as const;
 
 /** Unique topic choices for the compose dropdown — keep labels distinct. */

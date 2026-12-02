@@ -63,7 +63,7 @@ export const shopFamilies: ShopFamily[] = [
   },
   {
     id: 'sky',
-    name: 'Sky',
+    name: 'Starwars',
     blurb: 'Open sky motion. Preview before you unlock.',
     owned: false,
     coinPrice: '120',
@@ -86,6 +86,8 @@ export function showcasePreviewUrl(templateId: string, scene: ShopScene = 'fundi
     position: 'top_left',
     mx: '0',
     my: '0',
+    // Dark stage kills white corner fringing when the card is scaled in an iframe.
+    stage: 'dark',
   });
   return `/tests/fixtures/showcase.html?${query.toString()}`;
 }

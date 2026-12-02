@@ -133,7 +133,7 @@ function Outcome({ state }: { state: RedemptionState }) {
         {state.phase === 'confirmed'
           ? 'Ownership verified'
           : price
-            ? 'Price changed — review again'
+            ? 'Price changed. Review again'
             : 'Redemption was not completed'}
       </h2>
       <p role="status">

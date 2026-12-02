@@ -100,10 +100,10 @@ export function Landing({ connectHref }: { connectHref: string }) {
           </a>
           <nav className="landing-nav__links" aria-label="Primary">
             <div className="landing-nav__center">
-              <a href="#how-it-works">THE EXPERIENCE</a>
-              <a href="#experience">IN ACTION</a>
+              <a href="#how-it-works">The experience</a>
+              <a href="#experience">Action</a>
               <a href="#faq">FAQ</a>
-              <a href="#contact">CONTACT</a>
+              <a href="#contact">Contact</a>
             </div>
             <ConnectMenu connectHref={connectHref} />
           </nav>
@@ -112,9 +112,6 @@ export function Landing({ connectHref }: { connectHref: string }) {
         <section className="landing-hero" aria-labelledby="landing-title">
           <ParticleField />
           <div className="landing-hero__content">
-            <div className="landing-hero__top hero-stage">
-              <span className="landing-hero__eyebrow">A NEW KIND OF LIVE ENTERTAINMENT</span>
-            </div>
             <h1 id="landing-title" className="hero-stage">
               <span className="landing-hero__line">MAKE YOUR</span>
               <span className="landing-hero__line landing-hero__line--outline">
@@ -123,9 +120,8 @@ export function Landing({ connectHref }: { connectHref: string }) {
               <span className="landing-hero__line landing-hero__line--legendary">LEGENDARY.</span>
             </h1>
             <p className="landing-hero__description hero-stage">
-              The engagement engine for
-              <br />
-              more revenue, views, and moments.
+              <span>The engagement engine for</span>
+              <span>more revenue, views, and moments.</span>
             </p>
             <div className="darve-showcase-frame hero-stage">
               <div className="darve-showcase-inner">
@@ -160,14 +156,6 @@ export function Landing({ connectHref }: { connectHref: string }) {
             </div>
           </div>
         </section>
-
-        <div className="landing-rail dv-reveal">
-          <strong>
-            <span className="landing-rail__dot" aria-hidden="true" />
-            THE AUDIENCE IS NOW PART OF THE SHOW
-          </strong>
-          <span className="landing-micro">CHOOSE WHAT HAPPENS NEXT ↘</span>
-        </div>
 
         <HowItWorks />
         <Experience />

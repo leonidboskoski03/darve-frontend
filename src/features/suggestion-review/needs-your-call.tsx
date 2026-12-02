@@ -19,7 +19,7 @@ export function NeedsYourCall({
   if (!items.length) return null;
   return (
     <section className="review-panel" aria-labelledby="needs-your-call-heading">
-      <h2 id="needs-your-call-heading">Needs your call — only you can see this</h2>
+      <h2 id="needs-your-call-heading">Needs your call. Only you can see this</h2>
       <p className="review-muted">
         The AI was unsure. Allowing an idea keeps it private until you use it as a challenge.
         Decisions are final for this round.

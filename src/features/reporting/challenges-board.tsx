@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { moneyDisplay } from '@/design-system/money-display';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import {
-  createReportingClient,
-  fundingLabel,
-  moneyText,
-  reportTime,
-} from '@/services/reporting/index';
+import { createReportingClient, fundingLabel, reportTime } from '@/services/reporting/index';
 import { useChallengePages } from './challenge-pages';
 import type { ChallengesView } from './challenges-view';
 import './reporting.css';
@@ -157,21 +153,13 @@ export function ChallengesBoard({
     : collectedOnly
       ? 'Collected challenges'
       : 'Recent Activity';
-  const copy =
-    activeView === 'collected'
-      ? {
-          title: null,
-          hint: <>Accept one idea from this round. Others stay available.</>,
-        }
-      : {
-          title: null,
-          hint: 'Open a challenge to see details and source ideas.',
-        };
-
   return (
     <section
       className={
-        'challenges-board' + (packed ? ' is-packed' : '') + (pastOnly ? ' is-history' : '')
+        'challenges-board' +
+        (packed ? ' is-packed' : '') +
+        (pastOnly ? ' is-history' : '') +
+        (collectedOnly ? ' is-collected' : '')
       }
       aria-labelledby="challenges-board-title"
     >
@@ -182,7 +170,7 @@ export function ChallengesBoard({
             {badge}
           </span>
         </div>
-        {pastOnly || collectedOnly ? null : (
+        {collectedOnly || pastOnly || origin === 'dashboard' ? null : (
           <ChallengesMenu
             view={view}
             collectedCount={collectedCount}
@@ -193,23 +181,6 @@ export function ChallengesBoard({
       </div>
 
       <div className="challenges-board__panel">
-        {pastOnly || collectedOnly || packed ? (
-          <p className="challenges-board__hint">{copy.hint}</p>
-        ) : (
-          <div className="challenges-board__intro">
-            <span className="challenges-board__info" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16">
-                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.7" />
-                <path fill="currentColor" d="M11.25 10.2h1.5v6.3h-1.5zm0-3.15h1.5v1.5h-1.5z" />
-              </svg>
-            </span>
-            <div>
-              {copy.title ? <strong>{copy.title}</strong> : null}
-              <p>{copy.hint}</p>
-            </div>
-          </div>
-        )}
-
         {activeView === 'collected' ? (
           (collected?.(setCollectedCount) ?? null)
         ) : past.isError ? (
@@ -258,7 +229,9 @@ export function ChallengesBoard({
               />
             </svg>
             <p className="challenges-board__empty-title">No past challenges yet</p>
-            <p>Accepted challenges show up here after a collection ends.</p>
+            <p className="challenges-board__empty-lede">
+              Accepted challenges show up here after a collection ends.
+            </p>
           </div>
         ) : (
           <>
@@ -270,7 +243,7 @@ export function ChallengesBoard({
                     ? (item.terms.text ?? 'Challenge')
                     : 'Challenge content unavailable';
                 const status = pastStatus(item);
-                const amount = moneyText(item.funding.eligibleGross, item.terms.goal.currency);
+                const amount = moneyDisplay(item.funding.eligibleGross, item.terms.goal.currency);
                 return (
                   <li key={item.id}>
                     <a

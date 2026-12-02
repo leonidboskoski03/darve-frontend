@@ -8,7 +8,7 @@ import {
   ShoppingBag,
   Wallet,
   Cable,
-  MessageCircle,
+  Headset,
   MoreHorizontal,
 } from 'lucide-react';
 import { Brand } from '@/design-system/brand';
@@ -27,7 +27,7 @@ const mainNavigation = [
 const accountNavigation = [
   { href: '/account/payments', label: 'Payouts', Icon: Wallet },
   { href: '/integrations', label: 'Connections', Icon: Cable },
-  { href: '/support', label: 'Support', Icon: MessageCircle },
+  { href: '/support', label: 'Support', Icon: Headset },
 ] as const;
 
 const navigation = [...mainNavigation, ...accountNavigation];
@@ -41,7 +41,7 @@ const mobileTabs = [
 const moreLinks = [
   { href: '/account/payments', label: 'Payouts', Icon: Wallet },
   { href: '/integrations', label: 'Connections', Icon: Cable },
-  { href: '/support', label: 'Support', Icon: MessageCircle },
+  { href: '/support', label: 'Support', Icon: Headset },
 ] as const;
 
 function pageTitle(pathname: string) {
@@ -54,7 +54,7 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith('/templates')) return 'Templates';
   if (pathname === '/account/payments' || pathname.startsWith('/account/payments/'))
     return 'Payout settings';
-  if (pathname.startsWith('/account')) return 'My account';
+  if (pathname.startsWith('/account')) return 'Account';
   if (pathname.startsWith('/integrations')) return 'Connections';
   if (pathname.startsWith('/support')) return 'Support';
   if (pathname.startsWith('/onboarding')) return 'Setup';

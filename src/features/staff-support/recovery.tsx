@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
+import { MenuSelect } from '@/design-system/menu-select';
 import type { RecoveryRead, StaffTicket, StaffSupportClient } from '@/services/staff-support/index';
 import type { useStaffCommand } from './use-command';
 import { staffError } from './error';
@@ -50,20 +51,18 @@ export function TicketRecovery({
         These actions keep original terms and financial history. The server checks current policy,
         source, deadlines and staff assurance before committing.
       </p>
-      <label htmlFor="recovery-challenge">Linked recovery challenge</label>
-      <select
+      <label id="recovery-challenge-label" htmlFor="recovery-challenge">
+        Linked recovery challenge
+      </label>
+      <MenuSelect
         id="recovery-challenge"
-        className="ds-input"
+        aria-labelledby="recovery-challenge-label"
+        wide
         value={id}
         disabled={command.blocked}
-        onChange={(event) => setSelected(event.target.value)}
-      >
-        {challenges.map((row) => (
-          <option key={row.id} value={row.id}>
-            {row.id}
-          </option>
-        ))}
-      </select>
+        options={challenges.map((row) => ({ value: row.id, label: row.id }))}
+        onChange={setSelected}
+      />
       <RecoveryReadPanel
         key={id + ':' + epoch}
         client={client}
@@ -296,24 +295,28 @@ function RecoveryForms({
               'Continuation is unavailable. Refresh current ticket authority.'}
           </p>
         ) : null}
-        <label htmlFor="recovery-replacement">Verified replacement stream</label>
-        <select
+        <label id="recovery-replacement-label" htmlFor="recovery-replacement">
+          Verified replacement stream
+        </label>
+        <MenuSelect
           id="recovery-replacement"
-          className="ds-input"
+          aria-labelledby="recovery-replacement-label"
+          wide
           value={replacement}
           disabled={command.blocked || !current.continuation.available}
-          onChange={(event) => {
-            setReplacement(event.target.value);
+          placeholder="Choose a verified replacement"
+          options={[
+            { value: '', label: 'Choose a verified replacement' },
+            ...current.replacements.map((row) => ({
+              value: row.id,
+              label: `${row.provider} · ${row.id}`,
+            })),
+          ]}
+          onChange={(next) => {
+            setReplacement(next);
             setContinuationConfirmed(false);
           }}
-        >
-          <option value="">Choose a verified replacement</option>
-          {current.replacements.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.provider} · {row.id}
-            </option>
-          ))}
-        </select>
+        />
         {candidate ? (
           <p>
             Replacement <code>{candidate.id}</code>. Verified at {candidate.observedAt}; evidence

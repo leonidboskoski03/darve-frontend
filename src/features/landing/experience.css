@@ -124,7 +124,7 @@
 .dv64-demo-stage {
   position: relative;
   min-height: 470px;
-  margin-top: 22px;
+  margin-top: 0;
   border: 1px solid #39303b;
   border-radius: 12px;
   overflow: hidden;

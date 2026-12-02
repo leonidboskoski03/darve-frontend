@@ -2,6 +2,8 @@
 @import './tokens.css';
 @import './fonts.css';
 @import './primitives.css';
+@import './menu-select.css';
+@import './page-intro.css';
 
 @theme inline {
   --color-canvas: var(--color-background);
@@ -234,8 +236,12 @@ select:focus-visible {
   margin-bottom: var(--space-6);
 }
 .text-link {
-  text-underline-offset: 0.3em;
   color: var(--color-brand-text);
+  text-decoration: none;
+}
+.text-link:hover {
+  color: #fff;
+  text-decoration: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html {

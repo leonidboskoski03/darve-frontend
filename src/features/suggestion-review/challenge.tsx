@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
-import { consumerMoney } from '@/services/contracts/index';
+import { moneyDisplay } from '@/design-system/money-display';
 import type { CreatorSnapshot } from '@/services/creator-session/index';
 import { reviewMessage, type SuggestionClient } from '@/services/suggestions/index';
 export function ChallengeStatus({
@@ -23,9 +23,7 @@ export function ChallengeStatus({
     refetchOnWindowFocus: false,
   });
   const value = query.data;
-  let goal = value?.terms.goal.amountMinor ?? '';
-  if (value && ['USD', 'EUR'].includes(value.terms.goal.currency))
-    goal = consumerMoney(goal, value.terms.goal.currency).decimal ?? '';
+  const goal = value ? moneyDisplay(value.terms.goal.amountMinor, value.terms.goal.currency) : '';
   return (
     <section className="review-panel" aria-labelledby="accepted-title">
       <h2 id="accepted-title">Accepted challenge</h2>
@@ -43,9 +41,7 @@ export function ChallengeStatus({
           </p>
           <dl className="review-terms">
             <dt>Goal</dt>
-            <dd>
-              {goal} {value.terms.goal.currency}
-            </dd>
+            <dd>{goal}</dd>
             <dt>Funding closes</dt>
             <dd>
               <time

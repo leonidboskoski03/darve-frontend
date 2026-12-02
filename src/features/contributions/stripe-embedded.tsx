@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { moneyDisplay } from '@/design-system/money-display';
 import {
   CheckoutError,
   checkoutUncertain,
-  contributionMoney,
   loadStripeSdk,
   quickPayMessage,
   quickPayMinor,
@@ -21,11 +21,14 @@ export function StripeEmbedded({
   challenge,
   picked,
   quoteQuery,
+  identityReady = true,
 }: {
   runtime: ContributionRuntime;
   challenge: PublicChallengeDto | null;
   picked: PrimaryAmount;
   quoteQuery: PrimaryQuotes['stripe'];
+  /** Guest username must be present before checkout can start. */
+  identityReady?: boolean;
 }) {
   const [heldQuote, setHeldQuote] = useState<PrimaryQuotes['stripe']['data']>();
   const [rejected, setRejected] = useState<string | null>(null);
@@ -117,7 +120,7 @@ export function StripeEmbedded({
   }, [publishableKey, connectedAccountId, clientSecret, checkingUntil, designCheckout]);
 
   async function start() {
-    if (submitting.current || session) return;
+    if (submitting.current || session || !identityReady) return;
     if (!accepted && reviewKey) setRejected(null);
     const ready = accepted || !!reviewKey;
     const reviewedAttempt =
@@ -166,7 +169,7 @@ export function StripeEmbedded({
       </h2>
       {confirmed ? (
         <p role="status">
-          <strong>Payment confirmed</strong> — <a href={'/receipts/' + checkoutId}>View receipt</a>
+          <strong>Payment confirmed.</strong> <a href={'/receipts/' + checkoutId}>View receipt</a>
         </p>
       ) : (
         <>
@@ -184,8 +187,8 @@ export function StripeEmbedded({
                     onChange={(event) => setRejected(event.target.checked ? null : reviewKey)}
                   />
                   <span className="contribution-consent__fee">
-                    {contributionMoney(quote.feeMinor, quote.currency)} payment processing fee ·
-                    Darve takes 0%
+                    {moneyDisplay(quote.feeMinor, quote.currency)} payment processing fee · Darve
+                    takes 10%
                   </span>
                 </label>
               )}
@@ -194,7 +197,9 @@ export function StripeEmbedded({
                 onClick={() => {
                   void start();
                 }}
-                disabled={opening || (!quote && !attempt) || (!amountMinor && !attempt)}
+                disabled={
+                  !identityReady || opening || (!quote && !attempt) || (!amountMinor && !attempt)
+                }
               >
                 {opening
                   ? 'Opening Stripe…'

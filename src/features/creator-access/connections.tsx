@@ -7,6 +7,7 @@ import { ProviderMark } from '@/design-system/provider-mark';
 import { LoadingState } from '@/design-system/loading-state';
 import { ContentState } from '@/design-system/content-state';
 import { StatusBadge } from '@/design-system/status-badge';
+import { PageIntro } from '@/design-system/page-intro';
 import {
   type CreatorAccessClient,
   type Connection,
@@ -19,14 +20,9 @@ import { useCreatorConnections } from './connection-query';
 
 type Action = {
   connection: Connection;
-  kind: 'identity' | 'streaming' | 'bot_destination' | 'unlink';
+  kind: 'streaming' | 'bot_destination' | 'unlink';
 };
 const purposeCopy = {
-  identity: {
-    title: 'Reconnect your account',
-    description:
-      'Confirm the identity of this provider account. This does not request posting or pin-replacement permission.',
-  },
   streaming: {
     title: 'Allow chat reading',
     description:
@@ -34,8 +30,7 @@ const purposeCopy = {
   },
   bot_destination: {
     title: 'Allow DarveBot notices',
-    description:
-      'Allow DarveBot to post collection notices to this Twitch channel. The separate DarveBot account must also be configured. This does not allow replacing a pinned message; that choice is made separately for each collection.',
+    description: 'Let DarveBot post a short message in your chat when a collection starts.',
   },
   unlink: {
     title: 'Disconnect this account?',
@@ -110,12 +105,12 @@ function streamReadiness(connection: Connection) {
     };
   }
   if (chat.available && (live.available || hasAccess(live))) {
-    return { tone: 'success' as const, label: 'Ready to stream ✓' };
+    return { tone: 'success' as const, label: 'Ready to stream' };
   }
   if (!hasAccess(chat)) {
     return { tone: 'warning' as const, label: 'Allow chat reading to continue' };
   }
-  return { tone: 'warning' as const, label: 'Almost ready — check details' };
+  return { tone: 'warning' as const, label: 'Almost ready. Check details' };
 }
 
 const chatReadLabel = (value: Capability) =>
@@ -240,15 +235,11 @@ export function Connections({
   };
   return (
     <section className="creator-connections" aria-labelledby="connections-title">
-      <div className="creator-connections__header">
-        <div>
-          <h1 id="connections-title">Your streaming accounts</h1>
-          <p className="creator-description">
-            Manage account identity and permissions separately. Availability below comes from the
-            server.
-          </p>
-        </div>
-      </div>
+      <PageIntro
+        titleId="connections-title"
+        title="Your streaming accounts"
+        lede="Manage account identity and permissions separately."
+      />
       {query.isPending ? (
         <LoadingState label="Loading provider connections" />
       ) : query.isError ? (
@@ -271,6 +262,19 @@ export function Connections({
                   <header>
                     <ProviderMark provider={provider.id} size={26} />
                     <h2 id={`provider-${provider.id}`}>{provider.label}</h2>
+                    {accounts[0]
+                      ? (() => {
+                          const readiness = streamReadiness(accounts[0]);
+                          return readiness.tone === 'success' ? (
+                            <p className="creator-stream-ready">
+                              <Check size={15} aria-hidden="true" />
+                              {readiness.label}
+                            </p>
+                          ) : (
+                            <StatusBadge tone={readiness.tone}>{readiness.label}</StatusBadge>
+                          );
+                        })()
+                      : null}
                   </header>
                   {accounts.length === 0 ? (
                     <>
@@ -296,60 +300,44 @@ export function Connections({
                             .map((channel) => channel.displayName ?? 'Connected channel')
                             .join(', ') || 'Connected account'}
                         </p>
-                        {(() => {
-                          const readiness = streamReadiness(connection);
-                          return (
-                            <>
-                              <StatusBadge tone={readiness.tone}>{readiness.label}</StatusBadge>
-                              <details className="creator-capabilities">
-                                <summary>Details</summary>
-                                <dl>
-                                  {(
-                                    [
-                                      [
-                                        'Chat reading',
-                                        chatReadLabel(connection.capabilities.chatRead),
-                                        capabilityTone(connection.capabilities.chatRead),
-                                      ],
-                                      [
-                                        'DarveBot posting',
-                                        reasonLabel(connection.capabilities.chatWrite),
-                                        capabilityTone(connection.capabilities.chatWrite),
-                                      ],
-                                      [
-                                        'Live context',
-                                        reasonLabel(connection.capabilities.liveContext),
-                                        capabilityTone(connection.capabilities.liveContext),
-                                      ],
-                                    ] as const
-                                  ).map(([label, value, tone]) => (
-                                    <div className="creator-capability" key={label}>
-                                      <dt>{label}</dt>
-                                      <dd>
-                                        <span
-                                          className={
-                                            'creator-capability__dot creator-capability__dot--' +
-                                            tone
-                                          }
-                                          aria-hidden="true"
-                                        />
-                                        {value}
-                                      </dd>
-                                    </div>
-                                  ))}
-                                </dl>
-                              </details>
-                            </>
-                          );
-                        })()}
+                        <details className="creator-capabilities">
+                          <summary>Details</summary>
+                          <dl>
+                            {(
+                              [
+                                [
+                                  'Chat reading',
+                                  chatReadLabel(connection.capabilities.chatRead),
+                                  capabilityTone(connection.capabilities.chatRead),
+                                ],
+                                [
+                                  'DarveBot posting',
+                                  reasonLabel(connection.capabilities.chatWrite),
+                                  capabilityTone(connection.capabilities.chatWrite),
+                                ],
+                                [
+                                  'Live context',
+                                  reasonLabel(connection.capabilities.liveContext),
+                                  capabilityTone(connection.capabilities.liveContext),
+                                ],
+                              ] as const
+                            ).map(([label, value, tone]) => (
+                              <div className="creator-capability" key={label}>
+                                <dt>{label}</dt>
+                                <dd>
+                                  <span
+                                    className={
+                                      'creator-capability__dot creator-capability__dot--' + tone
+                                    }
+                                    aria-hidden="true"
+                                  />
+                                  {value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
                         <div className="creator-account-actions">
-                          <Button
-                            tone="secondary"
-                            disabled={pending}
-                            onClick={() => selectAction({ connection, kind: 'identity' })}
-                          >
-                            Reconnect account
-                          </Button>
                           {hasAccess(connection.capabilities.chatRead) ? null : (
                             <Button
                               tone="secondary"
@@ -369,13 +357,14 @@ export function Connections({
                               Allow DarveBot notices
                             </Button>
                           ) : null}
-                          <Button
-                            tone="quiet"
+                          <button
+                            type="button"
+                            className="creator-disconnect"
                             disabled={pending}
                             onClick={() => selectAction({ connection, kind: 'unlink' })}
                           >
                             Disconnect
-                          </Button>
+                          </button>
                         </div>
                       </div>
                     ))
@@ -395,11 +384,6 @@ export function Connections({
               Load more accounts
             </Button>
           ) : null}
-          <p className="creator-note">
-            <Check size={16} aria-hidden="true" />A connected account is not proof of live chat,
-            posting or payment readiness. Pin replacement is a separate choice when starting a
-            collection.
-          </p>
         </>
       )}
       {!action ? (

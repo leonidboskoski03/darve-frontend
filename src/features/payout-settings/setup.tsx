@@ -50,6 +50,7 @@ export function SetupReview({
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
   const [uncertain, setUncertain] = useState(false);
+  const [countryError, setCountryError] = useState<string | null>(null);
   const provider = providerName[flowProvider(flow)];
   const expired = useExpired(handoff?.deadline ?? null);
   const close = () => {
@@ -57,8 +58,12 @@ export function SetupReview({
   };
 
   async function submit() {
-    if (busy || (attempt ? !uncertain : !confirmed || !allowed || !/^[A-Z]{2}$/.test(country)))
+    if (busy || (attempt ? !uncertain : !confirmed || !allowed)) return;
+    if (!attempt && !/^[A-Z]{2}$/.test(country)) {
+      setCountryError('Enter a two-letter country code, such as US or PL.');
       return;
+    }
+    setCountryError(null);
     setBusy(true);
     setProblem('');
     try {
@@ -116,26 +121,38 @@ export function SetupReview({
     >
       <form
         className="payout-review"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <label>
-          <span>Account country code</span>
+        <label className="ds-field">
+          <span className="ds-field__label">Account country code</span>
           <input
+            className="ds-input"
             value={country}
-            onChange={(event) => setCountry(event.target.value.toUpperCase())}
+            onChange={(event) => {
+              setCountry(event.target.value.toUpperCase());
+              setCountryError(null);
+            }}
             disabled={busy || !!attempt || !!existingCountry}
             autoComplete="off"
             maxLength={2}
-            pattern="[A-Z]{2}"
-            required
             placeholder="US"
+            aria-required="true"
+            aria-invalid={countryError ? true : undefined}
+            aria-describedby={countryError ? 'payout-country-error' : 'payout-country-hint'}
           />
-          <span className="payout-hint">
-            Use the two-letter country code for your provider account, such as US or PL.
-          </span>
+          {countryError ? (
+            <span id="payout-country-error" className="ds-field__error" role="alert">
+              {countryError}
+            </span>
+          ) : (
+            <span id="payout-country-hint" className="payout-hint">
+              Use the two-letter country code for your provider account, such as US or PL.
+            </span>
+          )}
         </label>
         <label className="payout-check">
           <input

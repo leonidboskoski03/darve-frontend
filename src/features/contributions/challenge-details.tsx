@@ -1,5 +1,6 @@
 import { Button } from '@/design-system/button';
-import { contributionMoney, type PublicChallengeDto } from '@/services/contributions/index';
+import { moneyDisplay } from '@/design-system/money-display';
+import type { PublicChallengeDto } from '@/services/contributions/index';
 const reasons = {
   account_restricted: 'Contributions are unavailable for this creator.',
   source_unavailable: 'The challenge source is unavailable.',
@@ -10,7 +11,7 @@ const reasons = {
   reconciliation_required:
     'We’re confirming payments that may complete the goal. Please check back shortly.',
 };
-const money = contributionMoney;
+const money = moneyDisplay;
 const time = (value: string) =>
   new Intl.DateTimeFormat('en', {
     timeZone: 'UTC',

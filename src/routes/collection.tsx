@@ -25,9 +25,17 @@ function Configured() {
       session={controller}
       snapshot={snapshot}
       roundId={roundId}
-      onStarted={() => {
-        // Stay on Collection — timer runs inline. Clear a deep-linked round URL if needed.
-        if (roundId) void navigate('/collection', { replace: true });
+      onLaunch={(config) => {
+        void navigate('/dashboard', {
+          replace: true,
+          state: { autoStartCollection: config },
+        });
+      }}
+      onStarted={(startedRoundId) => {
+        void navigate('/dashboard', {
+          replace: true,
+          state: { startedRoundId },
+        });
       }}
       onFinished={() => {
         if (roundId) void navigate('/collection', { replace: true });
@@ -56,7 +64,7 @@ function Configured() {
 export function Component() {
   const session = useContext(CreatorSessionContext);
   useEffect(() => {
-    document.title = 'Collection — Darve';
+    document.title = 'Collection · Darve';
   }, []);
   return session?.origin ? (
     <Configured />

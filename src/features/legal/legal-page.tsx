@@ -7,7 +7,7 @@ import './legal-page.css';
 /** Concept-style public legal document shell. Presentation only — not account acceptance. */
 export function LegalPage({ document: doc }: { document: LegalDocument }) {
   useEffect(() => {
-    document.title = `${doc.tabLabel} — Darve`;
+    document.title = `${doc.tabLabel} · Darve`;
     window.scrollTo(0, 0);
   }, [doc]);
 

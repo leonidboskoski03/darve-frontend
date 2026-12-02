@@ -42,10 +42,10 @@ export function Component() {
   const mode = useMatch('/terms') ? 'terms' : 'connect';
   useEffect(() => {
     document.title = pathname.startsWith('/integrations')
-      ? 'Connections — Darve'
+      ? 'Connections · Darve'
       : mode === 'terms'
-        ? 'Terms — Darve'
-        : 'Connect your stream — Darve';
+        ? 'Terms · Darve'
+        : 'Connect your stream · Darve';
   }, [mode, pathname]);
   return creator?.origin ? (
     <Configured mode={mode} origin={creator.origin} />

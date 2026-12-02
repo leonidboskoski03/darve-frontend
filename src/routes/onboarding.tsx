@@ -67,7 +67,7 @@ function Configured({ origin }: { origin: string }) {
 export function Component() {
   const creator = useContext(CreatorSessionContext);
   useEffect(() => {
-    document.title = 'Creator setup — Darve';
+    document.title = 'Creator setup · Darve';
   }, []);
   return creator?.origin ? (
     <Configured origin={creator.origin} />

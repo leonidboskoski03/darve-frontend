@@ -24,7 +24,7 @@ export function StaffAdminRoute({ access }: { access: StaffAccess }) {
   );
   const wrapper = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    document.title = 'Staff tools — Darve';
+    document.title = 'Staff tools · Darve';
     wrapper.current?.querySelector<HTMLElement>('main')?.focus();
   }, [selection.view, selection.id]);
   if (snapshot.phase !== 'authenticated' || snapshot.error?.code === 'REAUTHENTICATION_REQUIRED')
