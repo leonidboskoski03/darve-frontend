@@ -182,7 +182,7 @@ export function publicChallenge(origin: string, mode: OverlayScene | 'contributi
 
 export function receipt(
   id: string,
-  input?: { amountMinor: string; paymentProvider: 'stripe' | 'paypal' },
+  input?: { amountMinor?: string; paymentProvider: 'stripe' | 'paypal' },
 ) {
   const base = privateReceiptFixture(input?.paymentProvider).data;
   const succeeded = id === contributionIds.payment;
@@ -190,7 +190,7 @@ export function receipt(
     ...base,
     id,
     createdAt: time(-30_000),
-    state: succeeded ? 'succeeded' : 'awaiting',
+    state: succeeded ? ('succeeded' as const) : ('awaiting' as const),
     amount: { ...base.amount, amountMinor: input?.amountMinor ?? '1000' },
     darveFee: { ...base.darveFee, amountMinor: '50' },
     payments: succeeded
@@ -200,8 +200,8 @@ export function receipt(
             amountMinor: '1000',
             paidAt: time(-10_000),
             eligibilityReferenceAt: time(-10_000),
-            eligibilityTimeBasis: 'stripe_success_event',
-            eligibility: 'eligible',
+            eligibilityTimeBasis: 'stripe_success_event' as const,
+            eligibility: 'eligible' as const,
           },
         ]
       : [],

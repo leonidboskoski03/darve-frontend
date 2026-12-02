@@ -103,12 +103,11 @@ function liveChallenge(mode: DesignState) {
 }
 
 function createScenario(mode: DesignState) {
-  const activeRound: 'collecting' | 'closed' | null = null;
   return {
     mode,
     termsAccepted: true,
     loggedOut: false,
-    activeRound,
+    activeRound: null as 'collecting' | 'closed' | null,
     ideas: review(),
     liveChallenge: liveChallenge(mode),
     completedChallenges: [] as ReturnType<typeof reportingChallenge>[],
@@ -438,7 +437,7 @@ export function designPreview(origin: string): Plugin {
       if (!live || live.id !== reportingIds.challenge) return failure('NOT_FOUND', 404);
       live.performance.state = 'declared_complete';
       live.performance.declaredAt = time();
-      live.performance.revision = live.performance.revision + 1;
+      live.performance.revision = 2;
       preview.completedChallenges = [live, ...preview.completedChallenges];
       preview.liveChallenge = null;
       const declared = declarationFixture();
@@ -607,7 +606,7 @@ export function designPreview(origin: string): Plugin {
       started.darveFee = { ...started.darveFee, amountMinor: input.feeMinor };
       started.termsVersion = input.termsVersion;
       started.nextAction = null;
-      preview.startedReceipt = started;
+      preview.startedReceipt = c.CheckoutResponseSchema.parse(envelope(started)).data;
       return send(
         c.StripeEmbeddedSessionResponseSchema,
         {
@@ -625,16 +624,23 @@ export function designPreview(origin: string): Plugin {
       return send(c.PayPalQuickOrderResponseSchema, { orderId: 'DESIGNPAYPALORDER01' }, 201);
     }
     if (path === '/api/paypal-quick/orders/DESIGNPAYPALORDER01/complete' && method === 'POST') {
-      preview.startedReceipt = receipt(contributionIds.payment, {
-        amountMinor: '1000',
-        paymentProvider: 'paypal',
-      });
+      preview.startedReceipt = c.CheckoutResponseSchema.parse(
+        envelope(
+          receipt(contributionIds.payment, {
+            amountMinor: '1000',
+            paymentProvider: 'paypal',
+          }),
+        ),
+      ).data;
       return reply(c.CheckoutResponseSchema, preview.startedReceipt);
     }
     if (path === '/api/stripe-embedded/checkouts/' + contributionIds.checkout && method === 'GET') {
       const value = preview.startedReceipt
         ? structuredClone(preview.startedReceipt)
-        : receipt(contributionIds.checkout, { paymentProvider: 'stripe' });
+        : receipt(contributionIds.checkout, {
+            amountMinor: '1000',
+            paymentProvider: 'stripe',
+          });
       if (preview.embeddedPaid) {
         value.state = 'succeeded';
         value.nextAction = null;
