@@ -26,7 +26,7 @@ const PROFILE_EDIT_URLS = {
 type ConnectedProvider = {
   id: keyof typeof PROVIDER_ICONS;
   label: string;
-  editUrl: string;
+  editUrl: (typeof PROFILE_EDIT_URLS)[keyof typeof PROFILE_EDIT_URLS];
 };
 
 function handleFromName(name: string | null | undefined) {

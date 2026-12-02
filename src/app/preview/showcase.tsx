@@ -182,14 +182,16 @@ function createShowcaseReader() {
         phase: 'live',
         error: null,
         snapshot: data,
-        presentation: {
-          fresh: true,
-          collectionSeconds: seconds.collection,
-          fundingSeconds: seconds.funding,
-          qrPayload: data.qrPayload,
+        presentation: Object.assign(
+          {
+            fresh: true,
+            collectionSeconds: seconds.collection,
+            fundingSeconds: seconds.funding,
+            qrPayload: data.qrPayload,
+          },
           // Invented showcase highlights only — real overlay needs contract fields.
-          donors: data.challenge ? { latest: 'nova_tips', top: 'pixel_rider' } : null,
-        },
+          data.challenge ? { donors: { latest: 'nova_tips', top: 'pixel_rider' } } : {},
+        ),
       };
       for (const listener of listeners) listener();
     },

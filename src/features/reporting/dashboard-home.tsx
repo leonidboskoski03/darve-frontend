@@ -43,7 +43,7 @@ export function DashboardHome({
           view={view}
           origin="dashboard"
           onView={(next) => onChallengesView?.(next)}
-          collected={collected}
+          {...(collected ? { collected } : {})}
         />
       </div>
     </div>

@@ -44,7 +44,7 @@ function Configured() {
             <CollectedIdeas
               session={controller}
               snapshot={snapshot}
-              roundId={previewRound}
+              {...(previewRound ? { roundId: previewRound } : {})}
               onCount={onCount}
             />
           )}

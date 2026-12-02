@@ -575,7 +575,7 @@ export function designPreview(origin: string): Plugin {
       return reply(c.coinEnvelope(c.TemplateSelectionSchema), preview.preferences.template);
     if (path === '/api/template-preferences' && method === 'POST') {
       const input = c.TemplateSelectionInputSchema.parse(await readBody(request));
-      const renderers: Record<string, { key: string; hash: string | null }> = {
+      const renderers: Record<string, { key: string; hash: string }> = {
         darve_compact: {
           key: 'darve_compact',
           hash: '725eca260a245ea7815b393e18d2b5271a62ab908a6b28a3f6e9c0d670641923',
@@ -637,10 +637,8 @@ export function designPreview(origin: string): Plugin {
           hash: '6735bdc799bb54afacd38600ce80291422a8326c7b58c19efc2a28328f626802',
         },
       };
-      const renderer = renderers[input.templateId] ?? {
-        key: input.templateId,
-        hash: null,
-      };
+      const renderer = renderers[input.templateId];
+      if (!renderer) return failure('unsupported', 400);
       if (!('template' in preview.preferences)) return failure('unsupported', 400);
       const next = {
         revision: preview.preferences.template.revision + 1,

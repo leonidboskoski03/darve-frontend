@@ -110,7 +110,7 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
                 </span>
               )}
             </div>
-            <h1>{state === 'collecting' ? 'What should we do next?' : status}</h1>
+            <h1>{status}</h1>
           </div>
         )}
       </article>
