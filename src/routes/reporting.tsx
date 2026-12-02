@@ -4,16 +4,15 @@ import { CreatorSessionContext, useCreatorSession } from '@/features/session-sta
 import { CreatorAccess, ConnectionSummary } from '@/features/creator-access/index';
 import { DashboardCollection } from '@/features/collection/index';
 import { DashboardOverlay } from '@/features/overlay-settings/index';
-import { ReceivingStatusSummary } from '@/features/payout-settings/index';
 import {
-  Dashboard,
   DashboardHome,
   History,
   ChallengeDetail,
   RoundAnalytics,
-  type HistoryFilter,
+  challengesViewFromSearch,
 } from '@/features/reporting/index';
-import { defaultReportingZone, reportingParameters } from '@/services/reporting/index';
+import { CollectedIdeas } from '@/features/suggestion-review/index';
+
 function Configured() {
   const { controller, snapshot } = useCreatorSession(),
     { pathname } = useLocation(),
@@ -28,54 +27,59 @@ function Configured() {
       />
     );
   const runtime = { session: controller, snapshot };
-  if (challengeId) return <ChallengeDetail key={challengeId} {...runtime} id={challengeId} />;
-  if (roundId) return <RoundAnalytics key={roundId} {...runtime} roundId={roundId} />;
-  if (pathname === '/challenges') {
-    const value = search.get('status');
-    const filter: HistoryFilter =
-      value === 'funding' || value === 'funded' || value === 'declared' || value === 'unsuccessful'
-        ? value
-        : 'all';
+  if (challengeId) {
+    const view = challengesViewFromSearch(search.get('view'));
+    const from = search.get('from');
+    const backHref =
+      from === 'collection'
+        ? '/collection'
+        : from === 'challenges'
+          ? '/challenges'
+          : view === 'past'
+            ? '/challenges'
+            : '/collection';
     return (
-      <History
+      <ChallengeDetail
+        key={challengeId}
         {...runtime}
-        current={search.get('scope') === 'current'}
-        filter={filter}
-        onFilters={(current, next) => {
-          void setSearch({
-            ...(current ? { scope: 'current' } : {}),
-            ...(next !== 'all' ? { status: next } : {}),
-          });
-        }}
+        id={challengeId}
+        backHref={backHref}
+        backLabel={
+          from === 'collection' || view === 'collected' ? 'Back to collection' : 'Back to history'
+        }
+        ideas={(ideasRoundId) => (
+          <CollectedIdeas
+            session={controller}
+            snapshot={snapshot}
+            roundId={ideasRoundId}
+            configure={false}
+          />
+        )}
       />
     );
   }
-  const input = {
-    timeZone: search.get('timeZone') ?? defaultReportingZone(),
-    ...(search.has('fromDate') ? { fromDate: search.get('fromDate')! } : {}),
-    ...(search.has('throughDate') ? { throughDate: search.get('throughDate')! } : {}),
-    ...(search.has('broadcastId') ? { broadcastId: search.get('broadcastId')! } : {}),
-  };
+  if (roundId) return <RoundAnalytics key={roundId} {...runtime} roundId={roundId} />;
+  if (pathname === '/challenges') {
+    return <History {...runtime} />;
+  }
   return (
-    <>
-      <DashboardHome
-        session={controller}
-        scope={snapshot.scope}
-        collection={<DashboardCollection {...runtime} />}
-        obs={<DashboardOverlay session={controller} scope={snapshot.scope} />}
-        connections={<ConnectionSummary session={controller} scope={snapshot.scope} />}
-        receiving={<ReceivingStatusSummary session={controller} />}
-      />
-      <Dashboard
-        key={search.toString()}
-        {...runtime}
-        input={input}
-        onApply={(value) => {
-          const next = new URLSearchParams(reportingParameters(value));
-          void setSearch(next);
-        }}
-      />
-    </>
+    <DashboardHome
+      session={controller}
+      scope={snapshot.scope}
+      collection={<DashboardCollection {...runtime} />}
+      obs={<DashboardOverlay session={controller} scope={snapshot.scope} />}
+      connections={<ConnectionSummary session={controller} scope={snapshot.scope} />}
+      challengesView={search.get('challenges')}
+      onChallengesView={(next) => {
+        const nextParams = new URLSearchParams(search);
+        if (next === 'collected') nextParams.delete('challenges');
+        else nextParams.set('challenges', next);
+        void setSearch(nextParams);
+      }}
+      collected={(onCount) => (
+        <CollectedIdeas session={controller} snapshot={snapshot} onCount={onCount} />
+      )}
+    />
   );
 }
 export function Component() {
@@ -87,7 +91,11 @@ export function Component() {
         ? 'Dashboard'
         : pathname.endsWith('/analytics')
           ? 'Round analytics'
-          : 'Challenges') + ' — Darve';
+          : pathname.startsWith('/challenges/')
+            ? 'Challenge'
+            : pathname === '/challenges'
+              ? 'History'
+              : 'Challenges') + ' — Darve';
   }, [pathname]);
   return session?.origin ? (
     <Configured />

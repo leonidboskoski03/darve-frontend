@@ -387,6 +387,7 @@ html.lenis.lenis-scrolling iframe {
   object-fit: cover;
   display: block;
   background: #171219;
+  contain: paint;
 }
 
 .darve-showcase-sound__hit {

@@ -1,17 +1,20 @@
 .review-heading {
-  margin-bottom: var(--space-8);
+  margin-bottom: 0.85rem;
 }
 .review-heading h1 {
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-size: clamp(1.35rem, 2.4vw, 1.65rem);
   letter-spacing: -0.04em;
-  margin-block: var(--space-3);
+  margin-block: 0.25rem 0.35rem;
 }
 .review-heading p {
   color: var(--color-muted);
-  max-width: 65ch;
+  max-width: 52ch;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 .review-eyebrow {
-  color: #b5aaff;
+  color: #e4a1cd;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -30,17 +33,17 @@
 }
 .review-toolbar {
   justify-content: space-between;
-  margin-bottom: var(--space-6);
+  margin-bottom: 0.65rem;
 }
 .review-filters {
-  margin-block: var(--space-6);
+  margin-block: 0.55rem;
 }
 .review-panel {
-  background: #0a0b10;
+  background: #0f0f11;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
-  padding: clamp(1rem, 3vw, 2rem);
-  margin-block: var(--space-6);
+  padding: 0.9rem 1rem;
+  margin-block: 0.65rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -50,8 +53,8 @@
 .review-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-6);
-  padding-block: var(--space-6);
+  gap: 0.75rem 1rem;
+  padding-block: 0.75rem;
   border-bottom: 1px solid var(--color-border);
 }
 .review-row h2 {

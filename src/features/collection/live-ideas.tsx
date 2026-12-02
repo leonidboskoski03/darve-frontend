@@ -86,11 +86,7 @@ export function CollectionLiveIdeas({
       <div className="collection-ideas__heading">
         <h2 id="live-ideas-title">
           <Sparkles size={18} aria-hidden="true" />
-          {result?.suggestions.length
-            ? 'Top 10 ideas'
-            : result
-              ? 'Viewer ideas'
-              : 'Top ideas right now'}
+          Collected challenges
         </h2>
         {result ? (
           result.provisional ? (
@@ -99,7 +95,7 @@ export function CollectionLiveIdeas({
             </span>
           ) : null
         ) : live.roundState !== 'failed' && !unavailable ? (
-          <span className="collection-ideas__badge">Live preview, not final</span>
+          <span className="collection-ideas__badge">Live</span>
         ) : null}
       </div>
       {showStatus || (unavailable && !result) ? (
@@ -114,7 +110,7 @@ export function CollectionLiveIdeas({
       ) : null}
       {result && result.suggestions.length > 0 ? (
         <LayoutList
-          label="Top 10 ideas"
+          label="Collected challenges"
           className="collection-ideas__list"
           items={result.suggestions.map((idea) => ({
             id: idea.id,
@@ -123,7 +119,7 @@ export function CollectionLiveIdeas({
         />
       ) : !result && live.preview.length > 0 && live.roundState !== 'failed' ? (
         <LayoutList
-          label="Live preview of top ideas"
+          label="Collected challenges"
           className="collection-ideas__list"
           items={live.preview.map((idea) => ({ id: idea.id, content: <IdeaRow {...idea} /> }))}
         />

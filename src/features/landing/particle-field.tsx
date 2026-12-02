@@ -23,10 +23,10 @@ const ORIGIN_X = 0.7;
 const ORIGIN_Y = 0.4;
 
 function particleCountForWidth(width: number) {
-  // Slightly lighter than Concept density — same look, less canvas work.
-  if (width <= 480) return 90;
-  if (width <= 900) return 160;
-  return 260;
+  // Keep the look, cut canvas work for mid-range devices.
+  if (width <= 480) return 56;
+  if (width <= 900) return 110;
+  return 180;
 }
 
 /** Animated particle field for the landing hero. Presentation only; pauses off-screen and respects reduced motion. */
@@ -72,7 +72,7 @@ export function ParticleField() {
     const resize = () => {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

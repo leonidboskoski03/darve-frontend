@@ -45,6 +45,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       pathname === '/account' ||
       pathname === '/account/payments' ||
       pathname === '/obs' ||
+      pathname === '/shop' ||
       pathname === '/coins' ||
       pathname === '/templates' ||
       pathname === '/support' ||
@@ -67,7 +68,6 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       <header className="site-header">
         <Link to="/" className="brand-link" aria-label="Darve home">
           <Brand />
-          <span className="alpha-label">ALPHA</span>
         </Link>
         <div className="site-header__actions">
           {connected ? <SessionStatus /> : null}

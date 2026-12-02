@@ -450,7 +450,9 @@ test('synthetic feature 401 hides the rejected round but keeps the creator signe
   await expect(page.getByText('Darve could not authorize this collection action.')).toBeVisible({
     timeout: 5000,
   });
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Collecting viewer ideas' })).toHaveCount(0);
 });
 test('synthetic partial connection pages cannot be mistaken for a complete source list', async ({

@@ -1,8 +1,8 @@
 .coins-page {
   display: grid;
   gap: var(--space-6);
-  max-width: var(--content-width);
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
 }
 .coins-heading {
   display: flex;

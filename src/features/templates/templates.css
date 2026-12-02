@@ -1,8 +1,8 @@
 .templates-page {
   display: grid;
   gap: var(--space-6);
-  max-width: var(--content-width);
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
 }
 .templates-heading {
   display: flex;

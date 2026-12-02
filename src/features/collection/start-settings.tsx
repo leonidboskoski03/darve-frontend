@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
-import { Play, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { Check, RefreshCw, Save } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
 import { ContentState } from '@/design-system/content-state';
@@ -12,7 +12,9 @@ import {
   uncertainCommand,
 } from '@/services/collection/index';
 import type { Connection } from '@/services/creator-access/index';
-import type { CreatorSnapshot } from '@/services/creator-session/index';
+import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
+import { createOverlayOwner } from '@/services/overlay/index';
+import { OverlayPreferencesV2InputSchema } from '@/services/contracts/index';
 import { CollectionProblem } from './error';
 import { useDisplayClock } from './use-display-clock';
 
@@ -24,30 +26,48 @@ const freshDiscovery = (page: Discovery, now: number) =>
     Date.parse(page.discovery.freshUntil) - Date.parse(page.serverTime);
 
 export function StartSettings({
+  session,
   client,
   snapshot,
   connection,
   onStarted,
   onLocked,
-  startAllowed,
   onActiveConflict,
 }: {
+  session: CreatorSession;
   client: CollectionClient;
   snapshot: CreatorSnapshot;
   connection: Connection;
   onStarted: (roundId: string) => void;
   onLocked: (locked: boolean) => void;
-  startAllowed: boolean;
   onActiveConflict: () => void;
 }) {
   const { now } = useDisplayClock();
+  const [overlay] = useState(() => createOverlayOwner(session));
+  const preferences = useQuery({
+    queryKey: snapshot.scope.key(['overlay-preferences']),
+    queryFn: ({ signal }) => overlay.preferences(signal),
+    retry: false,
+    networkMode: 'always',
+  });
   const [broadcastId, setBroadcastId] = useState('');
   const [duration, setDuration] = useState(30);
+  const [delayOverride, setDelayOverride] = useState<number | null>(null);
+  const streamDelaySeconds = delayOverride ?? preferences.data?.streamDelaySeconds ?? 0;
   const [context, setContext] = useState('');
   const [pin, setPin] = useState(false);
-  const [attempt, setAttempt] = useState<StartAttempt | null>(null);
-  const [inputError, setInputError] = useState<unknown>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [attempt] = useState<StartAttempt | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [committed, setCommitted] = useState<{
+    broadcastId: string;
+    duration: number;
+    delay: number;
+    context: string;
+    pin: boolean;
+  } | null>(null);
   const streams = useInfiniteQuery({
     queryKey: snapshot.scope.key(['collection-streams', connection.id, connection.version]),
     initialPageParam: null as string | null,
@@ -68,30 +88,54 @@ export function StartSettings({
   });
   const startCode = start.error instanceof CollectionError ? start.error.problem.code : null;
   const lookupFound = lookup.isSuccess && lookup.data !== null;
+  async function persistStreamDelay() {
+    const current = preferences.data;
+    if (!current) return;
+    const delay = Number.isFinite(streamDelaySeconds)
+      ? Math.min(30, Math.max(0, Math.round(streamDelaySeconds)))
+      : 0;
+    if ((current.streamDelaySeconds ?? 0) === delay) return;
+    await overlay.save(
+      OverlayPreferencesV2InputSchema.parse({
+        expectedVersion: current.version,
+        styles: current.styles,
+        streamDelaySeconds: delay,
+      }),
+    );
+    await preferences.refetch();
+  }
+
   function submit(value: StartAttempt) {
     lookup.reset();
-    start.mutate(value, {
-      onError: (error) => {
-        if (snapshot.scope.signal.aborted) return;
-        const held = uncertain || uncertainCommand(error);
-        setUncertain(held);
-        onLocked(held);
-        if (
-          !held &&
-          error instanceof CollectionError &&
-          error.problem.code === 'COLLECTION_ALREADY_ACTIVE'
-        )
-          onActiveConflict();
-      },
-      onSuccess: (read) => {
-        if (snapshot.scope.signal.aborted) return;
-        snapshot.scope.queryClient.setQueryData(
-          snapshot.scope.key(['collection-round', read.round.id]),
-          read,
-        );
-        onStarted(read.round.id);
-      },
-    });
+    void (async () => {
+      try {
+        await persistStreamDelay();
+      } catch {
+        /* keep Start available; delay save can be retried from OBS */
+      }
+      start.mutate(value, {
+        onError: (error) => {
+          if (snapshot.scope.signal.aborted) return;
+          const held = uncertain || uncertainCommand(error);
+          setUncertain(held);
+          onLocked(held);
+          if (
+            !held &&
+            error instanceof CollectionError &&
+            error.problem.code === 'COLLECTION_ALREADY_ACTIVE'
+          )
+            onActiveConflict();
+        },
+        onSuccess: (read) => {
+          if (snapshot.scope.signal.aborted) return;
+          snapshot.scope.queryClient.setQueryData(
+            snapshot.scope.key(['collection-round', read.round.id]),
+            read,
+          );
+          onStarted(read.round.id);
+        },
+      });
+    })();
   }
   const busy = start.isPending || start.isSuccess;
   const locked = busy || uncertain;
@@ -106,23 +150,47 @@ export function StartSettings({
     !['revoked', 'disconnected', 'unconfigured', 'missing', 'reauthorization_required'].includes(
       connection.grantState,
     );
-  const canStart =
-    startAllowed &&
-    selected &&
-    fresh &&
-    permitted &&
-    !streams.hasNextPage &&
-    !streams.isFetching &&
-    !streams.isError &&
-    duration >= 1 &&
-    duration <= 60;
+  const draft = {
+    broadcastId: selected?.id ?? broadcastId,
+    duration,
+    delay: Number.isFinite(streamDelaySeconds)
+      ? Math.min(30, Math.max(0, Math.round(streamDelaySeconds)))
+      : 0,
+    context,
+    pin,
+  };
+  // First stable snapshot once prefs + a stream pick are ready.
+  if (committed === null && preferences.isSuccess && !preferences.isFetching && draft.broadcastId) {
+    setCommitted(draft);
+  }
+  const dirty =
+    committed !== null &&
+    (draft.broadcastId !== committed.broadcastId ||
+      draft.duration !== committed.duration ||
+      draft.delay !== committed.delay ||
+      draft.context !== committed.context ||
+      draft.pin !== committed.pin);
+
+  async function saveSettings() {
+    if (!dirty) return;
+    setSaveError(null);
+    setSaveBusy(true);
+    try {
+      await persistStreamDelay();
+      if (!snapshot.scope.signal.aborted) setCommitted(draft);
+    } catch {
+      if (!snapshot.scope.signal.aborted) setSaveError('Couldn’t save. Try again.');
+    } finally {
+      if (!snapshot.scope.signal.aborted) setSaveBusy(false);
+    }
+  }
+
   return (
-    <section className="collection-panel collection-settings" aria-labelledby="settings-title">
+    <div className="collection-setup__block collection-settings">
       <div className="collection-panel__heading">
-        <div>
-          <span className="collection-eyebrow">02 · Collection settings</span>
-          <h2 id="settings-title">Choose your live stream</h2>
-        </div>
+        <p className="collection-setup__label" id="settings-title">
+          Live stream
+        </p>
         <Button
           tone="quiet"
           busy={streams.isFetching}
@@ -132,11 +200,11 @@ export function StartSettings({
           }}
         >
           <RefreshCw size={16} aria-hidden="true" />
-          Refresh streams
+          Refresh
         </Button>
       </div>
       {streams.isPending ? (
-        <LoadingState label="Checking owned live streams" />
+        <LoadingState label="Checking live streams" />
       ) : streams.isError ? (
         <CollectionProblem error={streams.error} />
       ) : (
@@ -147,7 +215,7 @@ export function StartSettings({
               title={
                 pages.some((page) => page.discovery.state === 'offline')
                   ? 'Your stream is offline'
-                  : 'No confirmed live stream is available'
+                  : 'No live stream found'
               }
             >
               <p>
@@ -157,18 +225,18 @@ export function StartSettings({
                   : connection.provider === 'kick'
                     ? 'Kick'
                     : 'Twitch'}
-                , then refresh streams. Unknown or unavailable status is not proof that a stream
-                ended.
+                , then refresh.
               </p>
             </ContentState>
           ) : (
             <label className="ds-field">
-              <span className="ds-field__label">Live broadcast</span>
+              <span className="sr-only">Live broadcast</span>
               <select
                 className="ds-input"
                 value={selected?.id ?? ''}
                 disabled={locked}
                 onChange={(event) => setBroadcastId(event.target.value)}
+                aria-labelledby="settings-title"
               >
                 <option value="" disabled>
                   Choose a live broadcast
@@ -183,7 +251,7 @@ export function StartSettings({
           )}
           {!fresh && live.length > 0 ? (
             <p className="collection-warning" role="status">
-              Stream information is incomplete or out of date. Refresh before starting.
+              Stream info is out of date. Refresh before starting.
             </p>
           ) : null}
           {streams.hasNextPage ? (
@@ -200,23 +268,7 @@ export function StartSettings({
           ) : null}
           {!permitted ? (
             <p className="collection-warning">
-              Review this account’s permissions in <a href="/integrations">Connections</a> before
-              collecting.
-            </p>
-          ) : null}
-          {selected ? (
-            <p className="collection-muted">
-              Chat reader:{' '}
-              {selected.chatReadiness.state === 'ready'
-                ? 'ready'
-                : selected.chatReadiness.state === 'preparing'
-                  ? 'preparing'
-                  : 'not confirmed'}
-              . DarveBot notices:{' '}
-              {selected.chatReadiness.announcement.state === 'ready'
-                ? 'ready'
-                : 'unavailable or not confirmed'}
-              .
+              Fix permissions in <a href="/integrations">Connections</a> before collecting.
             </p>
           ) : null}
         </>
@@ -224,28 +276,12 @@ export function StartSettings({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!canStart || locked) return;
-          setInputError(null);
-          try {
-            const next = client.prepareStart({
-              connectionId: connection.id,
-              broadcastId: selected.id,
-              collectionDurationSeconds: duration,
-              announcementPinMode:
-                connection.provider === 'twitch' && pin ? 'replace_existing' : 'off',
-              ...(context.trim() ? { streamerContext: context } : {}),
-            });
-            setAttempt(next);
-            onLocked(true);
-            submit(next);
-          } catch (error) {
-            setInputError(error);
-          }
+          void saveSettings();
         }}
       >
         <fieldset disabled={locked} className="collection-fieldset">
           <label htmlFor="collection-duration" className="collection-duration-label">
-            Collection duration <output htmlFor="collection-duration">{duration} seconds</output>
+            Duration <output htmlFor="collection-duration">{duration}s</output>
           </label>
           <input
             id="collection-duration"
@@ -254,7 +290,7 @@ export function StartSettings({
             max="60"
             step="1"
             value={duration}
-            aria-describedby="duration-hint"
+            style={{ ['--range-progress' as string]: `${(duration / 60) * 100}%` }}
             onChange={(event) => setDuration(Number(event.target.value))}
           />
           <div className="collection-range-labels">
@@ -262,54 +298,69 @@ export function StartSettings({
             <span>30s</span>
             <span>60s</span>
           </div>
-          <p id="duration-hint" className="collection-muted">
-            Choose 1–60 seconds. At zero, Start is unavailable.
-          </p>
-          <label className="ds-field">
-            <span className="ds-field__label">
-              What are you doing on stream? <span className="collection-muted">Optional</span>
-            </span>
-            <textarea
-              className="ds-input"
-              rows={3}
-              maxLength={1000}
-              value={context}
-              onChange={(event) => setContext(event.target.value)}
-              placeholder="Give context that helps interpret viewer ideas."
-            />
-          </label>
-          {connection.provider === 'twitch' ? (
-            <label className="collection-checkbox">
-              <input
-                type="checkbox"
-                checked={pin}
-                onChange={(event) => setPin(event.target.checked)}
-              />
-              <span>
-                Allow Darve to replace an existing pinned chat message for this collection.
-              </span>
-            </label>
-          ) : (
-            <p className="collection-muted">
-              Automatic chat pinning is unavailable on this platform.
-            </p>
-          )}
+
+          <details
+            className="collection-more"
+            open={moreOpen}
+            onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+          >
+            <summary>More options</summary>
+            <div className="collection-more__body">
+              <label className="ds-field" htmlFor="stream-delay">
+                <span className="ds-field__label" id="stream-delay-label">
+                  Stream delay (seconds)
+                </span>
+                <input
+                  id="stream-delay"
+                  className="ds-input"
+                  type="number"
+                  required
+                  min={0}
+                  max={30}
+                  step={1}
+                  disabled={locked || preferences.isFetching}
+                  aria-labelledby="stream-delay-label"
+                  aria-describedby="stream-delay-help"
+                  value={Number.isNaN(streamDelaySeconds) ? '' : streamDelaySeconds}
+                  onChange={(event) => setDelayOverride(event.target.valueAsNumber)}
+                />
+                <span id="stream-delay-help" className="collection-muted">
+                  How far behind viewers are.
+                </span>
+              </label>
+              <label className="ds-field">
+                <span className="ds-field__label">
+                  Stream context <span className="collection-muted">Optional</span>
+                </span>
+                <textarea
+                  className="ds-input"
+                  rows={2}
+                  maxLength={1000}
+                  value={context}
+                  onChange={(event) => setContext(event.target.value)}
+                  placeholder="Helps interpret viewer ideas."
+                />
+              </label>
+              {connection.provider === 'twitch' ? (
+                <label className="collection-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={pin}
+                    onChange={(event) => setPin(event.target.checked)}
+                  />
+                  <span>Replace an existing pinned chat message</span>
+                </label>
+              ) : null}
+            </div>
+          </details>
         </fieldset>
-        <p className="collection-muted">
-          <ShieldCheck size={16} aria-hidden="true" /> The server checks receiving setup,
-          permissions and reader capacity when you start. Unavailable DarveBot notices do not prove
-          the collection failed.
-        </p>
-        <CollectionProblem error={inputError ?? start.error} />
+        <CollectionProblem error={start.error} />
         {!uncertain && startCode === 'PAYMENT_SETUP_REQUIRED' ? (
           <a href="/account/payments">Open payout settings</a>
         ) : null}
         {uncertain && attempt ? (
           <div className="collection-uncertain">
-            <p>
-              The result is unconfirmed. Keep this page open to check the original request or retry
-              it with the same settings.
-            </p>
+            <p>Start is unconfirmed. Keep this page open to check or retry the same request.</p>
             <Button
               tone="secondary"
               busy={lookup.isPending}
@@ -322,7 +373,7 @@ export function StartSettings({
                 })
               }
             >
-              Check original Start result
+              Check Start result
             </Button>
             <Button
               tone="secondary"
@@ -330,26 +381,36 @@ export function StartSettings({
               disabled={lookup.isPending || lookupFound}
               onClick={() => submit(attempt)}
             >
-              Retry the same Start request
+              Retry Start
             </Button>
             {lookup.isSuccess && lookup.data === null ? (
-              <p role="status">
-                The server has no visible round for this request yet. It may still finish.
-              </p>
+              <p role="status">No round visible yet. It may still finish.</p>
             ) : null}
             <CollectionProblem error={lookup.error} />
           </div>
         ) : null}
-        <Button
-          type="submit"
-          busy={start.isPending}
-          disabled={!canStart || locked}
-          className="collection-start"
-        >
-          <Play size={18} aria-hidden="true" />
-          Start collection
-        </Button>
+        <div className={'collection-save-bar' + (dirty ? ' is-dirty' : '')}>
+          {dirty ? (
+            <p className="collection-save-bar__hint" role="status">
+              Unsaved changes — save before you start.
+            </p>
+          ) : saveError ? (
+            <p className="collection-save-bar__hint collection-save-bar__hint--error" role="status">
+              {saveError}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            tone="secondary"
+            busy={saveBusy}
+            disabled={!dirty || locked || saveBusy || preferences.isFetching}
+            className="collection-save"
+          >
+            {dirty ? <Save size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+            {dirty ? 'Save settings' : 'Saved'}
+          </Button>
+        </div>
       </form>
-    </section>
+    </div>
   );
 }

@@ -199,7 +199,6 @@ export function Templates({
     <div className="templates-page">
       <header className="templates-heading">
         <div>
-          <h1>Templates</h1>
           <p>Review ownership, availability and the current coin cost.</p>
         </div>
         <Button

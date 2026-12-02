@@ -24,10 +24,12 @@ export function RoundAnalytics({
   session,
   snapshot,
   roundId,
+  embedded = false,
 }: {
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   roundId: string;
+  embedded?: boolean;
 }) {
   const client = useMemo(() => createReportingClient(session), [session]);
   const query = useQuery({
@@ -38,17 +40,23 @@ export function RoundAnalytics({
   const value = !query.isError ? query.data?.data : undefined;
   return (
     <>
-      <header className="report-heading">
-        <span>Your stream · Your records</span>
-        <h1>Round analytics</h1>
-        <p>
-          Collection counts use server receipt time. Financial rows describe the accepted
-          challenge's lifetime.
-        </p>
-      </header>
+      {embedded ? null : (
+        <header className="report-heading">
+          <span>Your stream · Your records</span>
+          <h1>Round analytics</h1>
+          <p>
+            Collection counts use server receipt time. Financial rows describe the accepted
+            challenge's lifetime.
+          </p>
+        </header>
+      )}
       <div className="report-actions">
-        <a href={'/collection/' + encodeURIComponent(roundId)}>Collection status</a>
-        <a href={'/collection/' + encodeURIComponent(roundId) + '/suggestions'}>Review ideas</a>
+        {embedded ? null : (
+          <>
+            <a href={'/collection/' + encodeURIComponent(roundId)}>Collection status</a>
+            <a href={'/collection/' + encodeURIComponent(roundId) + '/suggestions'}>Review ideas</a>
+          </>
+        )}
         <Button
           tone="secondary"
           busy={query.isFetching}

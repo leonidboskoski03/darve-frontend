@@ -1,13 +1,17 @@
 import { useContext, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { CreatorAccess } from '@/features/creator-access/index';
 import { Collection } from '@/features/collection/index';
+import { ChallengesBoard } from '@/features/reporting/index';
+import { CollectedIdeas } from '@/features/suggestion-review/index';
 
 function Configured() {
   const { controller, snapshot } = useCreatorSession();
   const { roundId } = useParams();
+  const [search] = useSearchParams();
   const navigate = useNavigate();
+  const previewRound = search.get('round') ?? undefined;
   if (snapshot.phase !== 'authenticated' || snapshot.user?.termsStatus.status !== 'accepted')
     return (
       <CreatorAccess
@@ -21,9 +25,31 @@ function Configured() {
       session={controller}
       snapshot={snapshot}
       roundId={roundId}
-      onStarted={(id) => {
-        void navigate('/collection/' + id);
+      onStarted={() => {
+        // Stay on Collection — timer runs inline. Clear a deep-linked round URL if needed.
+        if (roundId) void navigate('/collection', { replace: true });
       }}
+      onFinished={() => {
+        if (roundId) void navigate('/collection', { replace: true });
+      }}
+      collected={
+        <ChallengesBoard
+          session={controller}
+          snapshot={snapshot}
+          view="collected"
+          origin="challenges"
+          onView={() => undefined}
+          collectedOnly
+          collected={(onCount) => (
+            <CollectedIdeas
+              session={controller}
+              snapshot={snapshot}
+              roundId={previewRound}
+              onCount={onCount}
+            />
+          )}
+        />
+      }
     />
   );
 }

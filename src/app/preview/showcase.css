@@ -3,12 +3,22 @@ html,
 body,
 #root {
   margin: 0;
+  color-scheme: dark;
   background: transparent !important;
 }
 
 .showcase-embed,
 .showcase-embed .obs-stage {
   background: transparent !important;
+}
+
+/* Shop / design embeds that need a solid stage instead of iframe white. */
+html[data-stage='dark'],
+html[data-stage='dark'] body,
+html[data-stage='dark'] #root,
+.showcase-embed[data-stage='dark'],
+.showcase-embed[data-stage='dark'] .obs-stage {
+  background: #080809 !important;
 }
 
 .showcase-framed {

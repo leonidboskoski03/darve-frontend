@@ -1,8 +1,8 @@
 .onboarding-guide {
   display: grid;
   gap: var(--space-6);
-  max-width: 56rem;
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
 }
 .onboarding-intro {
   padding-block-end: var(--space-5);

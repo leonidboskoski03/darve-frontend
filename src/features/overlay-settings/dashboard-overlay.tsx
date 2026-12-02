@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Panel } from '@/design-system/panel';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
-import { createOverlayOwner } from '@/services/overlay/index';
+import {
+  copyOverlayAccessLink,
+  createOverlayOwner,
+  overlayMessage,
+} from '@/services/overlay/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
+import './settings.css';
 
 export function DashboardOverlay({
   session,
@@ -14,67 +18,150 @@ export function DashboardOverlay({
   scope: CreatorSnapshot['scope'];
 }) {
   const [client] = useState(() => createOverlayOwner(session));
+  const [showLink, setShowLink] = useState(false);
+  const [notice, setNotice] = useState('');
   const preferences = useQuery({
     queryKey: scope.key(['overlay-preferences']),
     queryFn: ({ signal }) => client.preferences(signal),
     retry: false,
     networkMode: 'always',
   });
-  const selection = useQuery({
-    queryKey: scope.key(['overlay-selection']),
-    queryFn: ({ signal }) => client.currentSelection(signal),
+  const ready = !preferences.isFetching && !preferences.isError && !!preferences.data?.template;
+  const grant = useQuery({
+    queryKey: scope.key(['overlay-dashboard-grant']),
+    queryFn: () => client.issue(),
+    enabled: ready,
     retry: false,
-    networkMode: 'always',
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
-  const template =
-    !preferences.isFetching && !preferences.isError ? preferences.data?.template : undefined;
-  const selected = !selection.isFetching && !selection.isError ? selection.data : undefined;
+  const link = grant.data?.presentationUrl ?? null;
+  const busy = preferences.isFetching || grant.isFetching || grant.isPending;
+
   return (
-    <Panel title="OBS display">
-      <div aria-live="polite">
+    <section className="dash-panel dash-overlay" aria-labelledby="dash-overlay-title">
+      <header className="dash-panel__intro">
+        <h2 id="dash-overlay-title">Overlay (OBS / Streamlabs)</h2>
         <p>
-          {preferences.isFetching
-            ? 'Checking OBS preferences…'
-            : template
-              ? `Template: ${template.templateId}${template.available ? '' : ' (unavailable)'}`
-              : 'OBS preferences are unavailable.'}
+          Add Darve as a browser source in OBS / Streamlabs and make sure everything looks perfect
+          before you go live.
         </p>
-        <p>
-          {selection.isFetching
-            ? 'Checking this display’s selection…'
-            : selection.isError
-              ? 'This display’s selection is unavailable. Check OBS settings to try again.'
-              : !selected
-                ? 'Open OBS setup to create your first display.'
-                : selected.challengeId
-                  ? 'This display is set to an accepted challenge.'
-                  : selected.roundId
-                    ? 'This display is set to a collection round.'
-                    : 'This display has no selection.'}
-        </p>
-        {selected?.challengeId ? (
-          <p>
-            <a href={'/challenges/' + selected.challengeId}>Open displayed challenge</a>
-          </p>
-        ) : selected?.roundId ? (
-          <p>
-            <a href={'/collection/' + selected.roundId}>Open displayed round</a>
-          </p>
-        ) : null}
-      </div>
-      <ActionLink tone="secondary" href="/obs">
-        Open OBS setup
-      </ActionLink>
-      <Button
-        tone="quiet"
-        busy={preferences.isFetching || selection.isFetching}
-        onClick={() => {
-          void preferences.refetch();
-          void selection.refetch();
-        }}
-      >
-        Check OBS settings
-      </Button>
-    </Panel>
+      </header>
+
+      {preferences.isError ? (
+        <p className="dash-overlay__status">Couldn’t load overlay settings.</p>
+      ) : (
+        <div className="obs-folds dash-overlay__folds">
+          <details className="obs-fold">
+            <summary>
+              <span className="obs-fold__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path
+                    fill="currentColor"
+                    d="M8 7h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm1 3v7h9v-7H9zm-4-.5V16H4V9.5A2.5 2.5 0 0 1 6.5 7H7v1.5H6.5a1 1 0 0 0-1 1z"
+                  />
+                </svg>
+              </span>
+              <span className="obs-fold__copy">
+                <strong>Copy overlay URL</strong>
+                <span>Paste this URL into OBS / Streamlabs as a Browser Source.</span>
+              </span>
+              <span className="obs-fold__chevron" aria-hidden="true" />
+            </summary>
+            <div className="obs-fold__body">
+              {link ? (
+                <>
+                  <label className="obs-url-field">
+                    <span>Darve overlay (paste as a Browser Source)</span>
+                    <span className="obs-url-field__row">
+                      <input
+                        aria-label="Private browser-source URL"
+                        type={showLink ? 'text' : 'password'}
+                        readOnly
+                        value={link}
+                        onFocus={(event) => event.target.select()}
+                      />
+                      <Button
+                        tone="secondary"
+                        onClick={() =>
+                          void copyOverlayAccessLink(link).then((copied) => {
+                            if (!scope.signal.aborted)
+                              setNotice(
+                                copied ? 'Copied' : 'Couldn’t copy — select the URL and copy it.',
+                              );
+                          })
+                        }
+                      >
+                        Copy
+                      </Button>
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className="obs-url-toggle"
+                    aria-pressed={showLink}
+                    onClick={() => setShowLink((value) => !value)}
+                  >
+                    {showLink ? 'Hide URL' : 'Show URL'}
+                  </button>
+                  {notice ? (
+                    <p className="dash-overlay__status" role="status">
+                      {notice}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <p className="dash-overlay__status">
+                    {busy
+                      ? 'Preparing overlay link…'
+                      : grant.isError
+                        ? overlayMessage(grant.error, 'issue')
+                        : 'Create a private Browser Source URL for OBS.'}
+                  </p>
+                  {grant.isError ? (
+                    <Button tone="secondary" onClick={() => void grant.refetch()}>
+                      Try again
+                    </Button>
+                  ) : null}
+                  <ActionLink href="/obs">Open full OBS setup</ActionLink>
+                </>
+              )}
+            </div>
+          </details>
+
+          <details className="obs-fold">
+            <summary>
+              <span className="obs-fold__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path
+                    fill="currentColor"
+                    d="M4 5h16a1 1 0 0 1 1 1v11H3V6a1 1 0 0 1 1-1zm-1 13h18v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-1z"
+                  />
+                </svg>
+              </span>
+              <span className="obs-fold__copy">
+                <strong>OBS / Streamlabs step-by-step</strong>
+                <span>Follow these once to set up your overlay.</span>
+              </span>
+              <span className="obs-fold__chevron" aria-hidden="true" />
+            </summary>
+            <div className="obs-fold__body">
+              <ol className="obs-steps">
+                <li>Open OBS Studio (or Streamlabs Desktop)</li>
+                <li>Add a new Browser Source</li>
+                <li>Paste the URL from above</li>
+                <li>
+                  Set dimensions: <strong>1920×1080</strong>
+                </li>
+                <li>Check “Refresh browser when scene becomes active”</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+      )}
+    </section>
   );
 }

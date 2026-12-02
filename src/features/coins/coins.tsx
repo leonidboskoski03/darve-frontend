@@ -185,7 +185,6 @@ export function Coins({
     <div className="coins-page">
       <header className="coins-heading">
         <div>
-          <h1>Coins</h1>
           <p>Rewards from your stream, recorded in one place.</p>
         </div>
         <Button

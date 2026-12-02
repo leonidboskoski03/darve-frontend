@@ -42,11 +42,13 @@ export const createAppRouter = ({
         { path: '/privacy', lazy: () => import('./legal') },
         { path: '/safety', lazy: () => import('./legal') },
         { path: '/legal/terms', lazy: () => import('./legal') },
+        { path: '/wizard', lazy: () => import('./wizard') },
         { path: '/authorize', lazy: () => import('./creator-connection') },
         {
           lazy: async () => ({ Component: (await import('./creator-guard')).CreatorGuard }),
           children: [
             { path: '/onboarding', lazy: () => import('./onboarding') },
+
             { path: '/integrations', lazy: () => import('./creator-connection') },
             { path: '/terms', lazy: () => import('./creator-connection') },
             { path: '/collection', lazy: () => import('./collection') },
@@ -56,6 +58,7 @@ export const createAppRouter = ({
             { path: '/account', lazy: () => import('./creator-account') },
             { path: '/account/payments', lazy: () => import('./payout-settings') },
             { path: '/obs', lazy: () => import('./overlay-settings') },
+            { path: '/shop', lazy: () => import('./shop') },
             { path: '/coins', lazy: () => import('./coins') },
             { path: '/templates', lazy: () => import('./templates') },
             { path: '/support', lazy: () => import('./support') },

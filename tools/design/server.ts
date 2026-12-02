@@ -86,7 +86,28 @@ function createScenario(mode: DesignState) {
     loggedOut: mode === 'signIn',
     activeRound,
     ideas: review(),
-    preferences: defaultOverlay().preferences,
+    preferences: (() => {
+      const preferences = defaultOverlay().preferences;
+      if (!('template' in preferences)) return preferences;
+      return {
+        ...preferences,
+        styles: {
+          ...preferences.styles,
+          marginX: 0,
+          marginY: 0,
+        },
+        template: {
+          ...preferences.template,
+          templateId: 'darve_compact',
+          assetVersion: 1,
+          available: true,
+          renderer: {
+            key: 'darve_compact',
+            hash: 'd26f2eafd1dcecbb71edcf03bcc25dec9928baea78075533a969a442f91e0e72',
+          },
+        },
+      };
+    })(),
     selection: {
       displayId,
       version: 1,
@@ -196,22 +217,26 @@ export function designPreview(origin: string): Plugin {
       return reply(c.TermsAcceptanceResponseSchema, baseTerms);
     }
     if (path === '/api/connections' && method === 'GET') {
-      const connection = connectionFixture();
-      connection.channels[0].displayName = streamer;
       const available = { available: true, reasonCode: null };
-      return reply(
-        c.ConnectionsResponseSchema,
-        page([
-          {
-            ...connection,
-            capabilities: {
-              ...connection.capabilities,
-              chatRead: available,
-              liveContext: available,
-            },
+      const linked = (provider: 'twitch' | 'kick' | 'youtube', id: string) => {
+        const connection = connectionFixture(provider);
+        connection.id = id;
+        const channel = connection.channels[0];
+        if (channel) {
+          channel.displayName = streamer;
+          channel.providerChannelId = 'synthetic-' + provider;
+        }
+        return {
+          ...connection,
+          capabilities: {
+            ...connection.capabilities,
+            chatRead: available,
+            liveContext: available,
           },
-        ]),
-      );
+        };
+      };
+      // Design preview: one linked platform (Twitch) — streamers connect a single account.
+      return reply(c.ConnectionsResponseSchema, page([linked('twitch', ids.connection)]));
     }
     if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET')
       return send(c.BroadcastsResponseSchema, discoveryFixture());
@@ -238,7 +263,8 @@ export function designPreview(origin: string): Plugin {
     if (['/api/rounds/current', '/api/rounds/start-result'].includes(path) && method === 'GET')
       return reply(
         c.RoundRecoveryResponseSchema,
-        preview.activeRound ? { roundId: ids.round } : null,
+        // Only a live round blocks / resumes Collection. Closed rounds are reviewable elsewhere.
+        preview.activeRound === 'collecting' ? { roundId: ids.round } : null,
       );
     if (path === '/api/rounds' && method === 'POST') {
       const input = c.StartRoundInputSchema.parse(await readBody(request));
@@ -337,10 +363,41 @@ export function designPreview(origin: string): Plugin {
         c.ChallengePageResponseSchema,
         page([history, ...(accepted ? [challenge.data] : [])]),
       );
+    const queued = reportingChallenge();
+    queued.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
+    queued.acceptedAt = new Date().toISOString();
+    queued.terms.text = 'Play a match with eyes closed challenge';
+    queued.authors = [{ provider: 'twitch', displayName: 'NextLevelTV' }];
+    queued.funding.state = 'pending';
+    const queuedTwo = reportingChallenge();
+    queuedTwo.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2';
+    queuedTwo.acceptedAt = new Date().toISOString();
+    queuedTwo.terms.text = 'Speedrun the tutorial with a controller upside down';
+    queuedTwo.authors = [{ provider: 'twitch', displayName: 'pixelotter' }];
+    queuedTwo.funding.state = 'pending';
+    const queuedThree = reportingChallenge();
+    queuedThree.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee3';
+    queuedThree.acceptedAt = new Date().toISOString();
+    queuedThree.terms.text = 'Draw your chat’s worst idea in 60 seconds';
+    queuedThree.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
+    queuedThree.funding.state = 'pending';
     if (path === '/api/challenges/current' && method === 'GET')
-      return reply(c.ChallengePageResponseSchema, page(accepted ? [challenge.data] : []));
+      return reply(
+        c.ChallengePageResponseSchema,
+        page(
+          accepted
+            ? [challenge.data, queued, queuedTwo, queuedThree]
+            : [queued, queuedTwo, queuedThree],
+        ),
+      );
     if (path === '/api/challenges/' + reportingIds.challenge && method === 'GET')
       return reply(c.ChallengeResponseSchema, history);
+    if (path === '/api/challenges/' + queued.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queued);
+    if (path === '/api/challenges/' + queuedTwo.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queuedTwo);
+    if (path === '/api/challenges/' + queuedThree.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queuedThree);
     if (path === '/api/challenges/' + reviewIds.challenge && method === 'GET')
       return reply(c.ChallengeResponseSchema, challenge.data);
     if (path === '/api/rounds/' + reportingIds.round + '/analytics' && method === 'GET')
@@ -357,6 +414,11 @@ export function designPreview(origin: string): Plugin {
         preview.preferences = {
           ...preview.preferences,
           styles: input.styles,
+          streamDelaySeconds:
+            input.streamDelaySeconds ??
+            ('streamDelaySeconds' in preview.preferences
+              ? preview.preferences.streamDelaySeconds
+              : 0),
           version: preview.preferences.version + 1,
         };
       }
@@ -472,30 +534,128 @@ export function designPreview(origin: string): Plugin {
         ),
       );
     if (['/api/templates', '/api/template-entitlements'].includes(path) && method === 'GET') {
-      const free = {
-        id: 'standalone',
-        displayName: 'Standalone',
+      const row = (id: string, displayName: string, owned: boolean, amount: string) => ({
+        id,
+        displayName,
         assetVersion: 1,
         priceRevision: 1,
-        amount: '0',
+        amount,
         available: true,
-        owned: true,
-        ownershipState: 'owned',
-      };
-      const premium = {
-        ...free,
-        id: 'darve_compact',
-        displayName: 'Darve Compact',
-        amount: '75',
-        owned: false,
-        ownershipState: 'not_owned',
-      };
+        owned,
+        ownershipState: owned ? ('owned' as const) : ('not_owned' as const),
+      });
+      // Shop families: Compact owned (all colours), Glass/Sky locked.
+      const compactOwned = [
+        row('darve_compact', 'Compact', true, '0'),
+        row('compact_twitch', 'Compact · Twitch', true, '0'),
+        row('compact_youtube', 'Compact · YouTube', true, '0'),
+        row('compact_kick', 'Compact · Kick', true, '0'),
+        row('compact_darve', 'Compact · Darve', true, '0'),
+      ];
+      const glassLocked = [
+        row('minimal_glass', 'Glass', false, '120'),
+        row('glass_twitch', 'Glass · Twitch', false, '120'),
+        row('glass_youtube', 'Glass · YouTube', false, '120'),
+        row('glass_kick', 'Glass · Kick', false, '120'),
+        row('glass_darve', 'Glass · Darve', false, '120'),
+      ];
+      const skyLocked = [
+        row('drift', 'Sky', false, '120'),
+        row('drift_twitch', 'Sky · Twitch', false, '120'),
+        row('drift_youtube', 'Sky · YouTube', false, '120'),
+        row('drift_kick', 'Sky · Kick', false, '120'),
+        row('drift_darve', 'Sky · Darve', false, '120'),
+      ];
+      const catalogue = [...compactOwned, ...glassLocked, ...skyLocked];
       return reply(c.coinEnvelope(c.CoinCatalogueDataSchema), {
-        templates: path.endsWith('/templates') ? [free, premium] : [free],
+        templates: path.endsWith('/templates') ? catalogue : compactOwned,
       });
     }
     if (path === '/api/template-preferences' && method === 'GET')
       return reply(c.coinEnvelope(c.TemplateSelectionSchema), preview.preferences.template);
+    if (path === '/api/template-preferences' && method === 'POST') {
+      const input = c.TemplateSelectionInputSchema.parse(await readBody(request));
+      const renderers: Record<string, { key: string; hash: string | null }> = {
+        darve_compact: {
+          key: 'darve_compact',
+          hash: 'd26f2eafd1dcecbb71edcf03bcc25dec9928baea78075533a969a442f91e0e72',
+        },
+        compact_twitch: {
+          key: 'compact_twitch',
+          hash: 'd4cb1665589fbb268d122ccc77ff03a4064ddf88168145bbdac8f262054b75b6',
+        },
+        compact_youtube: {
+          key: 'compact_youtube',
+          hash: '9d4e088b92366f519c89e3276e6f15a61d19c6d40f2d9958a39506bd83ac7664',
+        },
+        compact_kick: {
+          key: 'compact_kick',
+          hash: '2cc3792318c7f7760e99b32a8e7ea53bf7b9c3e4bba87042833d5e0bf49dad65',
+        },
+        compact_darve: {
+          key: 'compact_darve',
+          hash: '5a4000fe651c40daa81a52b08cc34f3a5d4f28e37d78c218c80e436e45942a2c',
+        },
+        minimal_glass: {
+          key: 'minimal_glass',
+          hash: '12a48cc7689c2c94ae323a231bf027055d311b7aca5544ff0c695d3980e9da4e',
+        },
+        glass_twitch: {
+          key: 'glass_twitch',
+          hash: 'fb322b4e609ec8b6dd5854a700fbe27f1b2db148f6bc578ceed8c0f415415d68',
+        },
+        glass_youtube: {
+          key: 'glass_youtube',
+          hash: '15c8e77c535a021673f0e7eeba7153cb1c701a32b57ecae74d3c5a6c1dc415af',
+        },
+        glass_kick: {
+          key: 'glass_kick',
+          hash: '177831e2e20bc79c97868e5b293f1b7de59a33d7cc936bfe92a2f4306bcdb546',
+        },
+        glass_darve: {
+          key: 'glass_darve',
+          hash: 'edebf2c70a4f90c25d3b38926bfee985b9e07f349bff07314fc0aeb2f4dfc6d8',
+        },
+        drift: {
+          key: 'drift',
+          hash: '07ebea2ff883b4859b94de3b918f5a0887c3906b1f19894657549f5824757ec5',
+        },
+        drift_twitch: {
+          key: 'drift_twitch',
+          hash: 'ae0568b8bed4ec86bebcd333fc0928d886cb96b281ed3e4f0b8c6d79138060ec',
+        },
+        drift_youtube: {
+          key: 'drift_youtube',
+          hash: 'c5e505ee10b40886c20c50e119d2f5375d7fb6d14878e42da3042d2ce0130fd5',
+        },
+        drift_kick: {
+          key: 'drift_kick',
+          hash: 'ee0ac4e95042e9336c3b0e7c877499da2381ffe6d8f758b357f34239ec96ae2f',
+        },
+        drift_darve: {
+          key: 'drift_darve',
+          hash: '9a07b107b2dffefdb0a497d6e84c21556809fceb029276df2c127afec9f63c6f',
+        },
+      };
+      const renderer = renderers[input.templateId] ?? {
+        key: input.templateId,
+        hash: null,
+      };
+      if (!('template' in preview.preferences)) return failure('unsupported', 400);
+      const next = {
+        revision: preview.preferences.template.revision + 1,
+        templateId: input.templateId,
+        assetVersion: 1,
+        available: true,
+        renderer,
+      };
+      preview.preferences = {
+        ...preview.preferences,
+        template: next,
+        version: preview.preferences.version + 1,
+      };
+      return reply(c.coinEnvelope(c.TemplateSelectionSchema), next);
+    }
 
     if (path === '/api/support/tickets' && method === 'GET')
       return reply(c.SupportTicketPageResponseSchema, page([supportTicket]));

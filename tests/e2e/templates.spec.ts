@@ -479,7 +479,8 @@ test('logout removes held private intent', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(base);
   await review(page);
-  const logout = page.getByRole('button', { name: 'Sign out', exact: true });
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  const logout = page.getByRole('menuitem', { name: 'Sign out' });
   if (!(await logout.isVisible()))
     await page.getByRole('button', { name: 'Open workspace navigation' }).click();
   await logout.click();

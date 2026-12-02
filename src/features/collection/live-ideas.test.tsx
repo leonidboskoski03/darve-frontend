@@ -71,9 +71,9 @@ afterEach(() => {
 it('labels the countdown list as a live preview and renders viewer text as text', async () => {
   const send = serve();
   await send(wire(state('open')) + wire(preview(idea(1, 12, '<b>win 10 rounds</b>'), idea(2, 7))));
-  expect(screen.getByRole('heading', { name: 'Top ideas right now' })).toBeVisible();
-  expect(screen.getByText('Live preview, not final')).toBeVisible();
-  const list = screen.getByRole('list', { name: 'Live preview of top ideas' });
+  expect(screen.getByRole('heading', { name: 'Collected challenges' })).toBeVisible();
+  expect(screen.getByText('Live')).toBeVisible();
+  const list = screen.getByRole('list', { name: 'Collected challenges' });
   expect(list.querySelectorAll('li')).toHaveLength(2);
   expect(screen.getByText('<b>win 10 rounds</b>')).toBeVisible();
   expect(list.querySelector('b')).toBeNull();
@@ -93,8 +93,8 @@ it('replaces the preview with the final top ten, reasons and the review link', a
   await send(wire(state('closing')));
   expect(screen.getByRole('status')).toHaveTextContent('Picking the top 10');
   await send(wire(state('published')) + wire(publishedEvent(true)));
-  expect(screen.getByRole('heading', { name: 'Top 10 ideas' })).toBeVisible();
-  expect(screen.queryByText('Live preview, not final')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Collected challenges' })).toBeVisible();
+  expect(screen.queryByText('Live')).toBeNull();
   expect(screen.getByText('Reason 1')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Supporter counts are still updating');
   expect(screen.getByRole('link', { name: 'Review and accept a challenge' })).toHaveAttribute(
@@ -146,5 +146,5 @@ it('renders preview after StrictMode repeats effect setup', async () => {
     </StrictMode>,
   );
   expect(await screen.findByText('StrictMode preview')).toBeVisible();
-  expect(screen.getByRole('list', { name: 'Live preview of top ideas' })).toBeVisible();
+  expect(screen.getByRole('list', { name: 'Collected challenges' })).toBeVisible();
 });

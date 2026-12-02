@@ -5,7 +5,7 @@ import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
 import type { CollectionClient } from '@/services/collection/index';
 import type { Connection } from '@/services/creator-access/index';
-import type { CreatorSnapshot } from '@/services/creator-session/index';
+import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { CollectionProblem } from './error';
 import { StartSettings } from './start-settings';
 
@@ -14,17 +14,40 @@ const providers = [
   { id: 'youtube', name: 'YouTube' },
   { id: 'kick', name: 'Kick' },
 ] as const;
+
+function HowItWorks() {
+  return (
+    <aside className="collection-help">
+      <p className="collection-eyebrow">How it works</p>
+      <ol className="collection-help__steps">
+        <li>
+          <strong>Pick your live stream</strong>
+          <span>One platform per collection, with its own permissions.</span>
+        </li>
+        <li>
+          <strong>Invite viewer ideas</strong>
+          <span>Viewers send #darve followed by their challenge.</span>
+        </li>
+        <li>
+          <strong>Review after collection</strong>
+          <span>The server keeps the round and its deadline if you disconnect.</span>
+        </li>
+      </ol>
+    </aside>
+  );
+}
+
 export function CollectionSetup({
+  session,
   client,
   snapshot,
   onStarted,
-  startAllowed,
   onActiveConflict,
 }: {
+  session: CreatorSession;
   client: CollectionClient;
   snapshot: CreatorSnapshot;
   onStarted: (roundId: string) => void;
-  startAllowed: boolean;
   onActiveConflict: () => void;
 }) {
   const [provider, setProvider] = useState<Connection['provider']>('twitch');
@@ -47,21 +70,26 @@ export function CollectionSetup({
     heldConnection ??
     accounts.find((row) => row.id === connectionId) ??
     (accounts.length === 1 ? accounts[0] : undefined);
+
   return (
     <>
       <div className="collection-page-heading">
-        <span className="collection-eyebrow">Your stream · Your choice</span>
-        <h1>Start collection</h1>
+        <span className="collection-eyebrow">Your stream</span>
+        <h1>Collection setup</h1>
         <p>
-          Give viewers a moment to share their next challenge. Collect ideas with{' '}
-          <strong>#darve</strong>, then review them before choosing.
+          Pick your live stream and timer here. Start collecting from the Dashboard. Viewers send
+          ideas with <strong>#darve</strong>.
         </p>
       </div>
+
       <div className="collection-setup-grid">
-        <div>
-          <section className="collection-panel" aria-labelledby="platform-title">
-            <span className="collection-eyebrow">01 · Source</span>
-            <h2 id="platform-title">Where are you streaming?</h2>
+        <section className="collection-panel collection-setup" aria-labelledby="setup-title">
+          <h2 id="setup-title" className="sr-only">
+            Collection setup
+          </h2>
+
+          <div className="collection-setup__block">
+            <p className="collection-setup__label">Platform</p>
             <fieldset className="collection-fieldset" disabled={locked}>
               <legend className="sr-only">Streaming platform</legend>
               <div className="collection-platforms">
@@ -83,8 +111,9 @@ export function CollectionSetup({
                 ))}
               </div>
             </fieldset>
+
             {query.isPending ? (
-              <LoadingState label="Loading your connected accounts" />
+              <LoadingState label="Loading connected accounts" />
             ) : query.isError ? (
               <>
                 <CollectionProblem error={query.error} />
@@ -98,88 +127,71 @@ export function CollectionSetup({
                   Refresh accounts
                 </Button>
               </>
-            ) : (
-              <>
-                {accounts.length === 0 ? (
-                  <p className="collection-muted">
-                    {query.hasNextPage
-                      ? 'Load the remaining accounts before choosing a source.'
-                      : 'No account is connected on this platform.'}{' '}
-                    <a href="/integrations">Manage connections</a>
-                  </p>
-                ) : (
-                  <label className="ds-field">
-                    <span className="ds-field__label">Connected account</span>
-                    <select
-                      className="ds-input"
-                      value={selected?.id ?? ''}
-                      disabled={locked}
-                      onChange={(event) => setConnectionId(event.target.value)}
-                    >
-                      <option value="" disabled>
-                        Choose an account
-                      </option>
-                      {accounts.map((row) => (
-                        <option value={row.id} key={row.id}>
-                          {row.channels
-                            .map((channel) => channel.displayName ?? 'Connected channel')
-                            .join(', ') || 'Connected account'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {query.hasNextPage ? (
-                  <Button
-                    tone="secondary"
-                    busy={query.isFetchingNextPage}
-                    disabled={locked}
-                    onClick={() => {
-                      void query.fetchNextPage();
-                    }}
-                  >
-                    Load more accounts
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </section>
+            ) : accounts.length === 0 ? (
+              <p className="collection-muted">
+                {query.hasNextPage
+                  ? 'Load the remaining accounts before choosing a source.'
+                  : 'No account connected on this platform.'}{' '}
+                <a href="/integrations">Manage connections</a>
+              </p>
+            ) : accounts.length > 1 ? (
+              <label className="ds-field">
+                <span className="ds-field__label">Account</span>
+                <select
+                  className="ds-input"
+                  value={selected?.id ?? ''}
+                  disabled={locked}
+                  onChange={(event) => setConnectionId(event.target.value)}
+                >
+                  <option value="" disabled>
+                    Choose an account
+                  </option>
+                  {accounts.map((row) => (
+                    <option value={row.id} key={row.id}>
+                      {row.channels
+                        .map((channel) => channel.displayName ?? 'Connected channel')
+                        .join(', ') || 'Connected account'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : selected ? (
+              <p className="collection-muted">
+                Connected as <strong>{selected.channels[0]?.displayName ?? 'your account'}</strong>
+              </p>
+            ) : null}
+
+            {query.hasNextPage ? (
+              <Button
+                tone="secondary"
+                busy={query.isFetchingNextPage}
+                disabled={locked}
+                onClick={() => {
+                  void query.fetchNextPage();
+                }}
+              >
+                Load more accounts
+              </Button>
+            ) : null}
+          </div>
+
           {selected && (locked || (!query.hasNextPage && !query.isError)) ? (
             <StartSettings
               key={`${selected.id}:${selected.version}`}
+              session={session}
               client={client}
               snapshot={snapshot}
               connection={selected}
               onStarted={onStarted}
               onLocked={(value) => setHeldConnection(value ? selected : null)}
-              startAllowed={startAllowed}
               onActiveConflict={onActiveConflict}
             />
           ) : null}
+        </section>
+
+        <div className="collection-setup-rail">
+          <HowItWorks />
         </div>
-        <aside className="collection-help">
-          <p className="collection-eyebrow">How it works</p>
-          <ol>
-            <li>
-              <strong>Pick your live stream</strong>
-              <span>One platform per collection, with its own permissions.</span>
-            </li>
-            <li>
-              <strong>Invite viewer ideas</strong>
-              <span>Viewers send #darve followed by their challenge.</span>
-            </li>
-            <li>
-              <strong>Review after collection</strong>
-              <span>The server keeps the round and its deadline if you disconnect.</span>
-            </li>
-          </ol>
-          <p>
-            Return here to resume an active collection. Previous rounds and accepted challenges are
-            available from <a href="/challenges">Challenge history</a> when a challenge was
-            accepted.
-          </p>
-          <a href="/terms">Review account terms</a>
-        </aside>
       </div>
     </>
   );

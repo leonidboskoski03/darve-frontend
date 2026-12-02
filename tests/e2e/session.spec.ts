@@ -50,9 +50,10 @@ test('synthetic transport fixture clears private drafts on confirmed logout and 
       });
   });
   await page.goto(fixture);
-  await expect(page.getByText('Signed in as Synthetic creator', { exact: true })).toBeVisible();
+  await expect(page.getByText('Synthetic creator', { exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Temporary private draft' }).fill('private-fixture-text');
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Temporary private draft' })).toHaveCount(0);
   expect(logoutCsrf).toBe(session.csrfToken);
@@ -83,7 +84,8 @@ test('synthetic logout network uncertainty hides private UI and requires explici
       });
   });
   await page.goto(fixture);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(
     page.getByText('Sign-out could not be confirmed. Private content is hidden.'),
   ).toBeVisible();

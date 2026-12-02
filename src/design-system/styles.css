@@ -13,6 +13,10 @@
 * {
   box-sizing: border-box;
 }
+html {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--color-background);
@@ -20,6 +24,9 @@ body {
   font-family: var(--font-body);
   line-height: var(--line-height-body);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  min-height: 100dvh;
+  min-height: 100svh;
 }
 a {
   color: inherit;
@@ -108,15 +115,16 @@ main:focus {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  font-family: var(--font-brand);
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.04em;
 }
 .brand-mark {
   display: block;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-small);
+  border-radius: 0;
   object-fit: contain;
 }
 /* Landing / legal public wordmark — Syne 20px / 700 / uppercase + 31×31 mark. */
@@ -144,6 +152,7 @@ main:focus {
 }
 .environment-label,
 .eyebrow {
+  font-family: var(--font-mono);
   color: var(--color-muted);
   font-size: 0.6875rem;
   letter-spacing: 0.14em;

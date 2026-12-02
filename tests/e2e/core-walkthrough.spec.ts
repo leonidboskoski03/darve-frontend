@@ -223,6 +223,16 @@ async function navigate(page: Page, label: string, heading: string) {
   expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
 }
 
+async function openAccountMenu(page: Page, label: string, heading: string) {
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: label, exact: true }).click();
+  await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+}
+
+async function openPayouts(page: Page) {
+  await openAccountMenu(page, 'Payout settings', 'Payout settings');
+}
+
 async function audit(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const result = await new AxeBuilder({ page })
@@ -257,9 +267,6 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   await expect(page.getByText('You have accepted this version.')).toBeVisible();
   for (const [label, heading] of [
     ['Setup guide', 'Set up your stream'],
-    ['Account', 'Account settings'],
-    ['Connections', 'Your streaming accounts'],
-    ['Payout settings', 'Payout settings'],
     ['OBS display', 'OBS display'],
     ['Dashboard', 'Dashboard'],
     ['Collection', 'Start collection'],
@@ -271,8 +278,19 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
       await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
   }
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Connect your stream to Darve' })).toBeVisible();
+  await openAccountMenu(page, 'My account', 'My account');
+  await audit(page);
+  await capture(page, 'my-account', info.project.name);
+  await openAccountMenu(page, 'Connections', 'Your streaming accounts');
+  await audit(page);
+  await capture(page, 'connections', info.project.name);
+  await openPayouts(page);
+  await audit(page);
+  await capture(page, 'payout-settings', info.project.name);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole('heading', { name: /MAKE YOUR/i })).toBeVisible();
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);
@@ -288,7 +306,7 @@ test('synthetic long pages keep navigation in reach and full profile names avail
   const mobile = info.project.name.startsWith('mobile');
   await page.setViewportSize({ width: mobile ? 320 : 1280, height: 720 });
   await page.goto(fixture);
-  await navigate(page, 'Account', 'Account settings');
+  await openAccountMenu(page, 'My account', 'My account');
   await expect(page.getByRole('definition').filter({ hasText: state.displayName })).toBeVisible();
   expect((await page.locator('.workspace-topbar').boundingBox())!.height).toBeLessThanOrEqual(180);
   await audit(page);
@@ -303,15 +321,15 @@ test('synthetic long pages keep navigation in reach and full profile names avail
     const sidebar = page.locator('.workspace-sidebar');
     await expect(sidebar).toBeInViewport();
     expect((await sidebar.boundingBox())!.height).toBeLessThanOrEqual(720);
-    const termsLink = sidebar.getByRole('link', { name: 'Account terms', exact: true });
-    await termsLink.focus();
-    await expect(termsLink).toBeInViewport();
+    const templatesLink = sidebar.getByRole('link', { name: 'Templates', exact: true });
+    await templatesLink.focus();
+    await expect(templatesLink).toBeInViewport();
   }
   if (process.env.F01_CAPTURE_DIR)
     await page.screenshot({
       path: join(process.env.F01_CAPTURE_DIR, 'navigation-scrolled-' + info.project.name + '.png'),
     });
-  await navigate(page, 'Account', 'Account settings');
+  await openAccountMenu(page, 'My account', 'My account');
   await audit(page);
   expect(state.mutations).toEqual([]);
   expect(state.unexpected).toEqual([]);
@@ -329,7 +347,7 @@ test('synthetic receiving loading remains read-only and becomes usable only afte
   state.paypal = 'ready';
   try {
     await page.goto(fixture);
-    await navigate(page, 'Payout settings', 'Payout settings');
+    await openPayouts(page);
     const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
     await expect(paypal.getByText('Checking status', { exact: true })).toBeVisible();
     await expect(paypal.getByRole('button', { name: 'Check PayPal status' })).toBeDisabled();
@@ -371,7 +389,7 @@ test('synthetic cross-screen session uncertainty removes private setup and canno
   await expect(
     page.getByRole('heading', { name: 'Your session could not be checked' }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'My account', exact: true })).toHaveCount(0);
   state.sessionUnavailable = false;
   state.signedIn = false;
   await page.getByRole('main').getByRole('button', { name: 'Check session', exact: true }).click();
@@ -386,7 +404,7 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
 }) => {
   const state = await scenario(page, true);
   await page.goto(fixture);
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await openPayouts(page);
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Setup pending', { exact: true })).toBeVisible();
   await expect(paypal.getByText('Receiving verified', { exact: true })).toHaveCount(0);
@@ -397,7 +415,7 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
     page.getByRole('list', { name: 'Test receiving status' }).getByText('Receiving verified'),
   ).toBeVisible();
   state.paypal = 'revoked';
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await openPayouts(page);
   await expect(paypal.getByText('Disconnected', { exact: true })).toBeVisible();
   await expect(paypal.getByRole('button', { name: 'Connect PayPal', exact: true })).toBeVisible();
   state.receivingUnavailable = true;
@@ -418,7 +436,7 @@ test('payout shows connected accounts, checks expired verification and explains 
   state.paypalExpired = true;
   state.paypalRateLimit = true;
   await page.goto(fixture);
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await openPayouts(page);
   const stripe = page.getByRole('region', { name: 'Stripe', exact: true });
   await expect(stripe.getByText('Connected', { exact: true })).toBeVisible();
   await expect(stripe.getByText('acct_…4F2a', { exact: true })).toBeVisible();
@@ -454,7 +472,7 @@ test('pending PayPal setup conflict keeps the creator authenticated', async ({ p
   const state = await scenario(page, true);
   state.paypalConflict = true;
   await page.goto(fixture.replace('view=terms', 'view=dashboard'));
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await openPayouts(page);
   await page.getByRole('button', { name: 'Verify PayPal receiving' }).click();
   await expect(
     page.getByRole('alert').getByText(/This PayPal setup started in another sign-in session/),

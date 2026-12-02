@@ -13,20 +13,251 @@ body {
   inset: 0;
   pointer-events: none;
   color: #f1f3f7;
-  font-family: Inter, system-ui, sans-serif;
+  /* One overlay typeface — Syne (founder pick; site body stays Space Grotesk). */
+  --font-body: 'Syne', sans-serif;
+  --font-brand: 'Syne', sans-serif;
+  --font-mono: 'Syne', sans-serif;
+  font-family: var(--font-body);
+  --p-accent: #a00070;
+  --p-soft: #e4a1cd;
+  --p-glow: rgb(160 0 112 / 55%);
 }
 .obs-card {
   position: absolute;
   display: flex;
   width: 960px;
+  height: 236px;
   min-height: 236px;
   box-sizing: border-box;
-  border: 1px solid #454473;
+  border: 1px solid color-mix(in srgb, var(--p-accent) 35%, #2a2a32);
   border-radius: 18px;
   overflow: hidden;
-  background: #0a0b10;
+  background: #0f0f11;
   opacity: var(--obs-opacity);
   transform: scale(var(--obs-scale));
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 3%) inset,
+    0 18px 40px rgb(0 0 0 / 35%);
+}
+/* Clear top-left Darve lockup on every overlay. Premium Darve colour uses the boxed mark. */
+.obs-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 28px;
+}
+.obs-brand-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: url('@/design-system/assets/darve-mark.png') center / contain no-repeat;
+}
+.obs-brand-name {
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.obs-stage[data-template$='-darve'] .obs-brand-mark,
+.obs-stage[data-template='darve_compact'] .obs-brand-mark {
+  border-radius: 7px;
+  background: url('@/design-system/assets/darve-logo-96.png') center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
+}
+/* Collecting — same centered CTA on every template / colour. */
+.obs-stage[data-obs-phase='collecting'] .obs-collect {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 36px 22px;
+  text-align: center;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-collect-time {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  color: #f1f3f7;
+  font-family: var(--font-body);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-brand-lockup--hero {
+  gap: 0.65rem;
+  min-height: 0;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-brand-lockup--hero .obs-brand-mark {
+  width: 40px;
+  height: 40px;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-brand-lockup--hero .obs-brand-name {
+  font-size: 1.625rem;
+  letter-spacing: -0.04em;
+}
+/* Goal reached — brand stays quiet; title carries the focus. */
+.obs-stage[data-funding='funded'] .obs-brand-lockup--hero {
+  gap: 0.45rem;
+  min-height: 0;
+  opacity: 0.9;
+}
+.obs-stage[data-funding='funded'] .obs-brand-lockup--hero .obs-brand-mark {
+  width: 22px;
+  height: 22px;
+}
+.obs-stage[data-funding='funded'] .obs-brand-lockup--hero .obs-brand-name {
+  font-size: 0.875rem;
+  letter-spacing: -0.02em;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-collect-title {
+  margin: 2px 0 0;
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-collect-hint {
+  margin: 0;
+  color: #afb5c8;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.obs-stage[data-obs-phase='collecting'] .obs-collect-cmd {
+  color: var(--p-soft, #e4a1cd);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  font-weight: 500;
+}
+/* Goal / complete — centered celebration, same family as collecting. */
+.obs-celebrate {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 36px 18px;
+  text-align: center;
+}
+.obs-celebrate-beat {
+  margin: 0;
+  color: var(--p-soft, #e4a1cd);
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  animation: obs-celebrate-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.obs-celebrate-title {
+  margin: 2px 0 0;
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.08;
+  text-transform: uppercase;
+  animation: obs-celebrate-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.obs-celebrate-amount {
+  margin: 2px 0 0;
+  color: var(--p-soft, #e4a1cd);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.obs-celebrate-duration {
+  color: color-mix(in srgb, var(--p-soft) 70%, #afb5c8);
+  font-weight: 500;
+}
+.obs-celebrate-meta {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  margin-top: 4px;
+  min-width: 0;
+  max-width: 34rem;
+  width: 100%;
+  animation: obs-celebrate-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+@keyframes obs-celebrate-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obs-celebrate-title,
+  .obs-celebrate-meta,
+  .obs-celebrate-beat {
+    animation: none;
+  }
+}
+.obs-celebrate-meta--stats {
+  max-width: 40rem;
+}
+.obs-celebrate-meta__item {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 14px;
+  text-align: center;
+}
+.obs-celebrate-meta__item + .obs-celebrate-meta__item {
+  border-left: 1px solid color-mix(in srgb, var(--p-accent) 28%, #2a2a32);
+}
+.obs-celebrate-meta__item > span {
+  display: block;
+  color: #8b91a3;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.obs-celebrate-meta__item > strong {
+  display: block;
+  margin-top: 4px;
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.obs-celebrate-challenge {
+  margin: 4px 0 0;
+  max-width: 34rem;
+  color: #8b91a3;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .obs-stage[data-position$='left'] .obs-card {
   left: var(--obs-x);
@@ -47,13 +278,17 @@ body {
   transform-origin: right top;
 }
 .obs-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
-  padding: 20px 26px;
+  padding: 16px 22px 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
+  min-height: 0;
 }
+.obs-header,
 .obs-top,
 .obs-bottom,
 .obs-funding > div:first-child {
@@ -62,41 +297,81 @@ body {
   align-items: center;
   gap: 16px;
 }
+.obs-header {
+  min-height: 28px;
+  flex: none;
+}
 /* Fixed row height: the heading stays put when the countdown is hidden. */
 .obs-top {
-  min-height: 26px;
+  min-height: 20px;
+  flex: none;
 }
 .obs-status {
-  color: #c2bbff;
+  color: var(--p-soft, #e4a1cd);
+  font-family: var(--font-brand);
   font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
-.obs-time {
+.obs-status--lead {
+  font-size: 0.9375rem;
+  letter-spacing: 0.06em;
+}
+.obs-collect-time {
   color: #f1f3f7;
-  font-size: 22px;
+  font-family: var(--font-body);
+  font-size: 1.5rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/* Funding timer: plain countdown + thin accent underline (no chip). */
+.obs-header .obs-time {
+  color: var(--p-soft, #e4a1cd);
+  font-family: var(--font-body);
+  font-size: 1.625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  padding-bottom: 4px;
+  border-bottom: 2px solid color-mix(in srgb, var(--p-accent) 75%, transparent);
 }
 .obs-main h1 {
   margin: 0;
-  font-size: 25px;
-  line-height: 1.25;
+  font-family: var(--font-body);
+  font-size: 23px;
+  line-height: 1.22;
   font-weight: 650;
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  flex: none;
 }
 .obs-bottom {
   margin-top: auto;
-  align-items: flex-start;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 0;
+}
+.obs-bottom--donors {
+  align-items: center;
 }
 .obs-credits {
   flex: 1;
   min-width: 0;
+  padding-right: 14px;
+}
+.obs-bottom--donors .obs-credits {
+  flex: 0.9;
+  border-right: 1px solid color-mix(in srgb, var(--p-accent) 22%, #2a2a32);
 }
 .obs-credits p {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 3px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -108,11 +383,17 @@ body {
 .obs-subtitle,
 .obs-review {
   color: #afb5c8;
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 11px;
 }
 .obs-funding {
-  width: 55%;
+  width: 42%;
   min-width: 0;
+  flex: none;
+}
+.obs-bottom--donors .obs-funding {
+  width: 38%;
+  padding-left: 4px;
 }
 .obs-funding > div:first-child {
   align-items: baseline;
@@ -120,13 +401,60 @@ body {
   gap: 3px 8px;
 }
 .obs-funding strong {
-  font-size: 19px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .obs-funding > div > span {
   color: #afb5c8;
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+/* Middle column — quiet editorial stack, separated from Ideas / Funding. */
+.obs-donors {
+  flex: 1.05;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 16px;
+  border-right: 1px solid color-mix(in srgb, var(--p-accent) 22%, #2a2a32);
+}
+.obs-donor {
+  min-width: 0;
+  padding: 4px 0;
+}
+.obs-donor + .obs-donor {
+  padding-top: 6px;
+  margin-top: 2px;
+}
+.obs-donor__label {
+  display: block;
+  color: #8b91a3;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.obs-donor--top .obs-donor__label {
+  color: var(--p-soft, #e4a1cd);
+}
+.obs-donor__name {
+  display: block;
+  margin-top: 4px;
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .obs-progress {
   height: 6px;
@@ -138,43 +466,58 @@ body {
 .obs-progress > span {
   display: block;
   height: 100%;
-  background: #aaa0ff;
+  background: linear-gradient(
+    90deg,
+    var(--p-accent),
+    color-mix(in srgb, var(--p-accent) 55%, #fff)
+  );
 }
 .obs-qr {
-  width: 190px;
+  position: relative;
+  z-index: 1;
+  width: 210px;
   flex-shrink: 0;
   border-left: 1px solid #333443;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 15px;
+  gap: 6px;
+  padding: 10px 12px;
   box-sizing: border-box;
 }
-.obs-qr > strong {
-  font-size: 18px;
+.obs-qr .obs-brand-lockup--qr {
+  gap: 0.55rem;
+  min-height: 0;
+  width: 100%;
+  justify-content: center;
+}
+.obs-qr .obs-brand-lockup--qr .obs-brand-mark {
+  width: 26px;
+  height: 26px;
+  background: none;
+  background-color: #fff;
+  mask: url('@/design-system/assets/darve-mark-256.png') center / contain no-repeat;
+  -webkit-mask: url('@/design-system/assets/darve-mark-256.png') center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 25%));
+}
+.obs-qr .obs-brand-lockup--qr .obs-brand-name {
+  font-size: 1.25rem;
+  letter-spacing: -0.04em;
 }
 .obs-qr svg {
-  width: 150px;
-  height: 150px;
+  width: 142px;
+  height: 142px;
 }
 .obs-qr > span {
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: #c5cada;
 }
 .obs-review,
 .obs-subtitle {
   margin: 0;
 }
-@font-face {
-  font-family: Inter;
-  src: url('/fonts/inter-latin.woff2') format('woff2');
-  font-weight: 100 900;
-  /* Block, not swap: drawing a fallback font first made the text jump. */
-  font-display: block;
-}
-
 /* Funding bar motion on every template: it glides to new totals (no jump),
    carries a soft travelling sheen and flashes once when verified money lands.
    Width still comes only from verified funding; motion is presentation only. */

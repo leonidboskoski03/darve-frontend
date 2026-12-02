@@ -7,13 +7,12 @@ import { HowItWorks } from './how-it-works';
 import { ParticleField } from './particle-field';
 import { FaqContact } from './faq-contact';
 import { StreamersSay } from './streamers-say';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/600.css';
-import '@fontsource/space-grotesk/700.css';
-import '@fontsource/dm-mono/400.css';
-import '@fontsource/dm-mono/500.css';
-import '@fontsource/syne/700.css';
-import '@fontsource/syne/800.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/dm-mono/latin-400.css';
+import '@fontsource/dm-mono/latin-500.css';
+import '@fontsource/syne/latin-700.css';
 import './landing.css';
 
 export function Landing({ connectHref }: { connectHref: string }) {
@@ -142,7 +141,7 @@ export function Landing({ connectHref }: { connectHref: string }) {
                     muted={!soundOn}
                     loop
                     playsInline
-                    preload="auto"
+                    preload="metadata"
                     src="/videos/darve-showcase.mp4"
                     aria-label="Darve product showcase"
                   />

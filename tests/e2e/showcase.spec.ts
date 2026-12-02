@@ -3,31 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 // Experimental immersive OBS templates (owner-requested showcase) rendered by the
 // real OBS display from invented, contract-valid frames.
 const origin = 'http://127.0.0.1:4175';
-const immersive = [
-  'minimal_glass',
-  'neon_pulse',
-  'classic',
-  'drift',
-  'contour',
-  'halo',
-  'ripple',
-  'comet',
-  'stardust',
-] as const;
-const prefixes = [
-  'glass',
-  'neon',
-  'classic',
-  'drift',
-  'contour',
-  'halo',
-  'ripple',
-  'comet',
-  'stardust',
-];
+const immersive = ['minimal_glass', 'drift'] as const;
+const prefixes = ['glass', 'drift'];
 const platforms = ['twitch', 'youtube', 'kick', 'darve'];
 const variants = prefixes.flatMap((prefix) => platforms.map((platform) => prefix + '_' + platform));
-const colourOnly = ['standalone', 'compact'].flatMap((prefix) =>
+const colourOnly = ['compact'].flatMap((prefix) =>
   platforms.map((platform) => prefix + '_' + platform),
 );
 const scenes = ['collecting', 'funding', 'funded', 'complete'] as const;
@@ -117,9 +97,9 @@ test('every template and variant shares the standard card layout in every scene'
       });
     });
   for (const scene of scenes) {
-    await open(page, 'standalone', scene);
+    await open(page, 'darve_compact', scene);
     const standard = await layout();
-    for (const template of ['darve_compact', ...immersive, ...variants, ...colourOnly]) {
+    for (const template of [...immersive, ...variants, ...colourOnly]) {
       await open(page, template, scene);
       expect(await layout(), `${template} ${scene}`).toEqual(standard);
     }
@@ -131,7 +111,7 @@ test('OBS mode keeps a transparent page and reduced motion stops the render loop
 }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
-  await open(page, 'ripple', 'funding');
+  await open(page, 'drift', 'funding');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.addStyleTag({ content: '.obs-main, .obs-qr { visibility: hidden !important; }' });
   const canvas = page.locator('.obs-scene canvas');

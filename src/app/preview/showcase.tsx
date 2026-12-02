@@ -55,7 +55,7 @@ function frame(
       : {
           publicId: ids.challenge,
           creator: { displayName: 'Showcase creator' },
-          acceptedAt: iso(-30),
+          acceptedAt: funded ? iso(-305) : iso(-30),
           contentAvailability: 'available',
           terms: {
             version: ids.terms,
@@ -187,6 +187,8 @@ function createShowcaseReader() {
           collectionSeconds: seconds.collection,
           fundingSeconds: seconds.funding,
           qrPayload: data.qrPayload,
+          // Invented showcase highlights only — real overlay needs contract fields.
+          donors: data.challenge ? { latest: 'nova_tips', top: 'pixel_rider' } : null,
         },
       };
       for (const listener of listeners) listener();
@@ -205,17 +207,9 @@ const colours: { id: Colour; label: string }[] = [
 ];
 const families: { label: string; ids: Record<Colour, string> }[] = (
   [
-    ['Standalone', 'standalone', 'standalone'],
     ['Compact', 'compact', 'darve_compact'],
     ['Glass', 'glass', 'minimal_glass'],
-    ['Neon', 'neon', 'neon_pulse'],
-    ['Classic', 'classic', 'classic'],
-    ['Drift', 'drift', 'drift'],
-    ['Contour', 'contour', 'contour'],
-    ['Halo', 'halo', 'halo'],
-    ['Ripple', 'ripple', 'ripple'],
-    ['Comet', 'comet', 'comet'],
-    ['Stardust', 'stardust', 'stardust'],
+    ['Sky', 'drift', 'drift'],
   ] as const
 ).map(([label, prefix, base]) => ({
   label,
@@ -252,13 +246,18 @@ function readScale(value: string | null, fallback: number) {
   return Number.isFinite(parsed) && parsed > 0 && parsed <= 1.5 ? parsed : fallback;
 }
 
+const keptTemplateIds = new Set(families.flatMap((family) => Object.values(family.ids)));
+
 export function Showcase() {
   const params = new URLSearchParams(window.location.search);
   const templates = registeredTemplates();
+  const requestedTemplate = params.get('template');
   const [templateId, setTemplateId] = useState(
-    templates.some((value) => value.id === params.get('template'))
-      ? params.get('template')!
-      : 'neon_pulse',
+    requestedTemplate &&
+      keptTemplateIds.has(requestedTemplate) &&
+      templates.some((value) => value.id === requestedTemplate)
+      ? requestedTemplate
+      : 'darve_compact',
   );
   const requested = params.get('scene');
   const [auto, setAuto] = useState(!scenes.includes(requested as Scene));
@@ -341,14 +340,21 @@ export function Showcase() {
     position,
   ]);
 
+  const stage = params.get('stage') === 'dark' ? 'dark' : null;
+
   useEffect(() => {
     if (controls) return;
-    document.documentElement.style.background = 'transparent';
-    document.body.style.background = 'transparent';
-  }, [controls]);
+    document.documentElement.style.background = stage === 'dark' ? '#080809' : 'transparent';
+    document.body.style.background = stage === 'dark' ? '#080809' : 'transparent';
+    if (stage) document.documentElement.dataset.stage = stage;
+    else delete document.documentElement.dataset.stage;
+  }, [controls, stage]);
 
   return (
-    <div className={controls ? 'showcase showcase-framed' : 'showcase showcase-embed'}>
+    <div
+      className={controls ? 'showcase showcase-framed' : 'showcase showcase-embed'}
+      data-stage={stage ?? undefined}
+    >
       {controls && (
         <header className="showcase-controls" aria-label="Template showcase controls">
           <p className="showcase-title">

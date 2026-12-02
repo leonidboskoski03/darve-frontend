@@ -32,7 +32,6 @@ function Configured({ runtime }: { runtime: ContributionRuntime }) {
       <aside className="contribution-brand-rail">
         <a href="/">
           <Brand />
-          <span className="alpha-label">ALPHA</span>
         </a>
         <p>
           good ideas.

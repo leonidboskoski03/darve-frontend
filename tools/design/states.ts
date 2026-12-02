@@ -5,7 +5,7 @@ import { reportingIds } from '../../src/services/reporting/fixture.test-helper';
 
 import { ids as supportIds } from '../../src/services/support/fixture.test-helper';
 
-const review = '/collection/' + ids.round + '/suggestions';
+const collected = '/collection?round=' + ids.round;
 const overlay = '/overlay/' + displayId + '#grantId=' + grantId;
 
 export const states = {
@@ -16,15 +16,17 @@ export const states = {
   safety: ['Legal · Safety', '/safety'],
   demo: ['Signed-in demo streamer', '/'],
   onboarding: ['Onboarding', '/onboarding'],
+  wizard: ['Wizard', '/wizard'],
+  account: ['My account', '/account'],
   connections: ['Connections', '/integrations'],
   verified: ['Payouts · verified', '/account/payments'],
   pending: ['Payouts · pending', '/account/payments'],
   attention: ['Payouts · needs attention', '/account/payments'],
   idle: ['Collection · idle', '/collection'],
-  collecting: ['Collection · live preview', '/collection/' + ids.round],
-  ended: ['Collection · ended', '/collection/' + ids.round],
-  review: ['Review · top 10, uncertain and dismissed', review],
-  accept: ['Accept idea dialog', review],
+  collecting: ['Collection · live preview', '/collection'],
+  ended: ['Collection · ended (setup + collected)', collected],
+  review: ['Collection · collected ideas', collected],
+  accept: ['Accept idea dialog', collected],
   obs: ['OBS settings', '/obs?displayId=' + displayId],
   overlayCollecting: ['Overlay · collecting', overlay],
   overlayChoosing: ['Overlay · choosing', overlay],
@@ -35,8 +37,12 @@ export const states = {
   receiptPending: ['Receipt · pending', '/receipts/' + contributionIds.checkout],
   receiptSucceeded: ['Receipt · succeeded', '/receipts/' + contributionIds.payment],
   dashboard: ['Dashboard', '/dashboard'],
-  history: ['Challenge history', '/challenges'],
-  challenge: ['Challenge detail', '/challenges/' + reportingIds.challenge],
+  history: ['Challenges', '/challenges'],
+  challenge: [
+    'Challenge detail',
+    '/challenges/' + reportingIds.challenge + '?from=dashboard&view=past',
+  ],
+  shop: ['Shop', '/shop'],
   coins: ['Coins', '/coins'],
   templates: ['Templates', '/templates'],
   support: ['Support', '/support'],
