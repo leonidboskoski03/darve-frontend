@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { NavigationLink } from '@/design-system/navigation-link';
 import { createReportingClient, type AnalyticsRead } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { AsOf, ReportProblem, CurrencyRows } from './common';
@@ -49,6 +50,11 @@ export function RoundAnalytics({
       <div className="report-actions">
         <a href={'/collection/' + encodeURIComponent(roundId)}>Collection status</a>
         <a href={'/collection/' + encodeURIComponent(roundId) + '/suggestions'}>Review ideas</a>
+        {value ? (
+          <NavigationLink to={'/support?context=round&resource=' + roundId}>
+            Get help with this collection round
+          </NavigationLink>
+        ) : null}
         <Button
           tone="secondary"
           busy={query.isFetching}

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { NavigationLink } from '@/design-system/navigation-link';
+import { controlStyles } from '@/design-system/control-styles';
 import {
   StaffSupportError,
   subscribeStaffSupport,
   type StaffSupportClient,
+  type StaffMessage,
   type StaffSupportStreamPhase,
 } from '@/services/staff-support/index';
 import { useStaffCommand } from './use-command';
@@ -12,6 +15,7 @@ import { CommandResult } from './command';
 import { staffError } from './error';
 import { TicketActions } from './ticket-actions';
 import { TicketRecovery } from './recovery';
+import { StaffContextPicker } from './context';
 import { TicketCoins } from './coins';
 
 export function StaffThread({
@@ -30,7 +34,16 @@ export function StaffThread({
     [body, setBody] = useState(''),
     [phase, setPhase] = useState<StaffSupportStreamPhase>('connecting'),
     [connection, setConnection] = useState(0);
+  const ownRevision = useRef<number | null>(null);
+  const [sentMessages, setSentMessages] = useState<StaffMessage[]>([]);
+  const acknowledgeOwnChange = useCallback((revision: number) => {
+    if (ownRevision.current !== revision) return false;
+    ownRevision.current = null;
+    return true;
+  }, []);
   const reset = useCallback(() => {
+    ownRevision.current = null;
+    setSentMessages([]);
     const key = client.scope.key(['staff-support', 'thread', id]);
     void client.scope.queryClient.cancelQueries({ queryKey: key });
     client.scope.queryClient.removeQueries({ queryKey: key });
@@ -47,13 +60,15 @@ export function StaffThread({
         session: client.access,
         ticketId: id,
         onReset: reset,
+        onChanged: acknowledgeOwnChange,
         onPhase: setPhase,
         onDenied: onList,
       }),
-    [client, id, reset, onList, connection],
+    [client, id, reset, onList, connection, acknowledgeOwnChange],
   );
+  const threadKey = client.scope.key(['staff-support', 'thread', id, epoch, kind, cursor]);
   const read = useQuery({
-    queryKey: client.scope.key(['staff-support', 'thread', id, epoch, kind, cursor]),
+    queryKey: threadKey,
     gcTime: 0,
     queryFn: async ({ signal }) => {
       try {
@@ -69,13 +84,34 @@ export function StaffThread({
   });
   const command = useStaffCommand(
     client,
-    () => {
+    (_id, sent) => {
       setBody('');
-      reset();
+      if (
+        sent &&
+        read.data &&
+        client.scope.queryClient.getQueryData(threadKey) === read.data &&
+        sent.revision === read.data.ticket.staffRevision + 1
+      ) {
+        ownRevision.current = sent.revision;
+        setSentMessages((items) => [
+          ...items.filter((item) => item.id !== sent.message.id),
+          sent.message,
+        ]);
+        void read.refetch();
+      } else reset();
+      void client.scope.queryClient.invalidateQueries({
+        queryKey: client.scope.key(['staff-support', 'desk']),
+      });
     },
     reset,
   );
   const data = read.data;
+  const messages = data
+    ? [
+        ...data.page.items,
+        ...sentMessages.filter((sent) => !data.page.items.some((item) => item.id === sent.id)),
+      ]
+    : [];
   const maximum = data?.page.items.at(-1)?.sequence ?? 0;
   const changeKind = (next: 'notes' | 'messages') => {
     setKind(next);
@@ -88,7 +124,9 @@ export function StaffThread({
         Back to support desk
       </Button>
       <header>
-        <h1>Ticket {id.slice(0, 8)}</h1>
+        <h1>
+          {!read.isError && data?.ticket.subject ? data.ticket.subject : 'Ticket ' + id.slice(0, 8)}
+        </h1>
         <p>
           {phase === 'live'
             ? 'Connected to ticket updates'
@@ -165,8 +203,11 @@ export function StaffThread({
                 </p>
               )}
               <ol className="staff-work-messages">
-                {data.page.items.map((message) => (
-                  <li key={message.id}>
+                {messages.map((message) => (
+                  <li
+                    key={message.id}
+                    className={message.author === 'staff' ? 'staff-work-message-own' : undefined}
+                  >
                     <div>
                       <strong>
                         {message.author === 'streamer'
@@ -185,7 +226,7 @@ export function StaffThread({
                   </li>
                 ))}
               </ol>
-              {!data.page.items.length ? (
+              {!messages.length ? (
                 <p>No {kind === 'notes' ? 'notes' : 'messages'} on this page.</p>
               ) : null}
               <div className="staff-work-toolbar">
@@ -193,6 +234,7 @@ export function StaffThread({
                   tone="secondary"
                   disabled={!previous.length || command.blocked}
                   onClick={() => {
+                    setSentMessages([]);
                     setCursor(previous.at(-1) ?? null);
                     setPrevious((items) => items.slice(0, -1));
                   }}
@@ -204,6 +246,7 @@ export function StaffThread({
                   disabled={!data.page.nextCursor || command.blocked}
                   onClick={() => {
                     setPrevious((items) => [...items, cursor]);
+                    setSentMessages([]);
                     setCursor(data.page.nextCursor);
                   }}
                 >
@@ -282,9 +325,27 @@ export function StaffThread({
                   ))}
                 </ul>
                 {!data.ticket.contexts.length ? <p>No context attached.</p> : null}
+                {client.access.getSnapshot().role === 'OWNER_ADMIN' &&
+                client.access.getSnapshot().permissions.includes('tickets.context.write') ? (
+                  <StaffContextPicker
+                    key={epoch}
+                    client={client}
+                    ticket={data.ticket}
+                    command={command}
+                  />
+                ) : null}
               </section>
             </aside>
           </div>
+          {client.access.getSnapshot().role === 'OWNER_ADMIN' &&
+          client.access.getSnapshot().permissions.includes('coins.read') ? (
+            <NavigationLink
+              className={controlStyles('secondary')}
+              to={'/coins?view=account&owner=' + data.ticket.ownerId}
+            >
+              Open coin account
+            </NavigationLink>
+          ) : null}
           {phase === 'live' &&
           (client.access.getSnapshot().permissions.includes('coins.assigned.read') ||
             client.access.getSnapshot().permissions.includes('coins.read')) ? (

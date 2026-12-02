@@ -1,12 +1,12 @@
 import { createBrowserRouter } from 'react-router-dom';
 import type { StaffAccess } from '@/services/staff-access/index';
 
-export function createStaffRouter(access: StaffAccess) {
+export function createStaffRouter(access: StaffAccess, verificationMessage: string | null = null) {
   const lazy = async () => {
     const { StaffAccessScreen } = await import('@/features/staff-access/index');
     return {
       Component: function StaffRoute() {
-        return <StaffAccessScreen access={access} />;
+        return <StaffAccessScreen access={access} verificationMessage={verificationMessage} />;
       },
     };
   };

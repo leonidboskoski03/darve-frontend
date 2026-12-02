@@ -1,3 +1,4 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Brand } from '@/design-system/brand';
@@ -176,10 +177,10 @@ function Accounts({ client }: { client: StaffBotClient }) {
       <header>
         <Brand />
         <nav aria-label="Staff workspace">
-          <a href="/tickets">Support desk</a>
-          <a href="/reviews">Inspection and reviews</a>
-          <a href="/coins">Coin tools</a>
-          <a href="/">Staff access</a>
+          <NavigationLink to="/tickets">Support desk</NavigationLink>
+          <NavigationLink to="/reviews">Inspection and reviews</NavigationLink>
+          <NavigationLink to="/coins">Coin tools</NavigationLink>
+          <NavigationLink to="/">Staff access</NavigationLink>
         </nav>
       </header>
       <main>

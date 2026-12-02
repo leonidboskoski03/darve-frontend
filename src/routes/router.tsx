@@ -1,3 +1,4 @@
+import { ClientNavigation } from './client-navigation';
 import { createBrowserRouter } from 'react-router-dom';
 import { RouteError } from './route-error';
 import { environment } from '@/services/config/index';
@@ -26,7 +27,11 @@ export const createAppRouter = ({
       handle: { apiOrigin },
     })),
     {
-      element: <CreatorRuntime origin={apiOrigin} />,
+      element: (
+        <ClientNavigation>
+          <CreatorRuntime origin={apiOrigin} />
+        </ClientNavigation>
+      ),
       hydrateFallbackElement: (
         <p role="status" className="message-page">
           Opening Darve…

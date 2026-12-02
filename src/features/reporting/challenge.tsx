@@ -1,3 +1,4 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -83,6 +84,11 @@ export function ChallengeDetail({
       </header>
       <div className="report-actions">
         <a href="/challenges">Back to challenge history</a>
+        {value ? (
+          <NavigationLink to={'/support?context=challenge&resource=' + id}>
+            Get help with this challenge
+          </NavigationLink>
+        ) : null}
         <Button
           tone="secondary"
           aria-busy={query.isFetching || undefined}

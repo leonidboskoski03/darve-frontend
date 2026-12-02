@@ -1,3 +1,4 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useCallback, useMemo, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Brand } from '@/design-system/brand';
@@ -68,13 +69,13 @@ export function StaffAdminWorkspace({
           <nav aria-label="Staff workspace">
             {access.getSnapshot().role === 'OWNER_ADMIN' &&
             access.getSnapshot().permissions.includes('bots.read') ? (
-              <a href="/bots">DarveBot accounts</a>
+              <NavigationLink to="/bots">DarveBot accounts</NavigationLink>
             ) : null}
-            <a href="/tickets">Support desk</a>
+            <NavigationLink to="/tickets">Support desk</NavigationLink>
             {access.getSnapshot().permissions.includes('coins.read') ? (
-              <a href="/coins">Coin tools</a>
+              <NavigationLink to="/coins">Coin tools</NavigationLink>
             ) : null}
-            <a href="/">Staff access</a>
+            <NavigationLink to="/">Staff access</NavigationLink>
             <Button tone="secondary" onClick={() => void access.logout()}>
               Sign out
             </Button>

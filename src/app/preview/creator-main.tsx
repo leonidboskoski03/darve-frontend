@@ -37,7 +37,14 @@ const path =
           ? '/coins'
           : view === 'support'
             ? '/support' +
-              (query.has('ticketId') ? '/' + encodeURIComponent(query.get('ticketId')!) : '')
+              (query.has('ticketId') ? '/' + encodeURIComponent(query.get('ticketId')!) : '') +
+              (query.has('context') && query.has('resource')
+                ? '?' +
+                  new URLSearchParams({
+                    context: query.get('context')!,
+                    resource: query.get('resource')!,
+                  }).toString()
+                : '')
             : reportingView
               ? (view === 'dashboard'
                   ? '/dashboard'

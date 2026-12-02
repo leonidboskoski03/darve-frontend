@@ -9,11 +9,13 @@ export function Support({
   session,
   id,
   onOpen,
+  initialContext,
   onList,
   onContext,
 }: {
   session: CreatorSession;
   id?: string | undefined;
+  initialContext?: SupportContext | undefined;
   onOpen: (id: string) => void;
   onList: () => void;
   onContext: (context: SupportContext) => void;
@@ -22,6 +24,6 @@ export function Support({
   return id ? (
     <TicketThread key={id} client={client} id={id} onList={onList} onContext={onContext} />
   ) : (
-    <TicketList client={client} onOpen={onOpen} />
+    <TicketList client={client} onOpen={onOpen} initialContext={initialContext} />
   );
 }

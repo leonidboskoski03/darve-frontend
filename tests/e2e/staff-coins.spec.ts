@@ -122,6 +122,8 @@ async function scenario(page: Page, owner = true) {
       return send(problem('FORBIDDEN'), 403);
     }
     state.reads.push(path);
+    if (path === '/admin/v1/streamers/search' && url.searchParams.get('prefix') === 'Ada')
+      return send(envelope({ items: [{ id: ids.creator, displayName: 'Ada Creator' }] }));
     if (path === '/admin/v1/payments/creators/' + ids.creator + '/fee-agreements')
       return send(envelope({ ownerId: ids.creator, items: state.fees }));
     if (path === '/admin/v1/coins/configuration') return send(state.configuration);
@@ -385,4 +387,18 @@ test('automatically re-reads an adjusted account and stops when canonical state 
   await page.clock.runFor(30000);
   expect(state.reads).toHaveLength(count);
   expect(state.pendingReads).toBeGreaterThan(pendingReads);
+});
+
+test('finds a creator by prefix and loads the selected coin account', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(base);
+  await page.getByRole('button', { name: 'Creator account', exact: true }).click();
+  await page.getByLabel('Creator name or login').fill('Ada');
+  await page.getByRole('button', { name: 'Search creators' }).click();
+  await page.getByRole('button', { name: /^Ada Creator/ }).click();
+  await expect(page).toHaveURL(new RegExp('view=account&owner=' + ids.creator));
+  await expect(page.getByLabel('Creator account ID (required)', { exact: true })).toHaveValue(
+    ids.creator,
+  );
+  expect(state.reads).toContain('/admin/v1/streamers/search');
 });

@@ -1,3 +1,4 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -122,6 +123,11 @@ export function Dashboard({
           <ReportProblem error={problem} />
           <div className="report-actions">
             <Button type="submit">Apply reporting filters</Button>
+            {input.broadcastId && value ? (
+              <NavigationLink to={'/support?context=broadcast&resource=' + input.broadcastId}>
+                Get help with this broadcast
+              </NavigationLink>
+            ) : null}
             <Button
               tone="secondary"
               busy={query.isFetching}

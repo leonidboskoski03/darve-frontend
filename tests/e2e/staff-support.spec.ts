@@ -9,6 +9,7 @@ import {
   envelope,
   errorBody,
 } from '../../src/services/staff-support/fixture.test-helper';
+const contextId = '52345678-1234-4234-8234-123456789012';
 const api = 'http://127.0.0.1:3320',
   fixture = (thread = false) =>
     'http://127.0.0.1:4175/tests/fixtures/staff-work.html' +
@@ -28,7 +29,7 @@ const json = (route: Route, body: unknown, status = 200) =>
   });
 async function scenario(
   page: Page,
-  { owner = false, lost = false, lostStatus = false, denied = false } = {},
+  { owner = false, ownerCoins = false, lost = false, lostStatus = false, denied = false } = {},
 ) {
   const messages: ReturnType<typeof message>[] = [
     { ...message(), author: 'streamer', body: 'Synthetic creator question' },
@@ -54,7 +55,9 @@ async function scenario(
       return;
     }
     if (url.pathname === '/admin/v1/session') {
-      await json(route, envelope(staffSession(owner)));
+      const session = staffSession(owner);
+      if (ownerCoins) session.permissions.push('coins.read');
+      await json(route, envelope(session));
       return;
     }
     if (url.pathname.endsWith('/auth/email-code')) {
@@ -94,6 +97,21 @@ async function scenario(
         await json(route, envelope({ items: [queue()], nextCursor: null }));
       else if (url.pathname.endsWith('/tickets'))
         await json(route, envelope({ items: [state.current], nextCursor: null }));
+      else if (url.pathname.endsWith('/context-options'))
+        await json(
+          route,
+          envelope({
+            items: [
+              {
+                kind: 'challenge',
+                id: contextId,
+                label: 'Creator challenge',
+                occurredAt: new Date().toISOString(),
+              },
+            ],
+            nextOffset: null,
+          }),
+        );
       else if (url.pathname.endsWith('/messages') || url.pathname.endsWith('/notes'))
         await json(
           route,
@@ -129,7 +147,15 @@ async function scenario(
       collection.push(added);
       state.current.staffRevision++;
       if (!notes) state.current.revision++;
-      result = { ticketId: ids.ticket, messageId: added.id };
+      result = {
+        ticketId: ids.ticket,
+        messageId: added.id,
+        confirmation: {
+          sequence: added.sequence,
+          createdAt: added.createdAt,
+          revision: state.current.staffRevision,
+        },
+      };
     } else if (url.pathname.endsWith('/read')) {
       if (input.notes) {
         state.current.noteReadSequence = Number(input.sequence);
@@ -139,6 +165,11 @@ async function scenario(
         state.current.unread = 0;
       }
       result = { ticketId: ids.ticket, sequence: Number(input.sequence) };
+    } else if (url.pathname.endsWith('/context-links')) {
+      state.current.contexts.push(input.context as (typeof state.current.contexts)[number]);
+      state.current.contextRevision++;
+      state.current.revision++;
+      state.current.staffRevision++;
     } else if (url.pathname.endsWith('/status')) {
       state.current.status = input.status as ReturnType<typeof ticket>['status'];
       state.current.revision++;
@@ -175,11 +206,14 @@ test('sign-in never opts into availability and an unavailable Support cannot pre
   expect(state.writes).toHaveLength(0);
   await page.getByRole('button', { name: 'Unassigned queue', exact: true }).click();
   await expect(
-    page.getByText('Become available before reading or claiming the unassigned queue.', {
+    page.getByText('The unassigned queue is visible when you’re available to take new tickets.', {
       exact: true,
     }),
   ).toBeVisible();
   expect(state.reads.some((path) => path.includes('/queue'))).toBe(false);
+  await page.getByRole('button', { name: 'Become available', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Claim ticket', exact: true })).toBeVisible();
+  expect(state.writes[0]?.body).toEqual({ available: true, expectedRevision: 0 });
 });
 test('availability opt-in and reviewed queue claim use current revisions without private preloading', async ({
   page,
@@ -213,11 +247,17 @@ test('keeps conversation and internal note text, writes and read marks separate'
   await page.getByRole('button', { name: 'Mark displayed notes as read', exact: true }).click();
   await expect(page.getByText('Displayed notes marked as read.', { exact: true })).toBeVisible();
   expect(state.writes[0]?.body).toEqual({ sequence: 1, notes: true });
+  const messages = page.locator('.staff-work-messages');
+  await messages.evaluate((element) => element.setAttribute('data-persisted', 'yes'));
   await page.getByLabel('Internal note (required)', { exact: true }).fill('Another internal note');
   await page.getByRole('button', { name: 'Save internal note', exact: true }).click();
   await expect(
     page.locator('.staff-work-messages').getByText('Another internal note', { exact: true }),
   ).toBeVisible();
+  await expect(messages).toHaveAttribute('data-persisted', 'yes');
+  await expect(messages.locator('.staff-work-message-own').last()).toContainText(
+    'Another internal note',
+  );
   expect(state.writes[1]?.path.endsWith('/notes')).toBe(true);
   expect(state.writes[1]?.body).toEqual({
     body: 'Another internal note',
@@ -242,6 +282,26 @@ test('does not repeat a lost reply and explicitly retries the exact held staff r
   expect(state.writes).toHaveLength(2);
   expect(state.writes[0]).toEqual(state.writes[1]);
   expect(state.messages).toHaveLength(2);
+});
+
+test('adds an authorized creator resource from the owner ticket picker', async ({ page }) => {
+  const state = await scenario(page, { owner: true });
+  await open(page);
+  await page.getByRole('button', { name: 'Add related context' }).click();
+  await page.getByRole('combobox', { name: 'Resource', exact: true }).selectOption(contextId);
+  await page
+    .getByLabel('Reason for linking (required)', { exact: true })
+    .fill('Relevant to the ticket');
+  await page.getByRole('button', { name: 'Link context', exact: true }).click();
+  await expect(
+    page.locator('.staff-work-context code').filter({ hasText: contextId }),
+  ).toBeVisible();
+  expect(state.writes[0]?.body).toEqual({
+    context: { kind: 'challenge', id: contextId },
+    expectedContextRevision: 0,
+    operation: 'add',
+    reason: 'Relevant to the ticket',
+  });
 });
 test('requires reviewed status change and preserves its uncertain request across refresh', async ({
   page,
@@ -348,4 +408,19 @@ test('supports keyboard submission, reduced motion, axe and 320px reflow', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test('opens the ticket creator’s coin account without reloading the staff portal', async ({
+  page,
+}) => {
+  const state = await scenario(page, { owner: true, ownerCoins: true });
+  await open(page);
+  await page
+    .locator('html')
+    .evaluate((element) => element.setAttribute('data-same-document', 'yes'));
+  await page.getByRole('link', { name: 'Open coin account', exact: true }).click();
+  await expect(page).toHaveURL(
+    'http://127.0.0.1:4175/coins?view=account&owner=' + state.current.ownerId,
+  );
+  await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes');
 });

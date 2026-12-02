@@ -13,6 +13,8 @@ import {
   SupportAvailabilitySchema,
   SupportPageQuerySchema,
   SupportContextSchema,
+  SupportContextCommandSchema,
+  SupportContextOptionsResponseSchema,
   SupportRecoveryContextResponseSchema,
   SupportExtensionInputSchema,
   SupportContinuationInputSchema,
@@ -45,7 +47,8 @@ export type StaffAttempt = Readonly<{
     | 'read'
     | 'status'
     | 'extension'
-    | 'continuation';
+    | 'continuation'
+    | 'context';
   id: string | null;
   key: string;
   body: Readonly<Record<string, unknown>>;
@@ -144,9 +147,48 @@ export function createStaffSupportClient(access: StaffAccess) {
     status: 'tickets.status.write',
     extension: 'tickets.context.write',
     continuation: 'tickets.context.write',
+    context: 'tickets.context.write',
   } as const;
   return {
     scope,
+    async contextOptions(
+      id: string,
+      kind: 'challenge' | 'round' | 'broadcast',
+      offset: number,
+      signal: AbortSignal,
+    ) {
+      permit(permission.context);
+      const { data } = await request({
+        path:
+          path(id) +
+          '/context-options?' +
+          new URLSearchParams({ kind, offset: String(offset) }).toString(),
+        schema: SupportContextOptionsResponseSchema,
+        success: [200],
+        signal,
+      });
+      if (
+        data.items.some((item) => item.kind !== kind) ||
+        (data.nextOffset !== null && data.nextOffset <= offset)
+      )
+        return mismatch();
+      return data;
+    },
+    prepareContext(
+      ticket: StaffTicket,
+      context: ReturnType<typeof SupportContextSchema.parse>,
+      reason: string,
+    ) {
+      permit(permission.context);
+      const result = SupportContextCommandSchema.safeParse({
+        context,
+        reason,
+        operation: 'add',
+        expectedContextRevision: ticket.contextRevision,
+      });
+      if (!result.success) return invalid();
+      return prepare('context', ticket.id, result.data);
+    },
     async coins(id: string, signal: AbortSignal) {
       active();
       const current = access.getSnapshot();
@@ -405,7 +447,10 @@ export function createStaffSupportClient(access: StaffAccess) {
       return prepare('claim', item.id, result.data);
     },
     prepareTicket(
-      kind: Exclude<StaffAttempt['kind'], 'availability' | 'claim' | 'extension' | 'continuation'>,
+      kind: Exclude<
+        StaffAttempt['kind'],
+        'availability' | 'claim' | 'extension' | 'continuation' | 'context'
+      >,
       ticket: StaffTicket,
       input: {
         body?: string;
@@ -465,7 +510,10 @@ export function createStaffSupportClient(access: StaffAccess) {
         invalid();
       return prepare(kind, ticket.id, result.data);
     },
-    async execute(attempt: StaffAttempt) {
+    async execute(
+      attempt: StaffAttempt,
+      onMessage?: (message: StaffMessage, revision: number) => void,
+    ) {
       active();
       if (!receipts.has(attempt)) invalid();
       permit(permission[attempt.kind]);
@@ -517,6 +565,7 @@ export function createStaffSupportClient(access: StaffAccess) {
           read: '/read',
           status: '/status',
           availability: '',
+          context: '/context-links',
         }[attempt.kind];
         const url =
           attempt.id === null ? '/admin/v1/support/availability' : path(attempt.id) + suffix;
@@ -544,6 +593,24 @@ export function createStaffSupportClient(access: StaffAccess) {
             (!('sequence' in data) || data.sequence < Number(attempt.body.sequence))
           )
             mismatch();
+        }
+        if (
+          (attempt.kind === 'reply' || attempt.kind === 'note') &&
+          'confirmation' in data &&
+          data.confirmation &&
+          data.messageId
+        ) {
+          onMessage?.(
+            {
+              id: data.messageId,
+              sequence: data.confirmation.sequence,
+              createdAt: data.confirmation.createdAt,
+              author: 'staff',
+              body: String(attempt.body.body),
+              redacted: false,
+            },
+            data.confirmation.revision,
+          );
         }
         return attempt.id;
       } finally {

@@ -13,6 +13,8 @@ import {
   CoinLedgerItemSchema,
   CoinHistoryQuerySchema,
   SupportContextSchema,
+  StaffCreatorSearchQuerySchema,
+  StaffCreatorSearchResponseSchema,
   FeeAgreementInputSchema,
   FeeAgreementHistoryResponseSchema,
   FeeAgreementSetResponseSchema,
@@ -157,6 +159,17 @@ function build(access: StaffAccess) {
     },
     getSnapshot: () => state,
     retryDelay: () => Math.max(0, retryAt - Date.now()),
+    async searchCreators(prefix: string, signal: AbortSignal) {
+      const query = StaffCreatorSearchQuerySchema.safeParse({ prefix });
+      if (!query.success) return reject();
+      const { data } = await request({
+        path: '/admin/v1/streamers/search?' + new URLSearchParams(query.data).toString(),
+        schema: StaffCreatorSearchResponseSchema,
+        success: [200],
+        signal,
+      });
+      return data.items;
+    },
     async configuration(signal: AbortSignal) {
       const value = await request({
         path: '/admin/v1/coins/configuration',

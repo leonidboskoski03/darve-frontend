@@ -57,7 +57,7 @@ export function createStaffAccess({
   appEnv?: 'local' | 'staging' | 'production';
   invitation?: string | null;
   invitationInvalid?: boolean;
-  returnPath?: string;
+  returnPath?: string | (() => string);
   fetcher?: typeof fetch | undefined;
   now?: () => number;
   navigate?: (url: string) => void;
@@ -311,7 +311,11 @@ export function createStaffAccess({
     try {
       const body = StaffLoginInputSchema.parse({
         ...(invitation && !stepUp ? { invitationSecret: invitation } : {}),
-        returnPath: staffReturnPath(options.returnPath ?? '/'),
+        returnPath: staffReturnPath(
+          typeof options.returnPath === 'function'
+            ? options.returnPath()
+            : (options.returnPath ?? '/'),
+        ),
       });
       const result = await client(
         scope,

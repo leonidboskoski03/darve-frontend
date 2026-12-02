@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ClientNavigation } from '@/routes/client-navigation';
 import { RouterProvider } from 'react-router-dom';
 import { createStaffRouter } from '@/routes/staff';
 import {
@@ -7,6 +8,7 @@ import {
   readStaffEntry,
   staffReviewSearch,
   staffCoinSearch,
+  staffVerificationMessage,
 } from '@/services/staff-access/index';
 import '@/design-system/styles.css';
 
@@ -17,6 +19,8 @@ export function mountStaffAccess(configuration: {
 }) {
   const entry = readStaffEntry(window.location.href);
   // Strip proofs and arbitrary queries before mounting; retain only reviewed navigation filters.
+  const verificationMessage =
+    entry.path === '/' ? staffVerificationMessage(window.location.search) : null;
   const search =
     entry.path === '/reviews'
       ? staffReviewSearch(window.location.search)
@@ -32,11 +36,18 @@ export function mountStaffAccess(configuration: {
     appEnv: configuration.appEnv,
     invitation: entry.invitation,
     invitationInvalid: entry.invitationInvalid,
-    returnPath: entry.path.startsWith('/tickets/') ? '/tickets' : entry.path,
+    returnPath: () => {
+      const path = window.location.pathname;
+      return path.startsWith('/tickets/')
+        ? '/tickets'
+        : path === '/staff/verify-email'
+          ? entry.path
+          : path;
+    },
     navigateReturn: (path) => returnTo(path),
   });
   entry.invitation = null;
-  const router = createStaffRouter(access);
+  const router = createStaffRouter(access, verificationMessage);
   returnTo = (path) => {
     void router.navigate(path, { replace: true });
   };
@@ -45,7 +56,9 @@ export function mountStaffAccess(configuration: {
   const root = createRoot(element);
   root.render(
     <StrictMode>
-      <RouterProvider router={router} />
+      <ClientNavigation>
+        <RouterProvider router={router} />
+      </ClientNavigation>
     </StrictMode>,
   );
   access.start();

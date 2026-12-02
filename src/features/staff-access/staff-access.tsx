@@ -3,7 +3,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { StaffAccess, StaffSnapshot } from '@/services/staff-access/index';
 import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
-import { ActionLink } from '@/design-system/action-link';
+import { NavigationLink } from '@/design-system/navigation-link';
+import { controlStyles } from '@/design-system/control-styles';
 import { TextField } from '@/design-system/text-field';
 import './staff-access.css';
 
@@ -27,7 +28,15 @@ function problem(snapshot: StaffSnapshot) {
     return 'This action is not permitted with your current staff access. Check your session before continuing.';
   return 'The result could not be confirmed. Check staff access before trying again.';
 }
-function StaffScreen({ access, snapshot }: { access: StaffAccess; snapshot: StaffSnapshot }) {
+function StaffScreen({
+  access,
+  snapshot,
+  verificationMessage,
+}: {
+  access: StaffAccess;
+  snapshot: StaffSnapshot;
+  verificationMessage: string | null;
+}) {
   const [code, setCode] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [clock, setClock] = useState(Date.now);
@@ -46,7 +55,7 @@ function StaffScreen({ access, snapshot }: { access: StaffAccess; snapshot: Staf
   }, [snapshot.retryAt]);
   const waiting = snapshot.retryAt > clock;
   const disabled = Boolean(snapshot.busy) || waiting;
-  const error = problem(snapshot);
+  const error = problem(snapshot) ?? (snapshot.busy ? null : verificationMessage);
   const phase = snapshot.phase;
   const headings: Record<StaffSnapshot['phase'], string> = {
     unconfigured: 'Staff access is unavailable',
@@ -280,16 +289,24 @@ function StaffScreen({ access, snapshot }: { access: StaffAccess; snapshot: Staf
                 permissions and assigned context.
               </p>
               {snapshot.permissions.includes('tickets.assigned.read') ? (
-                <ActionLink href="/tickets">Open support workspace</ActionLink>
+                <NavigationLink className={controlStyles('primary')} to="/tickets">
+                  Open support workspace
+                </NavigationLink>
               ) : null}
               {snapshot.permissions.includes('coins.read') ? (
-                <ActionLink href="/coins">Open owner coin tools</ActionLink>
+                <NavigationLink className={controlStyles('primary')} to="/coins">
+                  Open owner coin tools
+                </NavigationLink>
               ) : null}
               {snapshot.role === 'OWNER_ADMIN' && snapshot.permissions.includes('bots.read') ? (
-                <ActionLink href="/bots">Open DarveBot accounts</ActionLink>
+                <NavigationLink className={controlStyles('primary')} to="/bots">
+                  Open DarveBot accounts
+                </NavigationLink>
               ) : null}
               {snapshot.permissions.includes('review.read') ? (
-                <ActionLink href="/reviews">Open inspection and review tools</ActionLink>
+                <NavigationLink className={controlStyles('primary')} to="/reviews">
+                  Open inspection and review tools
+                </NavigationLink>
               ) : null}
               <div className="staff-actions">
                 <Button
@@ -361,11 +378,22 @@ function StaffScreen({ access, snapshot }: { access: StaffAccess; snapshot: Staf
     </div>
   );
 }
-export function StaffAccessScreen({ access }: { access: StaffAccess }) {
+export function StaffAccessScreen({
+  access,
+  verificationMessage = null,
+}: {
+  access: StaffAccess;
+  verificationMessage?: string | null;
+}) {
   const snapshot = useSyncExternalStore(access.subscribe, access.getSnapshot, access.getSnapshot);
   return (
     <QueryClientProvider key={snapshot.scope.id} client={snapshot.scope.queryClient}>
-      <StaffScreen key={snapshot.scope.id} access={access} snapshot={snapshot} />
+      <StaffScreen
+        key={snapshot.scope.id}
+        access={access}
+        snapshot={snapshot}
+        verificationMessage={verificationMessage}
+      />
     </QueryClientProvider>
   );
 }

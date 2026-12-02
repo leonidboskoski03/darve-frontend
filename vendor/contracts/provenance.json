@@ -1,7 +1,7 @@
 {
   "package": "@darve/contracts",
   "version": "0.0.0",
-  "sourceRevision": "2dd4274817ff3998eb703b78da63ceb85c185e7f",
+  "sourceRevision": "0444688c430d9eef23155f8c22cb711a37771a3e",
   "sourcePaths": ["packages/contracts", "tsconfig.base.json", "package-lock.json"],
   "sourceFiles": {
     "package-lock.json": "b77404da2bd0ddbc252878d619298376b77c4f4320f31f54ea58f2d06efc61c9",
@@ -32,12 +32,12 @@
     "packages/contracts/src/round-analytics.ts": "54e79a515b54f8505a64aac4674d0877e0fc3fbc6a03d9edc645314056b60ea2",
     "packages/contracts/src/round-review.ts": "e0af07c98464ff5a63d11d5876f028873f004fa05411a71e9dca5286f441b25d",
     "packages/contracts/src/session.ts": "fb0a4dd58699df618c53c5d6a2623e1448726eebbbb58187ebbe00b08ab15ed0",
-    "packages/contracts/src/staff-support-wire.ts": "8990a8802beaa31f0b5b734e715fb2efc6a5bd7275a5d7c0c25a4bd25ad63a86",
+    "packages/contracts/src/staff-support-wire.ts": "d95618d09311e8ffb4f77029c5c469f7ed0c5f2a34774d815bc12b8e70300bdc",
     "packages/contracts/src/staff.ts": "552d77cc9d78b45de1451c8c19eb4f44cd9fb45f620956723d19cfd327398a0e",
     "packages/contracts/src/stripe-existing-account.ts": "9611fbf1170cfc3dec4ab1df18172e6767d09ea36e78281a0e8764d984378e2f",
     "packages/contracts/src/stripe-receiving.ts": "da8e60e841049c55b4ff4300cbb6f539668f0efa227c4d96183bb443ca00519c",
     "packages/contracts/src/support-recovery.ts": "d3664d2ab323964657df69c5465e9a5a9e79a65bf9bdde8152a2d9ef25ddbba2",
-    "packages/contracts/src/support.ts": "58d7cd3a58f9855d967f7fd92420b223674ee9b48d41367d4e5635ed77d925d7",
+    "packages/contracts/src/support.ts": "9f9e368034580bbca0c8d7e9b2212d94d0b5f15cc107d58412a0551599648bc0",
     "packages/contracts/tsconfig.json": "7c0efbd3c7f9a73a7ef52be68fb457437abb56923bf807fee51340d17c045ff5",
     "tsconfig.base.json": "f518a9d90733ab1568e05681c039ce96c56537620a3bc526608d13584cbbc809"
   },
@@ -58,9 +58,9 @@
     }
   },
   "artifact": {
-    "filename": "darve-contracts-2dd4274817ff3998eb703b78da63ceb85c185e7f.tgz",
-    "sha256": "c98039f214b65df5d5290e5c4e9c878a5c4c833a235696b80eef98683edc2959",
-    "integrity": "sha512-ZdEI2Y8mGSqNLiHSlASuupIn4GkLkoU/FC0xNqijNADRhuV+CnbqFpZDzZrz13rWWNO3dIdRk/k/aTOYDVYcRQ==",
+    "filename": "darve-contracts-0444688c430d9eef23155f8c22cb711a37771a3e.tgz",
+    "sha256": "1d332aaefea32cfa88666ca9d093f67941e05f53c5f56208bfe1c5841081e620",
+    "integrity": "sha512-HFOIOEb1I9TpZt2h03egs3BxrYzIuuBL9HxILHrKLOXSDcAC9I3f+B+qCYsNdW3lmzduxsmtWTtUrHW6R3YT9Q==",
     "files": {
       "README.md": "3c38051c93820e6e48e2d7e77491305ed024044614219bf80e9498a675bef693",
       "dist/analysis.d.ts": "1d8171164785e37196366255ece10a698eecc5f5b0126b063cda4450c5769459",
@@ -113,8 +113,8 @@
       "dist/round-review.js": "395783b616f0dc3ec030fdeab7506a131eb4a90bd3ec34d1412be886827ea04a",
       "dist/session.d.ts": "5fdc7e2db409e98b00e6c3ab77c6efe52a9643099bdb158ab84974d284984778",
       "dist/session.js": "62f597a12cd6cc6e9fb95103b3eeceb29db97620b98009034b62d5b219ca2340",
-      "dist/staff-support-wire.d.ts": "9cb5bc406b2a142aff3fce9b53c3f04b94e8c35ca84cc84b35b05ff8ffa70c50",
-      "dist/staff-support-wire.js": "a22a6c26e5e2e03c4c83311c496a0ff23c6b313df976592c00a1765a5a359399",
+      "dist/staff-support-wire.d.ts": "56f855488a59b15c3066a3f04f288737101bcb8d846a4fbfe064646e7152e3df",
+      "dist/staff-support-wire.js": "3ac91af59be68b51445e1902633a362b57f07eb18ffed6b884d403d69cff149b",
       "dist/staff.d.ts": "c88fb16ad8d5a72f64d973b8ea12380434b0ed37597f0148fdc12c9439972603",
       "dist/staff.js": "6382a18c5d57c6aea089ff5751714339d8c10e13354cfda12d09506248d1d39d",
       "dist/stripe-existing-account.d.ts": "b7c46c6e2c67bebed4c3be2e21c11b33db2d57da20d4ed72eaaecdf49fa23218",
@@ -123,8 +123,8 @@
       "dist/stripe-receiving.js": "0c510dcb92fba6c8a5b96a5ba2f5df77713b7f09ce7a9c26c5a9a869abe4406f",
       "dist/support-recovery.d.ts": "5f941de1b9ba4fd2779ad2f8d395d4bc7e79e77950565f5e7b0067231cbfed41",
       "dist/support-recovery.js": "6d3608b04047ce961db2d1747d97eef3631a28fa1b691d062c76220cbf002def",
-      "dist/support.d.ts": "1e35c522b1b4bbe7e90d3aa0703cd2792f86d2005eca39ae83fe775fec07e091",
-      "dist/support.js": "b48f80c0edd8659154343f056024b0de505e5d4e3b41218d8c51612c457b409c",
+      "dist/support.d.ts": "9d42b682fb1dc0d6fdeda07a8a93cc8caf73a80812b71655110eb63d1eac9f16",
+      "dist/support.js": "ab2f6249a7587328f2ad746eae095e33d6a459f4390e3b2633bd73c9a6c1d67f",
       "package.json": "d1f2a4021101ed24f7fcb804e4b68218d4505a6f52fbff2dbb15231da63728b0"
     }
   },
@@ -288,6 +288,8 @@
     "StaffChallengePageResponseSchema",
     "StaffChallengeResponseSchema",
     "StaffChallengeSchema",
+    "StaffCreatorSearchQuerySchema",
+    "StaffCreatorSearchResponseSchema",
     "StaffDirectoryPageSchema",
     "StaffDirectoryResponseSchema",
     "StaffEmailCodeCancelledResponseSchema",
@@ -351,6 +353,7 @@
     "SupportAvailabilityViewSchema",
     "SupportCategorySchema",
     "SupportContextCommandSchema",
+    "SupportContextOptionsResponseSchema",
     "SupportContextSchema",
     "SupportContinuationInputSchema",
     "SupportCreateSchema",
