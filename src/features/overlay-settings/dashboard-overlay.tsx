@@ -43,7 +43,12 @@ export function DashboardOverlay({
   return (
     <section className="dash-panel dash-overlay" aria-labelledby="dash-overlay-title">
       <header className="dash-panel__intro">
-        <h2 id="dash-overlay-title">Overlay (OBS / Streamlabs)</h2>
+        <div className="dash-overlay__heading">
+          <h2 id="dash-overlay-title">Overlay (OBS / Streamlabs)</h2>
+          <ActionLink tone="quiet" className="dash-overlay__setup" href="/obs">
+            Open overlay setup
+          </ActionLink>
+        </div>
         <p>
           Add Darve as a browser source in OBS / Streamlabs and make sure everything looks perfect
           before you go live.

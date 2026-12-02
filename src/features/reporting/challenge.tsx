@@ -1,33 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/design-system/button';
+import { ArrowLeft } from 'lucide-react';
+import { ActionLink } from '@/design-system/action-link';
 import {
   createReportingClient,
-  canDeclare,
   moneyText,
   reportTime,
   fundingLabel,
   performanceLabel,
-  type ChallengeDto,
-  type DeclarationAttempt,
-  type Declaration,
 } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { AsOf, ReportProblem } from './common';
-import { DeclarationDialog } from './declaration-dialog';
 import { FundingCloseTime } from './funding-close-time';
 import { PublicChallengeActions } from './public-challenge-actions';
-import { RoundAnalytics } from './analytics';
 import './reporting.css';
 
-type ChallengeSection = 'challenge' | 'analytics' | 'ideas';
+type ChallengeSection = 'challenge' | 'ideas';
 
 export function ChallengeDetail({
   session,
   snapshot,
   id,
-  backHref = '/dashboard?challenges=past',
-  backLabel = 'Back to challenges',
+  backHref = '/challenges',
+  backLabel = 'Back to History',
   ideas,
 }: {
   session: CreatorSession;
@@ -41,74 +36,41 @@ export function ChallengeDetail({
   const client = useMemo(() => createReportingClient(session), [session]);
   const key = snapshot.scope.key(['challenge', id]);
   const [section, setSection] = useState<ChallengeSection>('challenge');
-  const [selected, setSelected] = useState<{
-      challenge: ChallengeDto;
-      attempt: DeclarationAttempt;
-    } | null>(null),
-    [recorded, setRecorded] = useState<Declaration | null>(null),
-    [problem, setProblem] = useState<unknown>(null);
-  const heading = useRef<HTMLHeadingElement>(null),
-    trigger = useRef<HTMLButtonElement>(null),
-    returnFocus = useRef(false);
-  useEffect(() => {
-    if (!selected && returnFocus.current) {
-      (trigger.current && !trigger.current.disabled ? trigger.current : heading.current)?.focus();
-      returnFocus.current = false;
-    }
-  }, [selected]);
+  const heading = useRef<HTMLHeadingElement>(null);
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => client.challenge(id, signal),
     retry: false,
     refetchInterval: ({ state }) =>
-      !selected &&
-      state.data?.data.funding.state === 'pending' &&
-      !state.error &&
-      state.dataUpdateCount <= 24
+      state.data?.data.funding.state === 'pending' && !state.error && state.dataUpdateCount <= 24
         ? 5_000
         : false,
   });
   const value = !query.isError ? query.data?.data : undefined;
-  const onSuccess = (declaration: Declaration) => {
-    setRecorded(declaration);
-    setSelected(null);
-    returnFocus.current = true;
-    for (const prefix of [
-      ['challenge', id],
-      ['challenge-history'],
-      ['dashboard'],
-      ['round-analytics'],
-      ['review-challenge'],
-    ])
-      void snapshot.scope.queryClient.invalidateQueries({ queryKey: snapshot.scope.key(prefix) });
-  };
+
   return (
     <>
+      <div className="challenge-chrome">
+        <ActionLink href={backHref} tone="quiet" className="challenge-back">
+          <ArrowLeft size={17} aria-hidden="true" />
+          {backLabel}
+        </ActionLink>
+      </div>
       <header className="report-heading">
         <span>Your stream</span>
         <h1 ref={heading} tabIndex={-1}>
           Challenge
         </h1>
-        <p>Funding progress, analytics, and source ideas for this accepted challenge.</p>
+        <p>Funding progress and source ideas for this accepted challenge.</p>
       </header>
-      <div className="report-actions">
-        <a href={backHref}>{backLabel}</a>
-      </div>
-      <ReportProblem error={query.error ?? problem} />
+      <ReportProblem error={query.error} />
       {query.isPending && <p role="status">Loading challenge details…</p>}
-      {recorded && (
-        <p role="status">
-          Your completion declaration was recorded {reportTime(recorded.declaredAt)}. Verification:
-          streamer declaration.
-        </p>
-      )}
-      {value && (
+      {value ? (
         <>
           <nav className="challenge-tabs" aria-label="Challenge sections">
             {(
               [
                 ['challenge', 'Challenge'],
-                ['analytics', 'Analytics'],
                 ['ideas', 'Ideas'],
               ] as const
             ).map(([keyName, label]) => (
@@ -123,14 +85,6 @@ export function ChallengeDetail({
               </button>
             ))}
           </nav>
-          {section === 'analytics' ? (
-            <RoundAnalytics
-              session={session}
-              snapshot={snapshot}
-              roundId={value.roundId}
-              embedded
-            />
-          ) : null}
           {section === 'ideas' ? (
             <section className="report-panel challenge-ideas">
               <h2>Source ideas</h2>
@@ -140,8 +94,7 @@ export function ChallengeDetail({
               </p>
               {ideas?.(value.roundId) ?? null}
             </section>
-          ) : null}
-          {section === 'challenge' ? (
+          ) : (
             <>
               <AsOf time={query.data!.serverTime} />
               <section className="report-panel">
@@ -153,7 +106,21 @@ export function ChallengeDetail({
                     ? value.terms.text
                     : 'Challenge content unavailable'}
                 </h2>
-                {value.funding.state === 'funded' && <p role="status">Goal reached ✓</p>}
+                {value.funding.state === 'funded' ? <p role="status">Goal reached ✓</p> : null}
+                {value.performance.state === 'declared_complete' ? (
+                  <p role="status">
+                    Completion declared
+                    {value.performance.declaredAt
+                      ? ` ${reportTime(value.performance.declaredAt)}`
+                      : ''}
+                    . Manage live challenges from the Dashboard.
+                  </p>
+                ) : value.funding.state === 'funded' ? (
+                  <p className="report-muted">
+                    When you finish this on stream, declare completion from the Current challenge
+                    card on your Dashboard.
+                  </p>
+                ) : null}
                 {value.funding.state === 'pending' &&
                   value.contentAvailability === 'available' &&
                   Date.parse(
@@ -250,7 +217,7 @@ export function ChallengeDetail({
                     later adjustments.
                   </p>
                 )}
-                {value.fundingWindow && (
+                {value.fundingWindow ? (
                   <details>
                     <summary>Funding window policy</summary>
                     <p>{value.fundingWindow.disclosure}</p>
@@ -259,15 +226,15 @@ export function ChallengeDetail({
                       {value.fundingWindow.cumulativeSeconds} seconds.
                     </p>
                   </details>
-                )}
-                {value.performanceAuthority && (
+                ) : null}
+                {value.performanceAuthority ? (
                   <p className="report-muted">
                     {value.performanceAuthority.revision > 0
                       ? 'Authorized continuation stream'
                       : 'Original stream'}
                     : {value.performanceAuthority.broadcastId}
                   </p>
-                )}
+                ) : null}
                 <details>
                   <summary>All {value.authors.length} projected author credits</summary>
                   <ul>
@@ -278,55 +245,11 @@ export function ChallengeDetail({
                     ))}
                   </ul>
                 </details>
-                {canDeclare(value) && !recorded ? (
-                  <Button
-                    ref={trigger}
-                    disabled={query.isFetching}
-                    onClick={() => {
-                      try {
-                        setProblem(null);
-                        setSelected({ challenge: value, attempt: client.prepare(value) });
-                      } catch (error) {
-                        setProblem(error);
-                      }
-                    }}
-                  >
-                    Declare completion
-                  </Button>
-                ) : (
-                  <p className="report-muted">
-                    {recorded
-                      ? 'Your declaration is recorded. Refresh to reconcile the latest challenge status.'
-                      : value.performance.state === 'declared_complete'
-                        ? 'Completion is already recorded as a streamer declaration.'
-                        : value.contentAvailability !== 'available'
-                          ? 'The source is unavailable; declaration cannot be prepared.'
-                          : 'Completion declaration requires a server-recognized funded challenge awaiting performance.'}
-                  </p>
-                )}
-                {value.performance.declaredAt && (
-                  <p>Declared {reportTime(value.performance.declaredAt)} · Streamer declaration.</p>
-                )}
               </section>
             </>
-          ) : null}
+          )}
         </>
-      )}
-      {selected && (
-        <DeclarationDialog
-          client={client}
-          challenge={selected.challenge}
-          current={value}
-          attempt={selected.attempt}
-          available={!!value && !query.isFetching}
-          onDismiss={() => {
-            returnFocus.current = true;
-            setSelected(null);
-          }}
-          onReconcile={() => query.refetch()}
-          onSuccess={onSuccess}
-        />
-      )}
+      ) : null}
     </>
   );
 }

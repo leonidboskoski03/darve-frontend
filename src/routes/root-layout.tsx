@@ -149,7 +149,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
           <Link to="/onboarding" onClick={() => setMenuOpen(false)}>
             Creator workspace
           </Link>
-          <Link to="/authorize" onClick={() => setMenuOpen(false)}>
+          <Link to="/wizard" onClick={() => setMenuOpen(false)}>
             Connect your stream
           </Link>
           <Link to="/account" onClick={() => setMenuOpen(false)}>

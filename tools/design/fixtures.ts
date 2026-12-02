@@ -13,7 +13,7 @@ import {
 } from '../../src/services/realtime/analysis-live.test-support';
 import { makeFrame } from '../../src/services/realtime/fixtures.test-support';
 import { reviewFixture, reviewIds } from '../../src/services/suggestions/fixture.test-helper';
-import type { DesignState } from './states';
+export type OverlayScene = 'idle' | 'collecting' | 'choosing' | 'funding' | 'goal' | 'complete';
 
 export const streamer = 'Avery Draws';
 export const titles = [
@@ -130,12 +130,12 @@ export function analysisEvents(collecting: boolean) {
       ];
 }
 
-export function publicChallenge(origin: string, mode: DesignState) {
+export function publicChallenge(origin: string, mode: OverlayScene | 'contribution' = 'funding') {
   const base = publicContributionFixture(true).data;
-  const funded = mode === 'overlayGoal' || mode === 'overlayComplete';
-  const done = mode === 'overlayComplete';
-  const total = funded ? '5000' : '3250';
-  const availability = funded
+  const reached = mode === 'goal' || mode === 'complete';
+  const done = mode === 'complete';
+  const total = reached ? '5000' : '3250';
+  const availability = reached
     ? { available: false, reasonCode: 'goal_reached' }
     : { available: true };
   return {
@@ -154,12 +154,12 @@ export function publicChallenge(origin: string, mode: DesignState) {
     ],
     funding: {
       ...base.funding,
-      state: funded ? 'funded' : 'pending',
+      state: reached ? 'funded' : 'pending',
       confirmedGross: total,
       eligibleGross: total,
       lateGross: '0',
-      remainingContributions: funded ? '0' : '1750',
-      goalReachedAt: funded ? time(-60_000) : null,
+      remainingContributions: reached ? '0' : '1750',
+      goalReachedAt: reached ? time(-60_000) : null,
       reviewDueAt: time(1_080_000),
       checkoutAvailability: availability,
     },
@@ -167,7 +167,7 @@ export function publicChallenge(origin: string, mode: DesignState) {
       ...base.performance,
       revision: done ? 2 : 1,
       streamContextStatus: done ? 'confirmed_original_broadcast' : 'unobserved',
-      state: done ? 'declared_complete' : funded ? 'awaiting_performance' : 'awaiting_funding',
+      state: done ? 'declared_complete' : reached ? 'awaiting_performance' : 'awaiting_funding',
       declarationId: done ? contributionIds.other : null,
       declaredAt: done ? time(-5_000) : null,
     },
@@ -213,13 +213,13 @@ export const defaultOverlay = () =>
 
 export function overlay(
   origin: string,
-  mode: DesignState,
+  mode: OverlayScene = 'funding',
   preferences = defaultOverlay().preferences,
 ) {
   const base = defaultOverlay();
-  const collecting = mode === 'overlayCollecting';
-  const choosing = mode === 'overlayChoosing';
-  const challenge = ['overlayFunding', 'overlayGoal', 'overlayComplete'].includes(mode)
+  const collecting = mode === 'collecting';
+  const choosing = mode === 'choosing';
+  const challenge = ['funding', 'goal', 'complete'].includes(mode)
     ? publicChallenge(origin, mode)
     : null;
 
@@ -240,7 +240,7 @@ export function overlay(
       challengeId: challenge ? reviewIds.challenge : null,
       collectionClosesAt: collecting ? time(510_000) : null,
       challenge,
-      qrPayload: mode === 'overlayFunding' ? challenge?.contributionUrl : null,
+      qrPayload: mode === 'funding' ? challenge?.contributionUrl : null,
     },
   });
 }

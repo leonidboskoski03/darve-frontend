@@ -10,6 +10,7 @@ import {
   type QuickPayAttempt,
 } from '@/services/contributions/index';
 import type { PrimaryAmount, PrimaryQuotes } from './primary-quotes';
+import { viewerAlert } from './viewer-alert';
 
 const sdkError = 'Quick Pay could not open. You can use the checkout options below.';
 type Progress = 'idle' | 'opening' | 'capturing' | 'cancelled' | 'pending' | 'confirmed';
@@ -25,7 +26,7 @@ export function QuickPay({
   picked: PrimaryAmount;
   quoteQuery: PrimaryQuotes['paypal'];
 }) {
-  const [reviewedKey, setReviewedKey] = useState<string | null>(null);
+  const [rejectedKey, setRejectedKey] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress>('idle');
   const [problem, setProblem] = useState<string | null>(null);
   const [sdkStatus, setSdkStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -62,7 +63,7 @@ export function QuickPay({
           amount.revision,
         ].join(':')
       : null;
-  const reviewed = reviewKey !== null && reviewedKey === reviewKey;
+  const reviewed = reviewKey !== null && rejectedKey !== reviewKey;
   const setup = useRef({ reviewed, challenge, amountMinor, quote, available, amount });
   useEffect(() => {
     setup.current = { reviewed, challenge, amountMinor, quote, available, amount };
@@ -197,36 +198,40 @@ export function QuickPay({
 
   if (!available && !locked) return null;
   return (
-    <section className="contribution-checkout" aria-labelledby="quick-pay-heading">
-      <h2 id="quick-pay-heading">Quick Pay</h2>
+    <section
+      className="contribution-checkout contribution-checkout--alt"
+      aria-labelledby="quick-pay-heading"
+    >
+      <h2 id="quick-pay-heading" className="contribution-checkout__title">
+        Quick Pay · PayPal
+      </h2>
       {progress === 'confirmed' ? (
         <p role="status">
           <strong>Payment confirmed</strong> — <a href={'/receipts/' + receiptId}>View receipt</a>
         </p>
       ) : (
         <>
-          {!locked && quoteQuery.isFetching && <p role="status">Checking the fee…</p>}
-          {!locked && quoteQuery.error && <p role="alert">{quickPayMessage(quoteQuery.error)}</p>}
+          {!locked && quoteQuery.error && viewerAlert(quickPayMessage(quoteQuery.error)) && (
+            <p role="alert">{viewerAlert(quickPayMessage(quoteQuery.error))}</p>
+          )}
           {quote && (
-            <label className="contribution-consent">
+            <label className="contribution-consent contribution-consent--quiet">
               <input
                 type="checkbox"
                 checked={reviewed}
                 disabled={locked}
-                onChange={(event) => setReviewedKey(event.target.checked ? reviewKey : null)}
+                onChange={(event) => setRejectedKey(event.target.checked ? null : reviewKey)}
               />
-              <span>
-                I accept the challenge terms and PayPal contribution fee of{' '}
-                {contributionMoney(quote.feeMinor, quote.currency)}.
+              <span className="contribution-consent__fee">
+                Includes {contributionMoney(quote.feeMinor, quote.currency)} fee
               </span>
             </label>
           )}
           {showButtons && (
             <>
-              {sdkStatus === 'loading' && <p role="status">Loading PayPal…</p>}
               {sdkStatus === 'unavailable' && <p role="alert">{sdkError}</p>}
-              <div ref={wallet} />
-              <div ref={card} />
+              <div className="contribution-paypal-slot" ref={wallet} />
+              <div className="contribution-paypal-slot" ref={card} />
             </>
           )}
           {progress === 'opening' && <p role="status">Opening PayPal…</p>}
@@ -234,7 +239,7 @@ export function QuickPay({
           {progress === 'cancelled' && (
             <p role="status">PayPal was closed. You can retry this checkout.</p>
           )}
-          {problem && <p role="alert">{problem}</p>}
+          {viewerAlert(problem) && <p role="alert">{viewerAlert(problem)}</p>}
           {progress === 'pending' && (
             <>
               {!problem && <p role="status">Confirming a payment…</p>}

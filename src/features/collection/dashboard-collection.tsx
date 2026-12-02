@@ -211,7 +211,7 @@ export function DashboardCollection({
         <div className="dash-start__heading">
           <h2 id="dash-collection-title">Start collection</h2>
           <ActionLink tone="quiet" className="dash-start__setup" href="/collection">
-            Open setup
+            Open collection setup
           </ActionLink>
         </div>
         <p>Start a collection so people in Twitch chat can write and send you challenges.</p>

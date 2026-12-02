@@ -145,7 +145,7 @@ export function ChallengesBoard({
         }
       : {
           title: 'Past Challenges',
-          hint: 'Open a challenge to see Challenge, Analytics, and Ideas.',
+          hint: 'Open a challenge to see details and source ideas.',
         };
 
   return (

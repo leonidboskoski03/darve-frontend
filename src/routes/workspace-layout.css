@@ -185,6 +185,16 @@
   gap: 0.75rem;
 }
 
+/* Account / payouts / connections / support: full-bleed left, never centered columns. */
+.workspace-body > main .creator-account,
+.workspace-body > main .payout-page,
+.workspace-body > main .creator-connections,
+.workspace-body > main .support-page {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
 .workspace-body > main .shop-intro > p,
 .workspace-body > main .obs-panel__head > p {
   margin: 0;

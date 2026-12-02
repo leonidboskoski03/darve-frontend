@@ -22,7 +22,11 @@ export function CoinBalanceChip({
     return (
       <a className="coin-balance-chip is-loading" href="/coins" aria-label="Coins">
         <span className="coin-balance-chip__mark" aria-hidden="true" />
-        <span className="coin-balance-chip__value">…</span>
+        <span className="coin-balance-chip__meta">
+          <span className="coin-balance-chip__value">…</span>
+          <span className="coin-balance-chip__hint">Coins</span>
+        </span>
+        <span className="coin-balance-chip__chevron" aria-hidden="true" />
       </a>
     );
   }
@@ -31,7 +35,11 @@ export function CoinBalanceChip({
     return (
       <a className="coin-balance-chip is-quiet" href="/coins" aria-label="Open coins">
         <span className="coin-balance-chip__mark" aria-hidden="true" />
-        <span className="coin-balance-chip__value">—</span>
+        <span className="coin-balance-chip__meta">
+          <span className="coin-balance-chip__value">—</span>
+          <span className="coin-balance-chip__hint">Coins</span>
+        </span>
+        <span className="coin-balance-chip__chevron" aria-hidden="true" />
       </a>
     );
   }
@@ -46,7 +54,11 @@ export function CoinBalanceChip({
       title="Open coins"
     >
       <span className="coin-balance-chip__mark" aria-hidden="true" />
-      <span className="coin-balance-chip__value">{balance}</span>
+      <span className="coin-balance-chip__meta">
+        <span className="coin-balance-chip__value">{balance}</span>
+        <span className="coin-balance-chip__hint">Coins</span>
+      </span>
+      <span className="coin-balance-chip__chevron" aria-hidden="true" />
     </a>
   );
 }

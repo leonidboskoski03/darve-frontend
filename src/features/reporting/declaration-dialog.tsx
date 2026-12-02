@@ -111,7 +111,7 @@ export function DeclarationDialog({
       )}
       <div className="report-actions">
         <Button tone="secondary" disabled={locked} onClick={onDismiss}>
-          Back to challenge
+          Back
         </Button>
         {!denied && (
           <Button

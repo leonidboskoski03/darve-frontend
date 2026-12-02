@@ -38,11 +38,19 @@ select {
   font: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 5px;
+  outline: 1.5px solid color-mix(in srgb, var(--color-focus) 75%, transparent);
+  outline-offset: 1px;
 }
 main:focus {
   outline: none;
+}
+/* Form fields: quiet border focus — no floating outer ring. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.ds-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-brand-readable) 70%, var(--color-control-border));
 }
 .site-shell {
   min-height: 100svh;
@@ -126,6 +134,16 @@ main:focus {
   height: 2rem;
   border-radius: 0;
   object-fit: contain;
+}
+.brand-mark--filled {
+  border-radius: 0.35rem;
+  object-fit: cover;
+  background: var(--color-brand);
+}
+.brand-mark--filled {
+  border-radius: 0.35rem;
+  object-fit: cover;
+  background: var(--color-brand);
 }
 /* Landing / legal public wordmark — Syne 20px / 700 / uppercase + 31×31 mark. */
 .brand.brand--wordmark {

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/design-system/button';
 import { createReportingClient, type AnalyticsRead } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { AsOf, ReportProblem, CurrencyRows } from './common';
@@ -50,23 +49,12 @@ export function RoundAnalytics({
           </p>
         </header>
       )}
-      <div className="report-actions">
-        {embedded ? null : (
-          <>
-            <a href={'/collection/' + encodeURIComponent(roundId)}>Collection status</a>
-            <a href={'/collection/' + encodeURIComponent(roundId) + '/suggestions'}>Review ideas</a>
-          </>
-        )}
-        <Button
-          tone="secondary"
-          busy={query.isFetching}
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Refresh round analytics
-        </Button>
-      </div>
+      {embedded ? null : (
+        <div className="report-actions">
+          <a href={'/collection/' + encodeURIComponent(roundId)}>Collection status</a>
+          <a href={'/collection/' + encodeURIComponent(roundId) + '/suggestions'}>Review ideas</a>
+        </div>
+      )}
       <ReportProblem error={query.error} />
       {query.isPending && <p role="status">Loading round analytics…</p>}
       {value && (

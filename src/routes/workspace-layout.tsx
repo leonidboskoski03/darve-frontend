@@ -23,7 +23,13 @@ function pageTitle(pathname: string) {
   if (match) return match.label;
   if (pathname.startsWith('/coins')) return 'Coins';
   if (pathname.startsWith('/templates')) return 'Templates';
+  if (pathname === '/account/payments' || pathname.startsWith('/account/payments/'))
+    return 'Payout settings';
   if (pathname.startsWith('/account')) return 'My account';
+  if (pathname.startsWith('/integrations')) return 'Connections';
+  if (pathname.startsWith('/support')) return 'Support';
+  if (pathname.startsWith('/onboarding')) return 'Setup';
+  if (pathname.startsWith('/terms')) return 'Terms';
   return 'Darve';
 }
 

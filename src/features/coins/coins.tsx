@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { useQuery, useInfiniteQuery, useIsFetching } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { ArrowLeft, Check } from 'lucide-react';
+import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
-import { Panel } from '@/design-system/panel';
-import { StatusBadge } from '@/design-system/status-badge';
 import { LoadingState } from '@/design-system/loading-state';
 import { ContentState } from '@/design-system/content-state';
 import {
@@ -14,36 +14,35 @@ import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session
 import { coinAmount, coinTime, coinProblem, missionDetails, ledgerRows } from './model';
 import './coins.css';
 
+type MissionId = keyof typeof missionDetails;
+
+const firstIds = [
+  'collection.first_success',
+  'funding.first_goal',
+  'completion.first_declaration',
+] as const satisfies MissionId[];
+
+const ideaIds = [
+  'suggestions.10',
+  'suggestions.100',
+  'suggestions.1000',
+] as const satisfies MissionId[];
+
 const accountStates = {
-  synchronized: {
-    label: 'Up to date',
-    tone: 'success',
-    description: 'Your recorded balance and available balance are shown separately.',
-  },
-  synchronization_pending: {
-    label: 'Verification pending',
-    tone: 'warning',
-    description:
-      'Some activity is still being verified. Available coins update after verification.',
-  },
-  unconfigured: {
-    label: 'Rewards not configured',
-    tone: 'neutral',
-    description: 'Mission rewards have not been configured for this program.',
-  },
-  unavailable: {
-    label: 'Availability unconfirmed',
-    tone: 'warning',
-    description: 'Coin availability cannot be confirmed right now.',
-  },
-} as const;
+  synchronized: { label: 'Up to date', tone: 'success' as const },
+  synchronization_pending: { label: 'Verification pending', tone: 'warning' as const },
+  unconfigured: { label: 'Rewards not configured', tone: 'neutral' as const },
+  unavailable: { label: 'Availability unconfirmed', tone: 'warning' as const },
+};
+
 function Checked({ time }: { time: string }) {
   return (
-    <p className="coins-muted coins-checked">
+    <p className="coins-checked">
       Last checked <time dateTime={time}>{coinTime(time)}</time>
     </p>
   );
 }
+
 function Problem({ error }: { error: unknown }) {
   return (
     <p role="alert" className="coins-problem">
@@ -51,101 +50,203 @@ function Problem({ error }: { error: unknown }) {
     </p>
   );
 }
-function Balance({ value }: { value: CoinAccountResponse }) {
+
+function CoinMark() {
+  return <span className="coins-mark" aria-hidden="true" />;
+}
+
+function BalanceHero({ value }: { value: CoinAccountResponse }) {
   const state = accountStates[value.data.state];
+  const available = coinAmount(value.data.spendableBalance);
+  const recorded = coinAmount(value.data.balance);
+
   return (
-    <>
-      <div className="coins-account-state">
-        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-        <p>{state.description}</p>
+    <section className="coins-hero" aria-labelledby="coins-balance-heading">
+      <div className="coins-hero__main">
+        <CoinMark />
+        <div className="coins-hero__copy">
+          <p className="coins-hero__label" id="coins-balance-heading">
+            Available to spend
+          </p>
+          <p className="coins-hero__value">
+            {available}
+            <span>coins</span>
+          </p>
+          <p className="coins-hero__meta">
+            Recorded {recorded}
+            {!value.data.redemptionAllowed ? ' · Redemptions paused' : null}
+          </p>
+        </div>
       </div>
-      <dl className="coins-balances">
-        <div>
-          <dt>Recorded balance</dt>
-          <dd>
-            {coinAmount(value.data.balance)} <span>coins</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Available balance</dt>
-          <dd>
-            {coinAmount(value.data.spendableBalance)}{' '}
-            {value.data.spendableBalance !== null && <span>coins</span>}
-          </dd>
-        </div>
-      </dl>
-      {!value.data.redemptionAllowed && (
-        <p className="coins-muted">
-          New template redemptions are currently unavailable for this account.
-        </p>
-      )}
-      <Checked time={value.serverTime} />
-    </>
+      <div className="coins-hero__aside">
+        <span className={'coins-pill coins-pill--' + state.tone}>{state.label}</span>
+        <p>Coins have no cash value and cannot be transferred.</p>
+        <Checked time={value.serverTime} />
+      </div>
+    </section>
   );
 }
-function Missions({ value }: { value: CoinMissionsResponse }) {
+
+function MissionReward({
+  completed,
+  earned,
+  currentReward,
+}: {
+  completed: boolean;
+  earned: string | null;
+  currentReward: string | null;
+}) {
+  const amount = completed
+    ? coinAmount(earned)
+    : currentReward === null
+      ? null
+      : coinAmount(currentReward);
+
   return (
-    <>
-      <p className="coins-muted">
-        {value.data.progress.toLocaleString('en')} of {value.data.progressCap.toLocaleString('en')}{' '}
-        qualifying suggestions recorded. Repeated messages for the same idea from the same viewer in
-        one round count once.
-      </p>
-      <ul className="coins-missions">
-        {(Object.keys(missionDetails) as (keyof typeof missionDetails)[]).map((id) => {
+    <div className={'coins-reward' + (completed ? ' is-earned' : '')}>
+      <span className="coins-reward__prefix">{completed ? '+' : ''}</span>
+      <strong>{amount === null ? '—' : amount}</strong>
+      <span className="coins-reward__unit">coins</span>
+    </div>
+  );
+}
+
+function FirstMissions({ value }: { value: CoinMissionsResponse }) {
+  return (
+    <ul className="coins-track">
+      {firstIds.map((id) => {
+        const mission = value.data.missions.find((item) => item.id === id)!;
+        const detail = missionDetails[id];
+        return (
+          <li key={id} className={'coins-track__item' + (mission.completed ? ' is-complete' : '')}>
+            <span className="coins-track__mark" aria-hidden="true">
+              {mission.completed ? <Check size={15} strokeWidth={2.75} /> : null}
+            </span>
+            <div className="coins-track__body">
+              <div className="coins-track__text">
+                <h3>{detail.title}</h3>
+                <p>{detail.description}</p>
+                {mission.completedAt ? (
+                  <time dateTime={mission.completedAt}>{coinTime(mission.completedAt)}</time>
+                ) : (
+                  <span className="coins-track__wait">Not completed yet</span>
+                )}
+              </div>
+              <MissionReward
+                completed={mission.completed}
+                earned={mission.earned}
+                currentReward={mission.currentReward}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function IdeaMissions({ value }: { value: CoinMissionsResponse }) {
+  const progress = value.data.progress;
+  const cap = value.data.progressCap;
+  const overallPct = cap > 0 ? Math.min(100, (progress / cap) * 100) : 0;
+
+  return (
+    <div className="coins-ideas">
+      <div className="coins-ideas__head">
+        <div>
+          <p className="coins-ideas__label">Viewer ideas recorded</p>
+          <p className="coins-ideas__count">
+            {progress.toLocaleString('en')}
+            <span> / {cap.toLocaleString('en')}</span>
+          </p>
+        </div>
+        <div
+          className="coins-ideas__bar"
+          role="progressbar"
+          aria-label="Qualifying suggestions"
+          aria-valuemin={0}
+          aria-valuemax={cap}
+          aria-valuenow={progress}
+        >
+          <span style={{ width: overallPct + '%' }} />
+        </div>
+        <p className="coins-ideas__note">
+          Same idea from the same viewer in one round counts once.
+        </p>
+      </div>
+
+      <ul className="coins-milestones">
+        {ideaIds.map((id) => {
           const mission = value.data.missions.find((item) => item.id === id)!;
           const detail = missionDetails[id];
+          const target = detail.target ?? 0;
+          const current = Math.min(progress, target);
+          const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+
           return (
-            <li key={id} className="coins-mission">
-              <div>
+            <li key={id} className={'coins-milestone' + (mission.completed ? ' is-complete' : '')}>
+              <div className="coins-milestone__copy">
                 <h3>{detail.title}</h3>
-                <p className="coins-muted">{detail.description}</p>
-                {detail.target !== undefined && (
-                  <div className="coins-progress">
-                    <progress
-                      aria-label={detail.title + ' progress'}
-                      max={detail.target}
-                      value={Math.min(value.data.progress, detail.target)}
-                    />
-                    <span>
-                      {Math.min(value.data.progress, detail.target).toLocaleString('en')} /{' '}
-                      {detail.target.toLocaleString('en')}
-                    </span>
+                <p>{detail.description}</p>
+                <div className="coins-milestone__progress">
+                  <div
+                    className="coins-milestone__track"
+                    role="progressbar"
+                    aria-label={detail.title + ' progress'}
+                    aria-valuemin={0}
+                    aria-valuemax={target}
+                    aria-valuenow={current}
+                  >
+                    <span style={{ width: pct + '%' }} />
                   </div>
-                )}
-                {mission.completedAt && (
-                  <p className="coins-muted">
-                    <time dateTime={mission.completedAt}>{coinTime(mission.completedAt)}</time>
-                  </p>
-                )}
+                  <span>
+                    {current.toLocaleString('en')} / {target.toLocaleString('en')}
+                  </span>
+                </div>
               </div>
-              <div className="coins-mission-result">
-                <StatusBadge tone={mission.completed ? 'success' : 'neutral'}>
-                  {mission.completed ? 'Completed' : 'Not completed'}
-                </StatusBadge>
-                <p>
-                  {mission.completed ? 'Recorded reward: ' : 'Current reward: '}
-                  {mission.completed
-                    ? coinAmount(mission.earned)
-                    : mission.currentReward === null
-                      ? 'Not configured'
-                      : coinAmount(mission.currentReward)}
-                  {(mission.completed || mission.currentReward !== null) && ' coins'}
-                </p>
-              </div>
+              <MissionReward
+                completed={mission.completed}
+                earned={mission.earned}
+                currentReward={mission.currentReward}
+              />
             </li>
           );
         })}
       </ul>
-      <Checked time={value.serverTime} />
-    </>
+    </div>
   );
 }
+
+function Missions({ value }: { value: CoinMissionsResponse }) {
+  return (
+    <div className="coins-missions">
+      <section className="coins-block" aria-labelledby="coins-firsts-heading">
+        <header className="coins-block__head">
+          <h2 id="coins-firsts-heading">Firsts</h2>
+          <p>One-time rewards for your first stream milestones.</p>
+        </header>
+        <FirstMissions value={value} />
+      </section>
+
+      <section className="coins-block" aria-labelledby="coins-ideas-heading">
+        <header className="coins-block__head">
+          <h2 id="coins-ideas-heading">Idea milestones</h2>
+          <p>Keep collecting qualifying viewer suggestions.</p>
+        </header>
+        <IdeaMissions value={value} />
+      </section>
+
+      <Checked time={value.serverTime} />
+    </div>
+  );
+}
+
 const activityNames = {
   mission: 'Mission reward',
   adjustment: 'Staff adjustment',
   redemption: 'Template redemption',
 };
+
 export function Coins({
   session,
   snapshot,
@@ -154,7 +255,6 @@ export function Coins({
   snapshot: CreatorSnapshot;
 }) {
   const client = useMemo(() => createCoinReadClient(session), [session]);
-  const prefix = snapshot.scope.key(['coins']);
   const account = useQuery({
     queryKey: snapshot.scope.key(['coins', 'account']),
     queryFn: ({ signal }) => client.account(signal),
@@ -176,43 +276,30 @@ export function Coins({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const fetching = useIsFetching({ queryKey: prefix }) > 0;
   const rows = ledgerRows(history.data?.pages ?? []);
-  const reloadHistory = () => {
-    void snapshot.scope.queryClient.resetQueries({ queryKey: historyKey, exact: true });
-  };
+
   return (
     <div className="coins-page">
-      <header className="coins-heading">
-        <div>
-          <p>Rewards from your stream, recorded in one place.</p>
-        </div>
-        <Button
-          tone="secondary"
-          disabled={fetching}
-          onClick={() => {
-            void snapshot.scope.queryClient.resetQueries({ queryKey: prefix });
-          }}
-        >
-          {fetching ? 'Refreshing coins…' : 'Refresh coins'}
-        </Button>
-      </header>
-      <Panel
-        title="Your balance"
-        description="Coins have no cash value. They cannot be purchased or transferred."
-      >
-        {account.isPending ? (
+      <div className="coins-chrome">
+        <ActionLink href="/shop" tone="quiet" className="coins-back">
+          <ArrowLeft size={17} aria-hidden="true" />
+          Back to Shop
+        </ActionLink>
+      </div>
+
+      {account.isPending ? (
+        <div className="coins-hero coins-hero--loading">
           <LoadingState label="Loading coin balance…" />
-        ) : account.isError ? (
+        </div>
+      ) : account.isError ? (
+        <div className="coins-hero">
           <Problem error={account.error} />
-        ) : (
-          <Balance value={account.data} />
-        )}
-      </Panel>
-      <Panel
-        title="Missions"
-        description="One-time rewards are recorded automatically after qualifying activity. New reward settings apply to future activity."
-      >
+        </div>
+      ) : (
+        <BalanceHero value={account.data} />
+      )}
+
+      <div className="coins-missions-shell">
         {missions.isPending ? (
           <LoadingState label="Loading coin missions…" />
         ) : missions.isError ? (
@@ -220,11 +307,14 @@ export function Coins({
         ) : (
           <Missions value={missions.data} />
         )}
-      </Panel>
-      <Panel
-        title="Coin history"
-        description="Most recent first. Each balance is the recorded balance after that transaction."
-      >
+      </div>
+
+      <section className="coins-history" aria-labelledby="coins-history-heading">
+        <header className="coins-block__head">
+          <h2 id="coins-history-heading">History</h2>
+          <p>Most recent first.</p>
+        </header>
+
         {history.isPending ? (
           <LoadingState label="Loading coin history…" />
         ) : rows === null ? (
@@ -233,48 +323,32 @@ export function Coins({
           <Problem error={history.error} />
         ) : rows.length === 0 ? (
           <ContentState kind="empty" title="No coin activity yet">
-            <p>
-              Qualifying mission rewards and any later adjustments will appear here after they are
-              recorded.
-            </p>
+            <p>Mission rewards and adjustments will show here once recorded.</p>
           </ContentState>
         ) : (
-          <div
-            className="coins-table-scroll"
-            role="region"
-            aria-label="Coin history table"
-            tabIndex={0}
-          >
-            <table className="coins-table">
-              <caption>Recorded coin activity</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Recorded</th>
-                  <th scope="col">Activity</th>
-                  <th scope="col">Change</th>
-                  <th scope="col">Balance after</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <time dateTime={row.createdAt}>{coinTime(row.createdAt)}</time>
-                    </td>
-                    <td>{activityNames[row.kind]}</td>
-                    <td className="coins-number">{coinAmount(row.delta, true)}</td>
-                    <td className="coins-number">{coinAmount(row.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="coins-ledger">
+            {rows.map((row) => {
+              const positive = !row.delta.startsWith('-');
+              return (
+                <li key={row.id} className="coins-ledger__row">
+                  <div className="coins-ledger__when">
+                    <time dateTime={row.createdAt}>{coinTime(row.createdAt)}</time>
+                    <span>{activityNames[row.kind]}</span>
+                  </div>
+                  <div className="coins-ledger__amounts">
+                    <strong className={positive ? 'is-plus' : 'is-minus'}>
+                      {coinAmount(row.delta, true)}
+                    </strong>
+                    <span>{coinAmount(row.balance)} after</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
-        <div className="coins-history-actions">
-          <Button tone="secondary" onClick={reloadHistory} disabled={history.isFetching}>
-            Reload history
-          </Button>
-          {history.hasNextPage && rows !== null && !history.isError && (
+
+        {history.hasNextPage && rows !== null && !history.isError ? (
+          <div className="coins-history__actions">
             <Button
               tone="secondary"
               disabled={history.isFetching || history.isError}
@@ -282,12 +356,12 @@ export function Coins({
                 void history.fetchNextPage();
               }}
             >
-              {history.isFetchingNextPage ? 'Loading more history…' : 'Load more history'}
+              {history.isFetchingNextPage ? 'Loading more…' : 'Load more'}
             </Button>
-          )}
-        </div>
-        {history.data?.pages[0] && <Checked time={history.data.pages[0].serverTime} />}
-      </Panel>
+          </div>
+        ) : null}
+        {history.data?.pages[0] ? <Checked time={history.data.pages[0].serverTime} /> : null}
+      </section>
     </div>
   );
 }

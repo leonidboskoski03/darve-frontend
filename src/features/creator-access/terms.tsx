@@ -113,7 +113,6 @@ export function Terms({
     status.contentHash === terms.data?.contentHash;
   return (
     <section className="creator-card creator-card--terms" aria-labelledby="terms-title">
-      <p className="creator-step">02 · Account terms</p>
       <h1 id="terms-title">Read the current account terms</h1>
       <p className="creator-description">
         Acceptance applies to this exact document and version. Signing in alone does not accept it.

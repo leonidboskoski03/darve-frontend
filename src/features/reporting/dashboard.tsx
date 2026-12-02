@@ -4,19 +4,12 @@ import {
   createReportingClient,
   reportingQuery,
   ReportingError,
-  reportTime,
   type DashboardQuery,
 } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { ReportProblem } from './common';
+import { Totals, CurrencyRows, ReportProblem } from './common';
+import { totalTippedInEur } from './tip-total';
 import './reporting.css';
-
-const activityLabels = {
-  challenge_accepted: 'Challenge accepted',
-  goal_recognized: 'Goal recognized',
-  streamer_declared: 'Streamer declared completion',
-  provider_success_reference: 'Verified contribution reference',
-};
 
 export function Dashboard({
   session,
@@ -26,7 +19,7 @@ export function Dashboard({
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   input: DashboardQuery;
-  /** Kept for route compatibility; reporting filters are off the main dashboard. */
+  /** Kept for route compatibility; reporting filters stay off My Account. */
   onApply?: (value: DashboardQuery) => void;
 }) {
   const client = useMemo(() => createReportingClient(session), [session]);
@@ -50,26 +43,21 @@ export function Dashboard({
       <ReportProblem error={validation instanceof ReportingError ? validation : query.error} />
       {query.isPending && !(validation instanceof ReportingError) && (
         <p className="dash-tool__status" role="status">
-          Loading recent activity…
+          Loading analytics…
         </p>
       )}
       {value ? (
-        <section className="dash-activity-block" aria-labelledby="dash-activity-title">
-          <h2 id="dash-activity-title">Recent activity</h2>
-          {value.recentActivity.items.length === 0 ? (
-            <p className="dash-tool__status">No recent activity yet.</p>
-          ) : (
-            <ol className="dash-activity">
-              {value.recentActivity.items.map((item, index) => (
-                <li key={`${item.kind}:${item.id}:${index}`}>
-                  <a href={'/challenges/' + item.challengeId + '?from=dashboard&view=past'}>
-                    {activityLabels[item.kind]}
-                  </a>
-                  <time dateTime={item.occurredAt}>{reportTime(item.occurredAt)}</time>
-                </li>
-              ))}
-            </ol>
-          )}
+        <section className="report-panel" aria-labelledby="dash-history-title">
+          <h2 id="dash-history-title">Analytics · All time</h2>
+          <div className="report-earned">
+            <p className="report-earned__label">Total earned</p>
+            <p className="report-earned__value">
+              {totalTippedInEur(value.history.contributionsByCurrency)}
+            </p>
+            <p className="report-earned__note">EUR + USD tips, shown in euros</p>
+          </div>
+          <Totals value={value.history} plain />
+          <CurrencyRows rows={value.history.contributionsByCurrency} hideUnavailable plain />
         </section>
       ) : null}
     </>

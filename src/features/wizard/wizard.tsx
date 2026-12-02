@@ -45,7 +45,16 @@ export function Wizard() {
 
   return (
     <div className="wizard">
-      <div className="wizard__glow" aria-hidden="true" />
+      <iframe
+        className="wizard__backdrop"
+        src="/dashboard?designEmbed=1"
+        title=""
+        aria-hidden="true"
+        tabIndex={-1}
+        loading="eager"
+        referrerPolicy="no-referrer"
+      />
+      <div className="wizard__veil" aria-hidden="true" />
       <div className="wizard__card">
         <div className="wizard__progress" style={{ width: `${progress}%` }} aria-hidden="true" />
         <header className="wizard__head">
@@ -159,16 +168,24 @@ export function Wizard() {
               Stripe or PayPal&apos;s own fees may apply.
             </p>
             <div className="wizard__providers">
-              <button type="button" className="wizard__btn wizard__btn--primary wizard__btn--block">
+              <button
+                type="button"
+                className="wizard__btn wizard__btn--primary wizard__btn--block"
+                onClick={goNext}
+              >
                 Connect Stripe
               </button>
-              <button type="button" className="wizard__btn wizard__btn--primary wizard__btn--block">
+              <button
+                type="button"
+                className="wizard__btn wizard__btn--primary wizard__btn--block"
+                onClick={goNext}
+              >
                 Connect PayPal
               </button>
             </div>
             <p className="wizard__micro">
               Design preview only — payout connect is not wired here. Leonid owns real Stripe /
-              PayPal receiving setup.
+              PayPal receiving setup. Either choice continues the wizard toward the dashboard.
             </p>
             <div className="wizard__actions">
               <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>

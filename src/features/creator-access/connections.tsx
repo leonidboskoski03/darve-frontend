@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowRight, Bot, Check, RefreshCw } from 'lucide-react';
+import { ArrowRight, Bot, Check } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { ProviderMark } from '@/design-system/provider-mark';
@@ -219,23 +219,12 @@ export function Connections({
     <section className="creator-connections" aria-labelledby="connections-title">
       <div className="creator-connections__header">
         <div>
-          <p className="creator-step">03 · Connections</p>
           <h1 id="connections-title">Your streaming accounts</h1>
           <p className="creator-description">
             Manage account identity and permissions separately. Availability below comes from the
             server.
           </p>
         </div>
-        <Button
-          tone="secondary"
-          busy={query.isFetching}
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh accounts
-        </Button>
       </div>
       {query.isPending ? (
         <LoadingState label="Loading provider connections" />

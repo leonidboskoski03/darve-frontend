@@ -83,9 +83,18 @@ export function CreatorAccess({
   mode: 'connect' | 'terms';
   beforeSignIn?: (() => void) | undefined;
 }) {
+  // Connections lives in the workspace — no starfield. Keep stars for sign-in / terms.
+  const workspaceConnections =
+    mode === 'connect' &&
+    runtime?.snapshot.phase === 'authenticated' &&
+    runtime.snapshot.user?.termsStatus.status === 'accepted';
   return (
-    <div className="creator-access">
-      <Starfield />
+    <div
+      className={
+        workspaceConnections ? 'creator-access creator-access--workspace' : 'creator-access'
+      }
+    >
+      {workspaceConnections ? null : <Starfield />}
       {notice ? (
         <p className="creator-notice" role="status">
           {notice}

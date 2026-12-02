@@ -122,7 +122,12 @@
   opacity: 1;
 }
 .ds-input:hover:not(:disabled) {
-  border-color: var(--color-text);
+  border-color: #3f3f46;
+}
+.ds-input:focus,
+.ds-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-brand-readable) 70%, var(--color-control-border));
 }
 .ds-input[aria-invalid='true'] {
   border-color: var(--color-danger);

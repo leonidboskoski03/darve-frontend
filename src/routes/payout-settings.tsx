@@ -13,7 +13,13 @@ function Configured() {
         mode="connect"
       />
     );
-  return <PayoutSettings key={snapshot.scope.id} session={controller} />;
+  return (
+    <PayoutSettings
+      key={snapshot.scope.id}
+      session={controller}
+      displayName={snapshot.user?.displayName}
+    />
+  );
 }
 
 export function Component() {

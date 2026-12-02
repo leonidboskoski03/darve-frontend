@@ -83,8 +83,8 @@
 
 .obs-panel input:focus-visible,
 .obs-panel select:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-brand-readable) 70%, var(--color-control-border));
 }
 
 .obs-check {

@@ -24,7 +24,7 @@ const CONNECT_OPTIONS = [
 
 /**
  * Concept 70 CONNECT dropdown — presentation only.
- * Every option navigates to Leonid’s existing `/authorize` entry (connectHref).
+ * Options use connectHref (design: /wizard → dashboard; product OAuth stays /authorize).
  * No OAuth, tokens, or provider calls from the landing.
  */
 export function ConnectMenu({ connectHref }: { connectHref: string }) {

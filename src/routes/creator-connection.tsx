@@ -38,10 +38,15 @@ function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: strin
 }
 export function Component() {
   const creator = useContext(CreatorSessionContext);
+  const { pathname } = useLocation();
   const mode = useMatch('/terms') ? 'terms' : 'connect';
   useEffect(() => {
-    document.title = mode === 'terms' ? 'Account terms — Darve' : 'Connect your stream — Darve';
-  }, [mode]);
+    document.title = pathname.startsWith('/integrations')
+      ? 'Connections — Darve'
+      : mode === 'terms'
+        ? 'Terms — Darve'
+        : 'Connect your stream — Darve';
+  }, [mode, pathname]);
   return creator?.origin ? (
     <Configured mode={mode} origin={creator.origin} />
   ) : (

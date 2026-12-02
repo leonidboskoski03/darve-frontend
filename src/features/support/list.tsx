@@ -1,12 +1,91 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ArrowRight, MessageSquare } from 'lucide-react';
 import { Button } from '@/design-system/button';
-import type { SupportClient, SupportTicket } from '@/services/support/index';
+import type { SupportClient } from '@/services/support/index';
 import { SupportError } from '@/services/support/index';
-import { categoryLabels, statusLabels, ticketLabel, date } from './model';
+import {
+  categoryLabels,
+  ticketLabel,
+  date,
+  toSupportCategory,
+  type SupportCategoryChoice,
+} from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
+
+const CATEGORY_OPTIONS = Object.keys(categoryLabels) as SupportCategoryChoice[];
+
+function CategoryMenu({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: SupportCategoryChoice;
+  disabled?: boolean;
+  onChange: (next: SupportCategoryChoice) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className={'support-select' + (open ? ' is-open' : '')} ref={root}>
+      <button
+        type="button"
+        className="support-select__control"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        disabled={disabled}
+        onClick={() => setOpen((next) => !next)}
+      >
+        <span>{categoryLabels[value]}</span>
+      </button>
+      {open ? (
+        <ul
+          className="support-select__menu"
+          id={listId}
+          role="listbox"
+          aria-labelledby="support-category-label"
+        >
+          {CATEGORY_OPTIONS.map((option) => (
+            <li key={option} role="presentation">
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === option}
+                className={value === option ? 'is-active' : undefined}
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+              >
+                {categoryLabels[option]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export function TicketList({
   client,
@@ -19,7 +98,7 @@ export function TicketList({
   const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [creating, setCreating] = useState(false);
   const [body, setBody] = useState('');
-  const [category, setCategory] = useState<SupportTicket['category']>('account');
+  const [category, setCategory] = useState<SupportCategoryChoice>('account');
   const [epoch, setEpoch] = useState(0);
   const key = client.scope.key(['support', 'tickets', epoch, cursor]);
   const query = useQuery({
@@ -61,50 +140,48 @@ export function TicketList({
       </header>
       {creating && !denied ? (
         <section className="support-compose" aria-labelledby="new-ticket-heading">
-          <h2 id="new-ticket-heading">What do you need help with?</h2>
-          <p>
-            Explain what happened and what you expected. Keep passwords, payment details and access
-            links out of your message.
-          </p>
+          <div className="support-compose__intro">
+            <h2 id="new-ticket-heading">What do you need help with?</h2>
+            <p>
+              Explain what happened and what you expected. Keep passwords, payment details and
+              access links out of your message.
+            </p>
+          </div>
           <form
+            className="support-compose__form"
             onSubmit={(event) => {
               event.preventDefault();
-              command.run(() => client.prepareCreate({ category, body, contexts: [] }));
+              command.run(() =>
+                client.prepareCreate({
+                  category: toSupportCategory(category),
+                  body: category === 'other' ? `Other\n\n${body.trim()}` : body,
+                  contexts: [],
+                }),
+              );
             }}
           >
             <div className="ds-field">
-              <label className="ds-field__label" htmlFor="support-category">
+              <span className="ds-field__label" id="support-category-label">
                 Category
-              </label>
-              <select
-                id="support-category"
-                className="ds-input"
-                value={category}
-                disabled={command.blocked}
-                onChange={(event) => setCategory(event.target.value as SupportTicket['category'])}
-              >
-                {Object.entries(categoryLabels).map(([value, label]) => (
-                  <option value={value} key={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              </span>
+              <CategoryMenu value={category} disabled={command.blocked} onChange={setCategory} />
             </div>
             <label className="ds-field">
-              <span className="ds-field__label">Message (required)</span>
+              <span className="ds-field__label">Message</span>
               <textarea
                 className="ds-input support-textarea"
                 required
                 maxLength={8000}
                 value={body}
                 disabled={command.blocked}
+                placeholder="Describe the issue in a few sentences…"
                 onChange={(event) => setBody(event.target.value)}
                 aria-describedby="support-message-hint"
               />
             </label>
             <p className="support-muted" id="support-message-hint">
-              {body.length.toLocaleString()} / 8,000 characters. Server limits may be lower. You can
-              add owned challenge or stream context after opening the ticket.
+              {body.length.toLocaleString()} / 8,000 characters. Keep passwords, payment details and
+              access links out of your message.
             </p>
             <div className="support-actions">
               <Button type="submit" disabled={command.blocked || !body.trim()}>
@@ -116,9 +193,10 @@ export function TicketList({
                 onClick={() => {
                   setCreating(false);
                   setBody('');
+                  setCategory('account');
                 }}
               >
-                Cancel ticket
+                Cancel
               </Button>
             </div>
           </form>
@@ -128,9 +206,6 @@ export function TicketList({
       <section aria-labelledby="ticket-list-heading">
         <div className="support-section-heading">
           <h2 id="ticket-list-heading">Your conversations</h2>
-          <Button tone="quiet" onClick={refresh}>
-            Refresh tickets
-          </Button>
         </div>
         {query.isPending ? (
           <p role="status" className="support-loading">
@@ -152,11 +227,10 @@ export function TicketList({
                         <strong>{ticketLabel(ticket)}</strong>
                         <span>Updated {date(ticket.updatedAt)}</span>
                       </span>
-                      <span className="support-ticket__status">
-                        {statusLabels[ticket.status]}
-                        {ticket.unread ? <strong>{ticket.unread} unread</strong> : null}
-                      </span>
-                      <ArrowRight size={18} aria-hidden="true" />
+                      {ticket.unread ? (
+                        <span className="support-ticket__unread">{ticket.unread} unread</span>
+                      ) : null}
+                      <ArrowRight className="support-ticket__arrow" size={18} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -195,7 +269,7 @@ export function TicketList({
           </>
         )}
       </section>
-      <p className="support-muted">
+      <p className="support-disclaimer">
         Support replies appear in your conversation. Opening a ticket does not guarantee an
         immediate response.
       </p>

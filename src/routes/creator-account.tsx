@@ -1,6 +1,8 @@
 import { useContext, useEffect } from 'react';
 import { AccountSettings, CreatorAccess } from '@/features/creator-access/index';
+import { Dashboard } from '@/features/reporting/index';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
+import { defaultReportingZone } from '@/services/reporting/index';
 
 function Configured({ origin }: { origin: string }) {
   const { controller, snapshot } = useCreatorSession();
@@ -14,7 +16,16 @@ function Configured({ origin }: { origin: string }) {
       />
     );
   return (
-    <AccountSettings displayName={user.displayName} session={controller} scope={snapshot.scope} />
+    <AccountSettings
+      displayName={user.displayName}
+      activity={
+        <Dashboard
+          session={controller}
+          snapshot={snapshot}
+          input={{ timeZone: defaultReportingZone() }}
+        />
+      }
+    />
   );
 }
 

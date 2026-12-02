@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { ChallengesBoard, type ChallengesView } from './challenges-board';
+import { CurrentChallenge } from './current-challenge';
 import './reporting.css';
 
 export function DashboardHome({
@@ -28,9 +29,12 @@ export function DashboardHome({
   collected?: (onCount: (count: number | null) => void) => ReactNode;
 }) {
   const view: ChallengesView = challengesView === 'past' ? 'past' : 'collected';
+  const snapshot = { scope } as CreatorSnapshot;
 
   return (
     <div className="dashboard-home">
+      <CurrentChallenge session={session} snapshot={snapshot} />
+
       <div className="dashboard-home__tools">
         {collection}
         {obs}
@@ -39,7 +43,7 @@ export function DashboardHome({
       <div className="dashboard-home__challenges">
         <ChallengesBoard
           session={session}
-          snapshot={{ scope } as CreatorSnapshot}
+          snapshot={snapshot}
           view={view}
           origin="dashboard"
           onView={(next) => onChallengesView?.(next)}

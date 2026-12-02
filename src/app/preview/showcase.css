@@ -12,6 +12,59 @@ body,
   background: transparent !important;
 }
 
+/* Landing stream demo: float the overlay chrome without the opaque card fill. */
+html[data-surface='clear'],
+html[data-surface='clear'] body,
+html[data-surface='clear'] #root {
+  color-scheme: only light !important;
+  background: transparent !important;
+}
+
+html[data-surface='clear'] .obs-card,
+.showcase-embed[data-surface='clear'] .obs-card {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: color-mix(in srgb, var(--p-accent) 55%, transparent) !important;
+  box-shadow:
+    inset 6px 0 0 var(--p-accent),
+    0 0 0 1px color-mix(in srgb, var(--p-accent) 35%, transparent),
+    0 0 28px rgb(160 0 112 / 25%);
+}
+
+html[data-surface='clear'] .obs-main,
+.showcase-embed[data-surface='clear'] .obs-main,
+html[data-surface='clear'] .obs-qr,
+.showcase-embed[data-surface='clear'] .obs-qr,
+html[data-surface='clear'] .obs-bottom,
+.showcase-embed[data-surface='clear'] .obs-bottom,
+html[data-surface='clear'] .obs-credits,
+.showcase-embed[data-surface='clear'] .obs-credits,
+html[data-surface='clear'] .obs-funding,
+.showcase-embed[data-surface='clear'] .obs-funding {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html[data-surface='clear'] .obs-source,
+.showcase-embed[data-surface='clear'] .obs-source,
+html[data-surface='clear'] .obs-status,
+.showcase-embed[data-surface='clear'] .obs-status,
+html[data-surface='clear'] .obs-time,
+.showcase-embed[data-surface='clear'] .obs-time,
+html[data-surface='clear'] .obs-card h1,
+.showcase-embed[data-surface='clear'] .obs-card h1,
+html[data-surface='clear'] .obs-meta,
+.showcase-embed[data-surface='clear'] .obs-meta,
+html[data-surface='clear'] .obs-donor,
+.showcase-embed[data-surface='clear'] .obs-donor,
+html[data-surface='clear'] .obs-brand-name,
+.showcase-embed[data-surface='clear'] .obs-brand-name {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 85%),
+    0 0 18px rgb(0 0 0 / 55%);
+}
+
 /* Shop / design embeds that need a solid stage instead of iframe white. */
 html[data-stage='dark'],
 html[data-stage='dark'] body,

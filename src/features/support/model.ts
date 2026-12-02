@@ -1,6 +1,16 @@
 import { creatorTime } from '@/shared/creator-time';
 import { SupportError, type SupportTicket } from '@/services/support/index';
-export const categoryLabels = { account: 'Account', challenge: 'Challenge', stream: 'Stream' };
+export const categoryLabels = {
+  account: 'Account help',
+  challenge: 'Challenge help',
+  stream: 'Stream help',
+  other: 'Something else',
+} as const;
+
+/** UI categories; `other` needs a backend contract field — maps to account until then. */
+export type SupportCategoryChoice = keyof typeof categoryLabels;
+export const toSupportCategory = (category: SupportCategoryChoice) =>
+  category === 'other' ? ('account' as const) : category;
 export const statusLabels = {
   open: 'Open',
   in_progress: 'In progress',
@@ -8,8 +18,7 @@ export const statusLabels = {
   resolved: 'Resolved',
 };
 export const date = (value: string) => creatorTime(value);
-export const ticketLabel = (ticket: SupportTicket) =>
-  `${categoryLabels[ticket.category]} · ${ticket.id.slice(0, 8)}`;
+export const ticketLabel = (ticket: SupportTicket) => categoryLabels[ticket.category];
 export function errorCopy(error: unknown) {
   if (!(error instanceof SupportError)) return 'Support is unavailable. Try refreshing this view.';
   if (error.problem.status === 401 || error.problem.category === 'authority')

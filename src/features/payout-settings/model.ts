@@ -27,7 +27,7 @@ export const statusText: Record<Receiving['data']['state'], [string, string]> = 
     'The provider result needs to be reconciled. Check current status before taking another setup action.',
   ],
   restricted: ['Restricted', 'The provider has not confirmed all requirements for receiving.'],
-  ready: ['Receiving verified', 'The provider confirmed receiving in the test environment.'],
+  ready: ['Connected', 'The provider confirmed receiving in the test environment.'],
   unavailable: [
     'Verification unavailable',
     'Current receiving capability could not be confirmed. Verify again before relying on it.',

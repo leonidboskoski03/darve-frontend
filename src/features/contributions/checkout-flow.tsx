@@ -9,6 +9,7 @@ import {
   type ContributionRuntime,
   type PublicChallengeDto,
 } from '@/services/contributions/index';
+import { viewerAlert } from './viewer-alert';
 
 export function CheckoutFlow({
   runtime,
@@ -47,8 +48,13 @@ export function CheckoutFlow({
         .map((row) => row.provider) ?? []);
   if (!held && (!current || !current.checkoutAvailability.available)) return null;
   return (
-    <section className="contribution-checkout" aria-labelledby="prepare-checkout-heading">
-      <h2 id="prepare-checkout-heading">Other ways to pay</h2>
+    <section
+      className="contribution-checkout contribution-checkout--alt"
+      aria-labelledby="prepare-checkout-heading"
+    >
+      <h2 id="prepare-checkout-heading" className="contribution-checkout__title">
+        Redirect checkout
+      </h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -114,7 +120,9 @@ export function CheckoutFlow({
             </span>
           </label>
         </fieldset>
-        {!!error && <p role="alert">{checkoutMessage(error)}</p>}
+        {!!error && viewerAlert(checkoutMessage(error)) && (
+          <p role="alert">{viewerAlert(checkoutMessage(error))}</p>
+        )}
         {uncertain && (
           <p>
             Keep this page open to retain the original request. A deliberate retry uses the same

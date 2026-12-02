@@ -116,7 +116,7 @@ function ProductPage({
     <div className="shop-product">
       <div className="shop-product__top">
         <button type="button" className="shop-product__back" onClick={onBack}>
-          ← Store
+          ← Shop
         </button>
         {balance}
       </div>
@@ -209,17 +209,15 @@ export function Shop({ balance }: { balance: ReactNode }) {
         <>
           <header className="shop-intro">
             <div className="shop-intro__row">
-              <div className="shop-tabs" role="tablist" aria-label="Shop sections">
-                <button type="button" role="tab" className="shop-tabs__tab is-active" aria-selected>
-                  Overlays
-                </button>
+              <div className="shop-intro__copy">
+                <p className="shop-intro__kicker">Catalogue</p>
+                <p>Compact is yours. Unlock Glass or Sky when you want a new look on stream.</p>
               </div>
               {balance}
             </div>
-            <p>Compact is yours. Unlock Glass or Sky when you want a new look on stream.</p>
           </header>
 
-          <section className="shop-grid" aria-label="Overlays">
+          <section className="shop-grid" aria-label="Catalogue">
             {shopFamilies.map((family) => (
               <ProductCard key={family.id} family={family} onOpen={() => setOpenId(family.id)} />
             ))}

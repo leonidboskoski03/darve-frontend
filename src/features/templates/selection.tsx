@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/button';
-import { Panel } from '@/design-system/panel';
 import { catalogueTemplate, resolveOverlayTemplate } from '@/entities/overlay-template/index';
 import type {
   TemplateSelectionClient,
@@ -95,49 +94,52 @@ export function TemplateSelection({
   );
   const current = value ? resolveOverlayTemplate(value.data) : null;
   return (
-    <Panel
-      title="OBS template"
-      description="Use a verified owned template. Layout and challenge selection are separate."
-    >
+    <section className="templates-section" aria-labelledby="templates-obs-heading">
+      <header className="templates-section__head">
+        <h2 id="templates-obs-heading">Active OBS style</h2>
+        <p>Use an owned template. Position, size and challenge stay separate.</p>
+      </header>
       {value && !error ? (
         <>
-          <p>
+          <p className="templates-selected">
             Selected:{' '}
             <strong>
               {catalogueTemplate(value.data.templateId, value.data.assetVersion)?.name ??
                 value.data.templateId}
             </strong>
           </p>
-          {!current && (
+          {!current ? (
             <p className="templates-warning" role="status">
               The selected template is unavailable or unsupported by this build. OBS hides it.
               Select an available supported template to restore the card.
             </p>
-          )}
+          ) : null}
         </>
       ) : (
-        <p role={error ? 'alert' : 'status'}>
+        <p role={error ? 'alert' : 'status'} className="templates-muted">
           {error
             ? 'The current template could not be verified. Refresh before selecting.'
             : 'Checking the selected OBS template…'}
         </p>
       )}
-      {state.phase === 'unconfirmed' && (
-        <p role="status">
+      {state.phase === 'unconfirmed' ? (
+        <p role="status" className="templates-muted">
           Selection result unconfirmed. Refresh the selected template before making a new decision.
-          This request will not be replayed automatically.
         </p>
-      )}
-      {state.phase === 'checked' && (
-        <p role="status">
-          Current selection checked. If you still want a different template, review a new selection
-          using the latest version.
+      ) : null}
+      {state.phase === 'checked' ? (
+        <p role="status" className="templates-muted">
+          Current selection checked. Review a new selection if you want a different template.
         </p>
-      )}
-      {state.phase === 'confirmed' && <p role="status">Template selection verified.</p>}
-      {state.attempt && ['review', 'sending'].includes(state.phase) && (
+      ) : null}
+      {state.phase === 'confirmed' ? (
+        <p role="status" className="templates-muted">
+          Template selection verified.
+        </p>
+      ) : null}
+      {state.attempt && ['review', 'sending'].includes(state.phase) ? (
         <Review key={state.attempt.input.templateId + state.phase} client={client} state={state} />
-      )}
+      ) : null}
       <div className="templates-actions">
         {available
           ?.filter((item) => item.id !== value?.data.templateId)
@@ -151,13 +153,13 @@ export function TemplateSelection({
                 if (resources && value) client.prepare(resources, value, item.id);
               }}
             >
-              Select {item.displayName}
+              Use {item.displayName}
             </Button>
           ))}
         <Button tone="quiet" disabled={fetching || state.phase === 'sending'} onClick={refresh}>
-          Refresh selected template
+          Refresh selection
         </Button>
       </div>
-    </Panel>
+    </section>
   );
 }

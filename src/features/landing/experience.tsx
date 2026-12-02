@@ -81,9 +81,10 @@ export function Experience() {
   const selected = CHALLENGES[activeChallenge]!;
   const overlayPreviewSrc =
     `/tests/fixtures/showcase.html` +
-    `?template=stardust_darve` +
+    `?template=darve_compact` +
     `&scene=funding` +
     `&controls=0` +
+    `&surface=clear` +
     `&qr=0` +
     `&position=bottom_right` +
     `&scale=${overlayScale}` +
@@ -161,11 +162,12 @@ export function Experience() {
             <iframe
               key={selected.name}
               className="dv64-overlay-frame"
-              title={`Darve Stardust overlay preview: ${selected.name}`}
+              title={`Darve overlay preview: ${selected.name}`}
               src={overlayPreviewSrc}
               loading="lazy"
               referrerPolicy="no-referrer"
-              style={{ backgroundColor: 'transparent', colorScheme: 'normal' }}
+              allowTransparency
+              style={{ backgroundColor: 'transparent', colorScheme: 'only light' }}
             />
           ) : (
             <div className="dv64-overlay-frame" aria-hidden="true" />

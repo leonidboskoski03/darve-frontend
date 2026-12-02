@@ -115,7 +115,7 @@ html.lenis.lenis-scrolling iframe {
   color: #fff;
 }
 
-/* Concept 70 CONNECT pill + provider menu. Menu links still go to /authorize. */
+/* Concept 70 CONNECT pill + provider menu. Design preview: connectHref → /wizard. */
 .landing-connect {
   position: relative;
   z-index: 5;

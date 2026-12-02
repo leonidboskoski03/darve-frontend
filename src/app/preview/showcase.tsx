@@ -343,19 +343,28 @@ export function Showcase() {
   ]);
 
   const stage = params.get('stage') === 'dark' ? 'dark' : null;
+  const surface = params.get('surface') === 'clear' ? 'clear' : null;
 
   useEffect(() => {
     if (controls) return;
+    // Chromium paints an opaque dark canvas for transparent iframes when
+    // color-scheme is dark — force normal so the host stream scene shows through.
+    const clear = surface === 'clear' || stage !== 'dark';
     document.documentElement.style.background = stage === 'dark' ? '#080809' : 'transparent';
     document.body.style.background = stage === 'dark' ? '#080809' : 'transparent';
+    document.documentElement.style.colorScheme = clear ? 'normal' : 'dark';
+    document.body.style.colorScheme = clear ? 'normal' : 'dark';
     if (stage) document.documentElement.dataset.stage = stage;
     else delete document.documentElement.dataset.stage;
-  }, [controls, stage]);
+    if (surface) document.documentElement.dataset.surface = surface;
+    else delete document.documentElement.dataset.surface;
+  }, [controls, stage, surface]);
 
   return (
     <div
       className={controls ? 'showcase showcase-framed' : 'showcase showcase-embed'}
       data-stage={stage ?? undefined}
+      data-surface={surface ?? undefined}
     >
       {controls && (
         <header className="showcase-controls" aria-label="Template showcase controls">

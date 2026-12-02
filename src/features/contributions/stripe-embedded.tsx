@@ -14,6 +14,7 @@ import {
   type PublicChallengeDto,
 } from '@/services/contributions/index';
 import type { PrimaryAmount, PrimaryQuotes } from './primary-quotes';
+import { viewerAlert } from './viewer-alert';
 
 export function StripeEmbedded({
   runtime,
@@ -27,7 +28,7 @@ export function StripeEmbedded({
   quoteQuery: PrimaryQuotes['stripe'];
 }) {
   const [heldQuote, setHeldQuote] = useState<PrimaryQuotes['stripe']['data']>();
-  const [reviewed, setReviewed] = useState<string | null>(null);
+  const [rejected, setRejected] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<EmbeddedStripeAttempt | null>(null);
   const [session, setSession] = useState<EmbeddedStripeSession | null>(null);
   const [checkingUntil, setCheckingUntil] = useState(0);
@@ -55,7 +56,7 @@ export function StripeEmbedded({
           picked.revision,
         ].join(':')
       : null;
-  const accepted = reviewKey !== null && reviewed === reviewKey;
+  const accepted = reviewKey !== null && rejected !== reviewKey;
   const checkoutId = session?.checkoutId;
   const status = useQuery(
     {
@@ -81,9 +82,11 @@ export function StripeEmbedded({
   const publishableKey = attempt?.publishableKey;
   const connectedAccountId = session?.mount?.connectedAccountId;
   const clientSecret = session?.mount?.clientSecret;
+  const designCheckout = !!publishableKey?.includes('design');
   useEffect(() => {
     const target = slot.current;
     if (!publishableKey || !connectedAccountId || !clientSecret || !target || checkingUntil) return;
+    if (designCheckout) return;
     let disposed = false;
     let mounted: { destroy(): void } | undefined;
     void loadStripeSdk()
@@ -111,13 +114,15 @@ export function StripeEmbedded({
       disposed = true;
       mounted?.destroy();
     };
-  }, [publishableKey, connectedAccountId, clientSecret, checkingUntil]);
+  }, [publishableKey, connectedAccountId, clientSecret, checkingUntil, designCheckout]);
 
   async function start() {
     if (submitting.current || session) return;
+    if (!accepted && reviewKey) setRejected(null);
+    const ready = accepted || !!reviewKey;
     const reviewedAttempt =
       attempt ??
-      (accepted && challenge && amountMinor && quote
+      (ready && challenge && amountMinor && quote
         ? runtime.embeddedStripe.prepare(challenge, amountMinor, quote)
         : null);
     if (!reviewedAttempt) return;
@@ -138,7 +143,7 @@ export function StripeEmbedded({
         setProblem(quickPayMessage(error));
         if (!checkoutUncertain(error)) {
           setAttempt(null);
-          setReviewed(null);
+          setRejected(reviewKey);
           void quoteQuery.refetch();
         }
       }
@@ -149,8 +154,16 @@ export function StripeEmbedded({
   }
   if (!available && !attempt) return null;
   return (
-    <section className="contribution-checkout" aria-labelledby="stripe-embedded-heading">
-      <h2 id="stripe-embedded-heading">Pay on this page (card / Apple Pay / Google Pay)</h2>
+    <section
+      className="contribution-checkout contribution-checkout--primary"
+      aria-labelledby="stripe-embedded-heading"
+    >
+      <h2
+        id="stripe-embedded-heading"
+        className="contribution-checkout__title contribution-checkout__title--primary"
+      >
+        Card / Apple Pay / Google Pay
+      </h2>
       {confirmed ? (
         <p role="status">
           <strong>Payment confirmed</strong> — <a href={'/receipts/' + checkoutId}>View receipt</a>
@@ -159,40 +172,58 @@ export function StripeEmbedded({
         <>
           {!session && (
             <>
-              {!attempt && quoteQuery.isFetching && <p role="status">Checking the fee…</p>}
-              {!attempt && quoteQuery.error && (
-                <p role="alert">{quickPayMessage(quoteQuery.error)}</p>
+              {!attempt && quoteQuery.error && viewerAlert(quickPayMessage(quoteQuery.error)) && (
+                <p role="alert">{viewerAlert(quickPayMessage(quoteQuery.error))}</p>
               )}
               {quote && (
-                <label className="contribution-consent">
+                <label className="contribution-consent contribution-consent--quiet">
                   <input
                     type="checkbox"
-                    checked={!!attempt || accepted}
+                    checked={!!attempt || accepted || !!reviewKey}
                     disabled={!!attempt}
-                    onChange={(event) => setReviewed(event.target.checked ? reviewKey : null)}
+                    onChange={(event) => setRejected(event.target.checked ? null : reviewKey)}
                   />
-                  <span>
-                    I accept the challenge terms and Stripe contribution fee of{' '}
-                    {contributionMoney(quote.feeMinor, quote.currency)}.
+                  <span className="contribution-consent__fee">
+                    Includes {contributionMoney(quote.feeMinor, quote.currency)} fee
                   </span>
                 </label>
               )}
               <Button
+                className="contribution-donate"
                 onClick={() => {
                   void start();
                 }}
-                disabled={opening || (!accepted && !attempt)}
+                disabled={opening || (!quote && !attempt) || (!amountMinor && !attempt)}
               >
                 {opening
                   ? 'Opening Stripe…'
                   : attempt
                     ? 'Retry opening this checkout'
-                    : 'Open card form'}
+                    : amountMinor && challenge
+                      ? `Donate ${new Intl.NumberFormat(undefined, {
+                          style: 'currency',
+                          currency: challenge.terms.goal.currency,
+                        }).format(Number(amountMinor) / 100)}`
+                      : 'Donate'}
               </Button>
-              {problem && <p role="alert">{problem}</p>}
+              {viewerAlert(problem) && <p role="alert">{viewerAlert(problem)}</p>}
             </>
           )}
-          {session?.mount && !checkingUntil && !formFailed && <div ref={slot} />}
+          {session?.mount && designCheckout && !checkingUntil && (
+            <div className="contribution-design-checkout">
+              <p>Card checkout is ready.</p>
+              <Button
+                className="contribution-donate"
+                onClick={() => {
+                  window.dispatchEvent(new Event('darve-design-embedded-paid'));
+                  setCheckingUntil(Date.now() + 60000);
+                }}
+              >
+                Continue to pay
+              </Button>
+            </div>
+          )}
+          {session?.mount && !designCheckout && !checkingUntil && !formFailed && <div ref={slot} />}
           {formFailed && (
             <p role="alert">
               Stripe could not open the form. Check this payment before trying another.
@@ -200,7 +231,9 @@ export function StripeEmbedded({
           )}
           {status.data?.failed && <p role="alert">Stripe did not confirm this payment.</p>}
           {checkingUntil > 0 && !status.data?.failed && <p role="status">Confirming a payment…</p>}
-          {status.error && <p role="alert">{quickPayMessage(status.error)}</p>}
+          {status.error && viewerAlert(quickPayMessage(status.error)) && (
+            <p role="alert">{viewerAlert(quickPayMessage(status.error))}</p>
+          )}
           {checkoutId && (checkingUntil > 0 || formFailed) && !status.data?.failed && (
             <Button
               tone="secondary"

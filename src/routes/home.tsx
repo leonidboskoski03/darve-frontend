@@ -13,7 +13,9 @@ export function PublicHome() {
   useEffect(() => {
     document.title = 'Darve — Make Your Stream Legendary';
   }, []);
-  return <Landing connectHref="/authorize" />;
+  // Design lane: Connect → Wizard → Dashboard. Real OAuth still enters via /authorize
+  // when Leonid wires provider return; landing CTA previews the wizard first.
+  return <Landing connectHref="/wizard" />;
 }
 
 function SignedInEntry() {
@@ -30,12 +32,14 @@ function SignedInEntry() {
   }, [willResume]);
   if (willResume) return <Navigate replace to={returnTo} />;
   if (snapshot.phase === 'loading') return <LoadingState label="Checking your session" />;
+  // After Connect → Wizard, signed-in home lands on the dashboard (design preview).
   if (snapshot.phase === 'authenticated')
-    return <Navigate replace to={{ pathname: '/onboarding', search: callback }} />;
+    return <Navigate replace to={{ pathname: '/dashboard', search: callback }} />;
   if (callback) {
     const query = new URLSearchParams(callback);
     if (returnTo) query.set('returnTo', returnTo);
-    return <Navigate replace to={{ pathname: '/authorize', search: '?' + query.toString() }} />;
+    // Design preview: provider return continues into the setup wizard.
+    return <Navigate replace to={{ pathname: '/wizard', search: '?' + query.toString() }} />;
   }
   return <PublicHome />;
 }

@@ -318,8 +318,10 @@
   color: #fff;
 }
 .collection-platform:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline: none;
+}
+.collection-platform:focus-within:not(:has(:checked)) {
+  border-color: color-mix(in srgb, var(--color-brand-readable) 55%, var(--color-control-border));
 }
 .collection-platform input {
   position: absolute;

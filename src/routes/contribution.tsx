@@ -9,6 +9,7 @@ import {
   ViewerLink,
 } from '@/features/contributions/index';
 import type { ContributionRuntime } from '@/services/contributions/index';
+import '@fontsource/syne/latin-700.css';
 
 function Configured({ runtime }: { runtime: ContributionRuntime }) {
   const { publicId, checkoutId, slug } = useParams(),
@@ -31,14 +32,13 @@ function Configured({ runtime }: { runtime: ContributionRuntime }) {
       </a>
       <aside className="contribution-brand-rail">
         <a href="/">
-          <Brand />
+          <Brand wordmark />
         </a>
-        <p>
+        <p className="contribution-brand-rail__tagline">
           good ideas.
           <br />
           shared moments.
         </p>
-        <small>Made for viewers. Built for streamers.</small>
       </aside>
       <main id="main-content" ref={main} tabIndex={-1} className="contribution-main">
         {slug ? (

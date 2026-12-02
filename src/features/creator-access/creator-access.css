@@ -4,6 +4,10 @@
   min-height: 70svh;
   padding: var(--space-12) var(--space-6) var(--space-16);
 }
+.creator-access--workspace {
+  min-height: 0;
+  padding: 0;
+}
 .creator-card {
   position: relative;
   background: var(--color-surface);
@@ -145,29 +149,40 @@
 }
 .creator-connections {
   position: relative;
-  max-width: 70rem;
-  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
 }
 .creator-connections__header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-6);
-  margin-bottom: var(--space-6);
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
 }
 .creator-connections__header .creator-step {
   margin-top: 0;
 }
 .creator-connections__header .creator-description {
-  margin: 0;
-  max-width: 42rem;
+  margin: 0.35rem 0 0;
+  max-width: none;
+  white-space: nowrap;
 }
 .creator-connection-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-5);
-  margin-bottom: var(--space-6);
+  margin-bottom: 0.45rem;
+}
+.creator-connections .creator-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
 }
 .creator-provider-card header {
   display: flex;
@@ -220,6 +235,10 @@
   }
   .creator-provider-card {
     padding: var(--space-6);
+  }
+  .creator-connections__header .creator-description,
+  .creator-connections .creator-note {
+    white-space: normal;
   }
 }
 @media (max-width: 30rem) {

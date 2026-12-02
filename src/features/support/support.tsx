@@ -10,17 +10,17 @@ export function Support({
   id,
   onOpen,
   onList,
-  onContext,
 }: {
   session: CreatorSession;
   id?: string | undefined;
   onOpen: (id: string) => void;
   onList: () => void;
-  onContext: (context: SupportContext) => void;
+  /** Route still passes this; related-context UI is not shown in the design lane. */
+  onContext?: (context: SupportContext) => void;
 }) {
   const client = useMemo(() => createSupportClient(session), [session]);
   return id ? (
-    <TicketThread key={id} client={client} id={id} onList={onList} onContext={onContext} />
+    <TicketThread key={id} client={client} id={id} onList={onList} />
   ) : (
     <TicketList client={client} onOpen={onOpen} />
   );

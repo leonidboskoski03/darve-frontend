@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
-import {
-  contributionMessage,
-  contributionMoney,
-  type ContributionRuntime,
-} from '@/services/contributions/index';
+import { contributionMessage, type ContributionRuntime } from '@/services/contributions/index';
 import './contributions.css';
-import { ChallengeDetails } from './challenge-details';
 import { ChallengeSummary } from './challenge-summary';
 import { CheckoutFlow } from './checkout-flow';
 import { AmountPicker } from './primary-amount';
 import { usePrimaryQuotes } from './primary-quotes';
 import { QuickPay } from './quick-pay';
 import { StripeEmbedded } from './stripe-embedded';
+
+type PayMethod = 'stripe' | 'paypal';
 
 export function Contribution({
   runtime,
@@ -24,7 +22,9 @@ export function Contribution({
   publicId: string;
   onReceipt: (id: string) => void;
 }) {
-  const [amount, setAmount] = useState({ text: '', revision: 0 });
+  const [amount, setAmount] = useState({ text: '10', revision: 0 });
+  const [guestName, setGuestName] = useState('');
+  const [method, setMethod] = useState<PayMethod>('stripe');
   const query = useQuery(
     {
       queryKey: ['public-challenge', publicId],
@@ -40,19 +40,12 @@ export function Contribution({
   const read = !query.isError ? query.data : undefined;
   const value = read?.data;
   const quotes = usePrimaryQuotes(runtime, value, amount.text);
-  const fees = [quotes.paypal.data, quotes.stripe.data].map((quote) =>
-    quote && value && quote.currency === value.terms.goal.currency
-      ? contributionMoney(quote.feeMinor, quote.currency)
-      : null,
+  const stripeReady = !!value?.availablePaymentProviders.some(
+    ({ provider, availability }) => provider === 'stripe' && availability.available,
   );
-  const [paypalFee, stripeFee] = fees;
-  const sharedFee = paypalFee ?? stripeFee;
-  const fee =
-    paypalFee && stripeFee && paypalFee !== stripeFee
-      ? 'Darve fee: PayPal ' + paypalFee + ' / Stripe ' + stripeFee
-      : sharedFee
-        ? 'Includes ' + sharedFee + ' Darve fee'
-        : null;
+  const paypalReady = !!value?.availablePaymentProviders.some(
+    ({ provider, availability }) => provider === 'paypal' && availability.available,
+  );
   const refresh = query.refetch;
   const closesAt = value?.fundingWindow?.effectiveClosesAt ?? value?.terms.fundingClosesAt;
   const serverTime = read?.serverTime;
@@ -64,6 +57,17 @@ export function Contribution({
     const timer = window.setTimeout(() => void refresh(), Math.min(remaining, 2_147_483_647));
     return () => window.clearTimeout(timer);
   }, [pending, serverTime, closesAt, refresh]);
+  const checkoutOpen = !!value?.checkoutAvailability.available;
+  const activeMethod: PayMethod =
+    method === 'stripe'
+      ? stripeReady || !paypalReady
+        ? 'stripe'
+        : 'paypal'
+      : paypalReady || !stripeReady
+        ? 'paypal'
+        : 'stripe';
+  const showStripe = activeMethod === 'stripe';
+  const showPaypal = activeMethod === 'paypal';
   return (
     <>
       {read ? (
@@ -84,38 +88,120 @@ export function Contribution({
           )}
         </header>
       )}
-      {value?.checkoutAvailability.available && (
-        <AmountPicker
-          amount={amount.text}
-          currency={value.terms.goal.currency}
-          onAmount={(text) => setAmount((current) => ({ text, revision: current.revision + 1 }))}
+      {value && checkoutOpen && (
+        <>
+          <AmountPicker
+            amount={amount.text}
+            currency={value.terms.goal.currency}
+            onAmount={(text) => setAmount((current) => ({ text, revision: current.revision + 1 }))}
+          />
+          <label className="contribution-guest-name ds-field">
+            <span className="ds-field__label">Your name (optional)</span>
+            <input
+              className="ds-input"
+              type="text"
+              name="guest-display-name"
+              autoComplete="nickname"
+              placeholder="your_username"
+              value={guestName}
+              onChange={(event) => setGuestName(event.target.value)}
+            />
+          </label>
+          {(stripeReady || paypalReady) && (
+            <div className="contribution-pay-toggle" role="group" aria-label="Pay with">
+              {stripeReady && (
+                <button
+                  type="button"
+                  className="contribution-pay-toggle__btn"
+                  aria-pressed={activeMethod === 'stripe'}
+                  onClick={() => setMethod('stripe')}
+                >
+                  Stripe
+                </button>
+              )}
+              {paypalReady && (
+                <button
+                  type="button"
+                  className="contribution-pay-toggle__btn"
+                  aria-pressed={activeMethod === 'paypal'}
+                  onClick={() => setMethod('paypal')}
+                >
+                  PayPal
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {showStripe && (
+        <StripeEmbedded
+          runtime={runtime}
+          challenge={value ?? null}
+          picked={amount}
+          quoteQuery={quotes.stripe}
         />
       )}
-      {read && (
-        <ChallengeDetails
-          value={read.data}
-          serverTime={read.serverTime}
-          fee={fee}
-          refreshing={query.isFetching}
-          refresh={() => void refresh()}
+      {showPaypal && (
+        <QuickPay
+          runtime={runtime}
+          challenge={value ?? null}
+          picked={amount}
+          quoteQuery={quotes.paypal}
         />
       )}
-      <QuickPay
-        runtime={runtime}
-        challenge={value ?? null}
-        picked={amount}
-        quoteQuery={quotes.paypal}
-      />
-      <StripeEmbedded
-        runtime={runtime}
-        challenge={value ?? null}
-        picked={amount}
-        quoteQuery={quotes.stripe}
-      />
-      <CheckoutFlow runtime={runtime} current={value ?? null} onReceipt={onReceipt} />
-      <p className="contribution-footnote">
-        Already contributed? <a href="/receipts">Find your receipt</a> in the original browser.
-      </p>
+      {checkoutOpen && (
+        <p className="contribution-secure">
+          <span className="contribution-secure__icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <rect
+                x="3.5"
+                y="7"
+                width="9"
+                height="6.5"
+                rx="1.2"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          {showPaypal
+            ? 'Secure payment powered by PayPal · No account required'
+            : 'Secure payment powered by Stripe · No account required'}
+        </p>
+      )}
+      {!checkoutOpen && (
+        <>
+          <QuickPay
+            runtime={runtime}
+            challenge={value ?? null}
+            picked={amount}
+            quoteQuery={quotes.paypal}
+          />
+          <StripeEmbedded
+            runtime={runtime}
+            challenge={value ?? null}
+            picked={amount}
+            quoteQuery={quotes.stripe}
+          />
+          <CheckoutFlow runtime={runtime} current={value ?? null} onReceipt={onReceipt} />
+        </>
+      )}
+      <footer className="contribution-footer">
+        <p className="contribution-footer__powered">
+          Powered by <Brand filled />
+        </p>
+        <nav className="contribution-footer__links" aria-label="Legal">
+          <a href="/legal/terms">Terms of Service</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/safety">Safety Guidelines</a>
+        </nav>
+      </footer>
     </>
   );
 }

@@ -20,6 +20,7 @@ import { wire } from '../../src/services/realtime/analysis-live.test-support';
 import {
   analyticsFixture,
   dashboardFixture,
+  declarationFixture,
   reportingChallenge,
   reportingIds,
 } from '../../src/services/reporting/fixture.test-helper';
@@ -73,19 +74,44 @@ function stream(response: ServerResponse, frames: string) {
   response.once('close', () => clearInterval(timer));
 }
 
+function liveChallenge(mode: DesignState) {
+  if (mode !== 'dashboardGoalNotReached' && mode !== 'dashboardGoalReached') return null;
+  const challenge = reportingChallenge();
+  challenge.id = reportingIds.challenge;
+  challenge.terms.text = 'Design a postcard from a fictional city';
+  challenge.terms.goal = { amountMinor: '1000', currency: 'EUR' };
+  challenge.terms.fundingClosesAt = time(1_800_000);
+  challenge.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
+  if (mode === 'dashboardGoalReached') {
+    challenge.funding.state = 'funded';
+    challenge.funding.confirmedGross = '1000';
+    challenge.funding.eligibleGross = '1000';
+    challenge.funding.remainingContributions = '0';
+    challenge.funding.goalReachedAt = time(-60_000);
+    challenge.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+    challenge.performance.state = 'awaiting_performance';
+  } else {
+    challenge.funding.state = 'pending';
+    challenge.funding.confirmedGross = '0';
+    challenge.funding.eligibleGross = '0';
+    challenge.funding.remainingContributions = '1000';
+    challenge.funding.goalReachedAt = null;
+    challenge.funding.checkoutAvailability = { available: true };
+    challenge.performance.state = 'awaiting_funding';
+  }
+  return challenge;
+}
+
 function createScenario(mode: DesignState) {
-  const activeRound: 'collecting' | 'closed' | null =
-    mode === 'collecting'
-      ? 'collecting'
-      : ['ended', 'review', 'accept'].includes(mode)
-        ? 'closed'
-        : null;
+  const activeRound: 'collecting' | 'closed' | null = null;
   return {
     mode,
-    termsAccepted: mode !== 'onboarding',
-    loggedOut: mode === 'signIn',
+    termsAccepted: true,
+    loggedOut: false,
     activeRound,
     ideas: review(),
+    liveChallenge: liveChallenge(mode),
+    completedChallenges: [] as ReturnType<typeof reportingChallenge>[],
     preferences: (() => {
       const preferences = defaultOverlay().preferences;
       if (!('template' in preferences)) return preferences;
@@ -115,6 +141,7 @@ function createScenario(mode: DesignState) {
       challengeId: null as string | null,
     },
     startedReceipt: null as ReturnType<typeof c.CheckoutResponseSchema.parse>['data'] | null,
+    embeddedPaid: false,
   };
 }
 
@@ -130,7 +157,7 @@ export function designPreview(origin: string): Plugin {
       .find((part) => part.startsWith(stateCookie + '='));
     const browserId = cookie?.slice(stateCookie.length + 1) ?? randomUUID();
     const existing = scenarios.get(browserId);
-    const preview = existing ?? createScenario('demo');
+    const preview = existing ?? createScenario('dashboard');
     const mode = preview.mode;
     if (!existing && request.headers.accept?.includes('text/html')) {
       scenarios.set(browserId, preview);
@@ -186,6 +213,11 @@ export function designPreview(origin: string): Plugin {
         'Set-Cookie',
         stateCookie + '=' + browserId + '; Path=/; HttpOnly; SameSite=Strict',
       );
+      return empty();
+    }
+    if (path === '/__design/embedded-paid' && method === 'POST') {
+      preview.embeddedPaid = true;
+      scenarios.set(browserId, preview);
       return empty();
     }
     if (!path.startsWith('/api/')) return next();
@@ -244,9 +276,8 @@ export function designPreview(origin: string): Plugin {
     const payoutMatch = /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh))?$/.exec(path);
     if (payoutMatch && (method === 'GET' || (method === 'POST' && payoutMatch[2]))) {
       const provider = payoutMatch[1] as keyof typeof payoutSchemas;
-      const payoutState =
-        mode === 'pending' ? 'pending' : mode === 'attention' ? 'restricted' : 'ready';
-      const ready = payoutState === 'ready';
+      const payoutState = 'ready' as const;
+      const ready = true;
       return reply(payoutSchemas[provider], {
         environment: 'test',
         state: payoutState,
@@ -255,6 +286,11 @@ export function designPreview(origin: string): Plugin {
         currencies: ready ? ['EUR', 'USD'] : [],
         observedAt: time(),
         validUntil: time(600_000),
+        ...(ready
+          ? {
+              accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q',
+            }
+          : {}),
         ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
       });
     }
@@ -353,15 +389,18 @@ export function designPreview(origin: string): Plugin {
     }
 
     const history = reportingChallenge();
-    history.terms.text = 'Design a postcard from a fictional city';
-    history.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
+    history.id = 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9';
+    history.terms.text = 'Play a match with eyes closed challenge';
+    history.authors = [{ provider: 'twitch', displayName: 'NextLevelTV' }];
+    history.performance.state = 'declared_complete';
+    history.performance.declaredAt = time(-86_400_000);
     const challenge = challengeFixture();
     challenge.data.terms.text = titles[0]!;
     const accepted = preview.ideas.items.some((item) => item.selectedChallengeId);
     if (path === '/api/challenges' && method === 'GET')
       return reply(
         c.ChallengePageResponseSchema,
-        page([history, ...(accepted ? [challenge.data] : [])]),
+        page([...preview.completedChallenges, history, ...(accepted ? [challenge.data] : [])]),
       );
     const queued = reportingChallenge();
     queued.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
@@ -369,29 +408,55 @@ export function designPreview(origin: string): Plugin {
     queued.terms.text = 'Play a match with eyes closed challenge';
     queued.authors = [{ provider: 'twitch', displayName: 'NextLevelTV' }];
     queued.funding.state = 'pending';
+    queued.performance.state = 'awaiting_funding';
     const queuedTwo = reportingChallenge();
     queuedTwo.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2';
     queuedTwo.acceptedAt = new Date().toISOString();
     queuedTwo.terms.text = 'Speedrun the tutorial with a controller upside down';
     queuedTwo.authors = [{ provider: 'twitch', displayName: 'pixelotter' }];
     queuedTwo.funding.state = 'pending';
+    queuedTwo.performance.state = 'awaiting_funding';
     const queuedThree = reportingChallenge();
     queuedThree.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee3';
     queuedThree.acceptedAt = new Date().toISOString();
     queuedThree.terms.text = 'Draw your chat’s worst idea in 60 seconds';
     queuedThree.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
     queuedThree.funding.state = 'pending';
-    if (path === '/api/challenges/current' && method === 'GET')
+    queuedThree.performance.state = 'awaiting_funding';
+    if (path === '/api/challenges/current' && method === 'GET') {
+      const live = preview.liveChallenge;
       return reply(
         c.ChallengePageResponseSchema,
-        page(
-          accepted
-            ? [challenge.data, queued, queuedTwo, queuedThree]
-            : [queued, queuedTwo, queuedThree],
-        ),
+        page(live ? [live] : accepted ? [challenge.data] : []),
       );
+    }
+    if (
+      path === '/api/challenges/' + reportingIds.challenge + '/completion-declarations' &&
+      method === 'POST'
+    ) {
+      const live = preview.liveChallenge;
+      if (!live || live.id !== reportingIds.challenge) return failure('NOT_FOUND', 404);
+      live.performance.state = 'declared_complete';
+      live.performance.declaredAt = time();
+      live.performance.revision = live.performance.revision + 1;
+      preview.completedChallenges = [live, ...preview.completedChallenges];
+      preview.liveChallenge = null;
+      const declared = declarationFixture();
+      declared.data.challengeId = live.id;
+      declared.data.termsVersion = live.terms.version;
+      declared.data.broadcastId = live.stream.broadcastId;
+      declared.data.declaredAt = live.performance.declaredAt;
+      declared.serverTime = time();
+      return send(c.CompletionResponseSchema, declared);
+    }
     if (path === '/api/challenges/' + reportingIds.challenge && method === 'GET')
-      return reply(c.ChallengeResponseSchema, history);
+      return reply(
+        c.ChallengeResponseSchema,
+        preview.liveChallenge?.id === reportingIds.challenge
+          ? preview.liveChallenge
+          : (preview.completedChallenges.find((item) => item.id === reportingIds.challenge) ??
+              history),
+      );
     if (path === '/api/challenges/' + queued.id && method === 'GET')
       return reply(c.ChallengeResponseSchema, queued);
     if (path === '/api/challenges/' + queuedTwo.id && method === 'GET')
@@ -405,6 +470,37 @@ export function designPreview(origin: string): Plugin {
     if (path === '/api/dashboard/summary' && method === 'GET') {
       const summary = dashboardFixture();
       summary.period.timeZone = url.searchParams.get('timeZone') ?? 'UTC';
+      // Design preview: human-scale tip totals (minor units → exactly 2 decimals).
+      summary.history.contributionsByCurrency = [
+        {
+          currency: 'EUR',
+          paymentCount: 12,
+          grossContributions: '953',
+          deadlineEligibleGross: '900',
+          lateGross: '50',
+          timingUnclassifiedGross: '3',
+          refundedGross: '0',
+          reversedGross: '0',
+          adjustedGross: null,
+          remainingContributions: null,
+          adjustmentReviewRequired: false,
+          adjustmentInconsistent: false,
+        },
+        {
+          currency: 'USD',
+          paymentCount: 8,
+          grossContributions: '4525',
+          deadlineEligibleGross: '4300',
+          lateGross: '200',
+          timingUnclassifiedGross: '25',
+          refundedGross: '0',
+          reversedGross: '0',
+          adjustedGross: null,
+          remainingContributions: null,
+          adjustmentReviewRequired: false,
+          adjustmentInconsistent: false,
+        },
+      ];
       return reply(c.DashboardResponseSchema, summary);
     }
 
@@ -464,14 +560,13 @@ export function designPreview(origin: string): Plugin {
       c.OverlayBootstrapInputSchema.parse(await readBody(request));
       return reply(c.OverlayBootstrapResponseSchema, { displayId, grantId });
     }
-    const overlayMode = mode === 'obs' || mode === 'demo' ? 'overlayFunding' : mode;
     if (path === overlayPath + '/snapshot' && method === 'GET')
       return send(
         c.OverlaySnapshotV2ResponseSchema,
-        overlay(origin, overlayMode, preview.preferences),
+        overlay(origin, 'funding', preview.preferences),
       );
     if (path === overlayPath + '/events' && method === 'GET') {
-      const frame = overlay(origin, overlayMode, preview.preferences);
+      const frame = overlay(origin, 'funding', preview.preferences);
       const initial = c.OverlayEventV2Schema.parse(makeEvent(frame, 'resync_required'));
       return stream(response, wireEvent(initial));
     }
@@ -479,6 +574,83 @@ export function designPreview(origin: string): Plugin {
     const publicPath = '/api/public/challenges/' + contributionIds.public;
     if (path === publicPath && method === 'GET')
       return reply(c.PublicChallengeResponseSchema, publicChallenge(origin, 'contribution'));
+    const quoteAmount = () =>
+      new URL(request.url ?? '', origin).searchParams.get('amountMinor') ?? '1000';
+    if (path === publicPath + '/stripe-embedded/quote' && method === 'GET') {
+      quoteAmount();
+      return send(c.StripeEmbeddedQuoteResponseSchema, {
+        publishableKey: 'pk_test_designembedded01',
+        connectedAccountId: 'acct_design_embedded',
+        agreementId: contributionIds.other,
+        currency: 'EUR',
+        feeMinor: '70',
+      });
+    }
+    if (path === publicPath + '/paypal-quick/quote' && method === 'GET') {
+      quoteAmount();
+      return send(c.PayPalQuickQuoteResponseSchema, {
+        clientId: 'design_paypal_client',
+        merchantId: 'SELLER0000001',
+        attributionId: 'Design_BN',
+        agreementId: contributionIds.other,
+        currency: 'EUR',
+        feeMinor: '70',
+      });
+    }
+    if (path === publicPath + '/stripe-embedded/sessions' && method === 'POST') {
+      const input = c.StripeEmbeddedSessionInputSchema.parse(await readBody(request));
+      preview.embeddedPaid = false;
+      const started = receipt(contributionIds.checkout, {
+        amountMinor: input.amountMinor,
+        paymentProvider: 'stripe',
+      });
+      started.darveFee = { ...started.darveFee, amountMinor: input.feeMinor };
+      started.termsVersion = input.termsVersion;
+      started.nextAction = null;
+      preview.startedReceipt = started;
+      return send(
+        c.StripeEmbeddedSessionResponseSchema,
+        {
+          checkoutId: contributionIds.checkout,
+          mount: {
+            connectedAccountId: 'acct_design_embedded',
+            clientSecret: 'cs_test_design_embedded_secret',
+          },
+        },
+        201,
+      );
+    }
+    if (path === publicPath + '/paypal-quick/orders' && method === 'POST') {
+      c.PayPalQuickOrderInputSchema.parse(await readBody(request));
+      return send(c.PayPalQuickOrderResponseSchema, { orderId: 'DESIGNPAYPALORDER01' }, 201);
+    }
+    if (path === '/api/paypal-quick/orders/DESIGNPAYPALORDER01/complete' && method === 'POST') {
+      preview.startedReceipt = receipt(contributionIds.payment, {
+        amountMinor: '1000',
+        paymentProvider: 'paypal',
+      });
+      return reply(c.CheckoutResponseSchema, preview.startedReceipt);
+    }
+    if (path === '/api/stripe-embedded/checkouts/' + contributionIds.checkout && method === 'GET') {
+      const value = preview.startedReceipt
+        ? structuredClone(preview.startedReceipt)
+        : receipt(contributionIds.checkout, { paymentProvider: 'stripe' });
+      if (preview.embeddedPaid) {
+        value.state = 'succeeded';
+        value.nextAction = null;
+        value.payments = [
+          {
+            id: contributionIds.payment,
+            amountMinor: value.amount.amountMinor ?? '1000',
+            paidAt: time(-5_000),
+            eligibilityReferenceAt: time(-5_000),
+            eligibilityTimeBasis: 'stripe_success_event',
+            eligibility: 'eligible',
+          },
+        ];
+      }
+      return reply(c.CheckoutResponseSchema, value);
+    }
     if (path === publicPath + '/checkouts' && method === 'POST') {
       const input = c.CheckoutInputSchema.parse(await readBody(request));
       preview.startedReceipt = c.CheckoutResponseSchema.parse(
@@ -511,13 +683,22 @@ export function designPreview(origin: string): Plugin {
       return reply(c.coinEnvelope(c.CoinMissionsDataSchema), {
         progress: 11,
         progressCap: 1000,
-        missions: c.CoinMissionSchema.options.map((id, index) => ({
-          id,
-          completed: index < 2,
-          earned: index < 2 ? (index === 0 ? '60' : '120') : null,
-          completedAt: index < 2 ? time(-86_400_000) : null,
-          currentReward: ['60', '120', '20', '40', '100', '500'][index],
-        })),
+        missions: c.CoinMissionSchema.options.map((id, index) => {
+          const completed = index < 2 || id === 'suggestions.10';
+          return {
+            id,
+            completed,
+            earned: completed
+              ? id === 'suggestions.10'
+                ? '40'
+                : index === 0
+                  ? '60'
+                  : '120'
+              : null,
+            completedAt: completed ? time(-86_400_000) : null,
+            currentReward: ['60', '120', '20', '40', '100', '500'][index],
+          };
+        }),
       });
     if (path === '/api/coins/ledger' && method === 'GET')
       return reply(
@@ -675,6 +856,14 @@ export function designPreview(origin: string): Plugin {
           },
         ]),
       );
+    if (path === ticketPath + '/read' && method === 'POST') {
+      supportTicket.unread = 0;
+      supportTicket.readSequence = 2;
+      return reply(c.SupportMutationResponseSchema, {
+        ticketId: supportTicket.id,
+        sequence: 2,
+      });
+    }
     return failure('NOT_FOUND', 404);
   }
 
