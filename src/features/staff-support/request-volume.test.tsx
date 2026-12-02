@@ -222,7 +222,7 @@ it('shows useful rows and claims in one click with an audited default reason', a
     render(<StaffWorkspace access={access} onOpen={onOpen} onList={() => undefined} />);
     expect(await screen.findByText('Login trouble')).toBeInTheDocument();
     expect(screen.getByText(/Ada Creator.*Just now.*Creator wrote last/)).toBeInTheDocument();
-    expect(screen.getByText('1 unread')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Unread' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Unassigned queue' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Claim ticket' }));
     await vi.waitFor(() => expect(onOpen).toHaveBeenCalledWith(ids.ticket));

@@ -243,7 +243,7 @@
   .support-compose {
     padding: var(--space-4);
   }
-  .support-ticket__summary strong {
+  .support-ticket__title {
     overflow-wrap: anywhere;
   }
 }
@@ -251,4 +251,22 @@
   .support-ticket {
     transition: none;
   }
+}
+
+.support-ticket__summary > .support-ticket__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+.support-ticket__title--unread {
+  font-weight: 700;
+}
+.support-ticket__dot {
+  display: inline-block;
+  flex: 0 0 0.45rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-brand-readable);
 }

@@ -38,6 +38,7 @@ async function scenario(
     current: ticket(),
     messages: Array.from({ length: options.messages ?? 2 }, (_, n) => message(n + 1)),
     created: !options.empty,
+    readMarks: [] as Record<string, unknown>[],
     posts: [] as { path: string; key: string | undefined; body: Record<string, unknown> }[],
     events: 0,
     reads: [] as string[],
@@ -158,7 +159,8 @@ async function scenario(
     if (typeof body !== 'object' || body === null) throw new Error('Invalid synthetic command');
     const input = body as Record<string, unknown>;
     const key = request.headers()['idempotency-key'];
-    state.posts.push({ path: url.pathname, key, body: input });
+    if (url.pathname.endsWith('/read')) state.readMarks.push(input);
+    else state.posts.push({ path: url.pathname, key, body: input });
     if (key && state.receipts.has(key)) {
       await json(route, envelope(state.receipts.get(key)));
       return;
@@ -188,7 +190,9 @@ async function scenario(
       };
     } else if (url.pathname.endsWith('/read')) {
       state.current.readSequence = Number(input.sequence);
-      state.current.unread = 0;
+      state.current.unread = state.messages.filter(
+        (item) => item.author === 'staff' && item.sequence > state.current.readSequence,
+      ).length;
       result = { ticketId: ids.ticket, sequence: Number(input.sequence) };
     } else if (url.pathname.endsWith('/context-links')) {
       if (input.operation === 'add')
@@ -259,12 +263,26 @@ test('reads only the displayed watermark and reopens a resolved ticket on explic
 }) => {
   const state = await scenario(page);
   state.current.status = 'resolved';
+  await page.addInitScript(() => {
+    let visibility = 'hidden';
+    Object.defineProperty(document, 'visibilityState', { get: () => visibility });
+    window.addEventListener('test-show-support-tab', () => {
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  });
   await openThread(page);
-  await page.getByRole('button', { name: 'Mark displayed messages as read', exact: true }).click();
-  await expect(
-    page.getByText('Displayed messages are marked as read.', { exact: true }),
-  ).toBeVisible();
-  expect(state.posts[0]?.body).toEqual({ sequence: 2, notes: false });
+  await expect(page.getByText(/Ticket #12345678/)).toBeVisible();
+  expect(state.readMarks).toHaveLength(0);
+  const second = page.getByText('Synthetic support reply 2', { exact: true });
+  await second.evaluate((element) => {
+    element.closest('li')?.style.setProperty('margin-top', '200vh');
+  });
+  await page.locator('.support-messages li').first().scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.dispatchEvent(new Event('test-show-support-tab')));
+  await expect.poll(() => state.readMarks.at(-1)).toEqual({ sequence: 1, notes: false });
+  await second.scrollIntoViewIfNeeded();
+  await expect.poll(() => state.readMarks.at(-1)).toEqual({ sequence: 2, notes: false });
   const messages = page.locator('.support-messages');
   await messages.evaluate((element) => element.setAttribute('data-persisted', 'yes'));
   await page.getByLabel('Your reply (required)', { exact: true }).fill('Synthetic follow-up');
@@ -275,7 +293,7 @@ test('reads only the displayed watermark and reopens a resolved ticket on explic
   await expect(messages.locator('.support-message--streamer').last()).toContainText(
     'Synthetic follow-up',
   );
-  expect(state.posts).toHaveLength(2);
+  expect(state.posts).toHaveLength(1);
 });
 test('keeps the same key and exact body after an unknown reply without automatic writes', async ({
   page,
@@ -386,4 +404,18 @@ test('prelinks context when opening a ticket from a resource', async ({ page }) 
   await expect
     .poll(() => state.posts[0]?.body.contexts)
     .toEqual([{ kind: 'challenge', id: ids.context }]);
+});
+
+test('shows an unread dot and keeps the sound mute preference after reloading the list', async ({
+  page,
+}) => {
+  await scenario(page);
+  await page.goto(fixture());
+  await expect(page.getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(page.getByText(/Ticket #12345678/)).toBeVisible();
+  const mute = page.getByRole('button', { name: 'Mute support sounds' });
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await page.goto(fixture());
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
 });

@@ -41,6 +41,7 @@ async function scenario(
     availabilityRevision: 0,
     messages,
     notes,
+    readMarks: [] as Record<string, unknown>[],
     writes: [] as { path: string; key: string | undefined; body: Record<string, unknown> }[],
     reads: [] as string[],
     receipts: new Map<string, unknown>(),
@@ -127,7 +128,8 @@ async function scenario(
     if (typeof body !== 'object' || !body) throw Error('Invalid synthetic body');
     const input = body as Record<string, unknown>,
       key = req.headers()['idempotency-key'];
-    state.writes.push({ path: url.pathname, key, body: input });
+    if (url.pathname.endsWith('/read')) state.readMarks.push(input);
+    else state.writes.push({ path: url.pathname, key, body: input });
     if (key && state.receipts.has(key)) {
       await json(route, envelope(state.receipts.get(key)));
       return;
@@ -203,6 +205,9 @@ test('sign-in never opts into availability and an unavailable Support cannot pre
   const state = await scenario(page);
   await page.goto(fixture());
   await expect(page.getByText('Not available for new tickets', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(page.getByText(/Ticket #12345678/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mute support sounds' })).toBeVisible();
   expect(state.writes).toHaveLength(0);
   await page.getByRole('button', { name: 'Unassigned queue', exact: true }).click();
   await expect(
@@ -240,13 +245,17 @@ test('keeps conversation and internal note text, writes and read marks separate'
 }) => {
   const state = await scenario(page);
   await open(page);
+  await expect(page.locator('.staff-work-messages').getByText('Ada Creator')).toBeVisible();
+  await expect(page.getByText('Ticket #12345678', { exact: true })).toBeVisible();
   await expect(page.getByText('Synthetic private note', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /Internal notes \(/ }).click();
   await expect(page.getByText('Synthetic private note', { exact: true })).toBeVisible();
   await expect(page.getByText('Synthetic creator question', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Mark displayed notes as read', exact: true }).click();
-  await expect(page.getByText('Displayed notes marked as read.', { exact: true })).toBeVisible();
-  expect(state.writes[0]?.body).toEqual({ sequence: 1, notes: true });
+  await page.getByText('Synthetic private note', { exact: true }).scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => state.readMarks.find((mark) => mark.notes))
+    .toEqual({ sequence: 1, notes: true });
+  await expect(page.getByRole('button', { name: 'Internal notes (0 unread)' })).toBeVisible();
   const messages = page.locator('.staff-work-messages');
   await messages.evaluate((element) => element.setAttribute('data-persisted', 'yes'));
   await page.getByLabel('Internal note (required)', { exact: true }).fill('Another internal note');
@@ -258,8 +267,8 @@ test('keeps conversation and internal note text, writes and read marks separate'
   await expect(messages.locator('.staff-work-message-own').last()).toContainText(
     'Another internal note',
   );
-  expect(state.writes[1]?.path.endsWith('/notes')).toBe(true);
-  expect(state.writes[1]?.body).toEqual({
+  expect(state.writes[0]?.path.endsWith('/notes')).toBe(true);
+  expect(state.writes[0]?.body).toEqual({
     body: 'Another internal note',
     expectedAuthorityRevision: 5,
   });
@@ -368,6 +377,8 @@ test('clears private notes and drafts when ticket access is lost', async ({ page
   await page
     .getByLabel('Creator reply (required)', { exact: true })
     .fill('Private discarded draft');
+  await page.getByText('Synthetic creator question', { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Creator conversation (0 unread)' })).toBeVisible();
   state.denied = true;
   await page.getByRole('button', { name: 'Refresh ticket', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Support desk', exact: true })).toBeVisible();

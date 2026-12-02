@@ -1,3 +1,6 @@
+import { isSupportSoundMuted, setSupportSoundMuted } from '@/services/support-sound/index';
+import { SupportSoundToggle } from '@/design-system/support-sound';
+import { ticketCode } from '@/shared/ticket-code';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -111,6 +114,7 @@ export function StaffDesk({
         )}
       </section>
       <div className="staff-work-toolbar">
+        <SupportSoundToggle readMuted={isSupportSoundMuted} saveMuted={setSupportSoundMuted} />
         <div role="group" aria-label="Ticket lists">
           <Button
             tone={view === 'tickets' ? 'primary' : 'quiet'}
@@ -163,7 +167,17 @@ export function StaffDesk({
             {page.data.items.map((item: QueueItem | StaffTicket) => (
               <li key={item.id}>
                 <div className="staff-work-ticket-summary">
-                  <strong>{item.subject || categoryLabels[item.category]}</strong>
+                  <span
+                    className={
+                      'staff-work-ticket-title' +
+                      (item.unread ? ' staff-work-ticket-title--unread' : '')
+                    }
+                  >
+                    {item.unread ? (
+                      <span className="staff-work-ticket-dot" role="img" aria-label="Unread" />
+                    ) : null}
+                    {item.subject || categoryLabels[item.category]}
+                  </span>
                   <p>
                     {item.creatorDisplayName || 'Unnamed creator'} ·{' '}
                     {relativeActivity(item.lastActivityAt)} ·{' '}
@@ -174,14 +188,11 @@ export function StaffDesk({
                         : 'No messages'}
                   </p>
                   <small>
-                    {item.id.slice(0, 8)} · {item.messageCount}{' '}
+                    {ticketCode(item.id)} · {item.messageCount}{' '}
                     {item.messageCount === 1 ? 'message' : 'messages'} ·{' '}
                     {item.status.replaceAll('_', ' ')}
                   </small>
                   {item.messagePreview ? <p>{item.messagePreview}</p> : null}
-                  {item.unread > 0 ? (
-                    <span className="staff-work-unread">{item.unread} unread</span>
-                  ) : null}
                 </div>
                 {view === 'queue' ? (
                   <div>

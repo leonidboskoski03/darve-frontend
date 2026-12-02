@@ -9,6 +9,8 @@ export function subscribeSupport(options: {
   ticketId: string;
   onReset: () => void;
   onChanged?: (revision: number) => boolean;
+  onIncoming?: () => void;
+  onReadChanged?: () => void;
   onPhase: (phase: SupportStreamPhase) => void;
   onDenied: () => void;
   fetcher?: typeof fetch;
@@ -90,6 +92,7 @@ export function subscribeSupport(options: {
           terminal = true;
           throw new Error('Invalid support stream');
         }
+        let unread = 0;
         let revision = -1,
           readSequence = -1;
         const parser = createSseParser(
@@ -131,11 +134,13 @@ export function subscribeSupport(options: {
             seen = true;
             failures = 0;
             phase('live');
-            if (
-              event === 'resync_required' ||
-              (event === 'changed' && !options.onChanged?.(data.revision))
-            )
-              options.onReset();
+            if (event === 'resync_required') options.onReset();
+            if (event === 'changed') {
+              if (data.revision > revision && data.unread > unread) options.onIncoming?.();
+              if (data.revision === revision && options.onReadChanged) options.onReadChanged();
+              else if (!options.onChanged?.(data.revision)) options.onReset();
+            }
+            unread = data.unread;
             last = serialized;
             revision = data.revision;
             readSequence = data.readSequence;

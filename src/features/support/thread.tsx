@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useVisibleMessageRead } from '@/design-system/use-visible-message-read';
+import { playSupportSound } from '@/services/support-sound/index';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Link2, RefreshCw } from 'lucide-react';
 import { Button } from '@/design-system/button';
@@ -59,23 +61,6 @@ export function TicketThread({
     setPrevious([]);
     setEpoch((value) => value + 1);
   }, [client, id]);
-  useEffect(
-    () =>
-      denied
-        ? undefined
-        : subscribeSupport({
-            session: client.session,
-            ticketId: id,
-            onReset: reset,
-            onChanged: acknowledgeOwnChange,
-            onPhase: setPhase,
-            onDenied: () => {
-              reset();
-              setDenied(true);
-            },
-          }),
-    [client, id, reset, connection, denied, acknowledgeOwnChange],
-  );
   const threadKey = client.scope.key(['support', 'thread', id, epoch, cursor]);
   const query = useQuery({
     queryKey: threadKey,
@@ -95,6 +80,32 @@ export function TicketThread({
     gcTime: 0,
     enabled: !denied,
   });
+  const refreshMarkers = async () => {
+    void client.scope.queryClient.invalidateQueries({
+      queryKey: client.scope.key(['support', 'tickets']),
+    });
+    await query.refetch();
+  };
+  const handleReadHint = useEffectEvent(() => void refreshMarkers());
+  useEffect(
+    () =>
+      denied
+        ? undefined
+        : subscribeSupport({
+            session: client.session,
+            ticketId: id,
+            onReset: reset,
+            onChanged: acknowledgeOwnChange,
+            onIncoming: playSupportSound,
+            onReadChanged: () => handleReadHint(),
+            onPhase: setPhase,
+            onDenied: () => {
+              reset();
+              setDenied(true);
+            },
+          }),
+    [client, id, reset, connection, denied, acknowledgeOwnChange],
+  );
   const command = useSupportCommand(
     client,
     (_id, _kind, sent) => {
@@ -136,7 +147,17 @@ export function TicketThread({
         ...sentMessages.filter((sent) => !data.messages.items.some((item) => item.id === sent.id)),
       ]
     : [];
-  const maximum = data?.messages.items.at(-1)?.sequence ?? 0;
+  const observeMessages = useVisibleMessageRead({
+    channel: id,
+    sequences: query.isError || lost ? undefined : data?.messages.items,
+    readThrough: data?.ticket.readSequence ?? 0,
+    hasUnread: Boolean(data?.ticket.unread),
+    onRead: async (sequence) => {
+      if (!data || query.isError || lost) return;
+      await client.execute(client.prepareRead(data.ticket, sequence));
+      await refreshMarkers();
+    },
+  });
   return (
     <div className="support-page">
       <Button tone="quiet" onClick={onList}>
@@ -201,10 +222,11 @@ export function TicketThread({
                     <h2 id="messages-heading">Conversation</h2>
                     <span className="support-status">{statusLabels[data.ticket.status]}</span>
                   </div>
-                  <ol className="support-messages">
+                  <ol className="support-messages" ref={observeMessages}>
                     {messages.map((message) => (
                       <li
                         key={message.id}
+                        data-message-sequence={message.sequence}
                         className={'support-message support-message--' + message.author}
                       >
                         <div className="support-message__meta">
@@ -242,17 +264,6 @@ export function TicketThread({
                       Next messages
                     </Button>
                   </div>
-                  {maximum > data.ticket.readSequence ? (
-                    <Button
-                      tone="quiet"
-                      disabled={command.blocked}
-                      onClick={() => command.run(() => client.prepareRead(data.ticket, maximum))}
-                    >
-                      Mark displayed messages as read
-                    </Button>
-                  ) : (
-                    <p className="support-muted">Displayed messages are marked as read.</p>
-                  )}
                   <form
                     className="support-reply"
                     onSubmit={(event) => {

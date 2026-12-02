@@ -87,12 +87,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.staff-work-unread {
-  display: inline-block;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-small);
-  background: var(--color-raised);
-}
 .staff-work-tickets p {
   margin: var(--space-1) 0;
 }
@@ -236,4 +230,22 @@
   .staff-work-shell > main {
     padding: var(--space-6) var(--space-4);
   }
+}
+
+.staff-work-ticket-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+.staff-work-ticket-title--unread {
+  font-weight: 700;
+}
+.staff-work-ticket-dot {
+  display: inline-block;
+  flex: 0 0 0.45rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-brand-readable);
 }

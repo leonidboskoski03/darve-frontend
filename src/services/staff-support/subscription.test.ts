@@ -27,7 +27,10 @@ function stream() {
 const hint = (event = 'resync_required', extra = {}, prefix = '') =>
   prefix +
   `event: ${event}\ndata: ${JSON.stringify({ ticketId: ids.ticket, revision: 1, readSequence: 0, unread: 0, noteUnread: 0, noteReadSequence: 0, ...extra })}\n\n`;
-async function setup(fetcher: typeof fetch) {
+async function setup(
+  fetcher: typeof fetch,
+  hooks: { onIncoming?: () => void; onReadChanged?: () => void } = {},
+) {
   let reading = 0;
   const session = createStaffAccess({
     origin: 'https://staff.example.test',
@@ -56,6 +59,7 @@ async function setup(fetcher: typeof fetch) {
       onReset: reset,
       onPhase: phase,
       onDenied: denied,
+      ...hooks,
     }),
   );
   await flush();
@@ -178,4 +182,25 @@ it('bounds repeated unavailability and honors Retry-After', async () => {
   await vi.advanceTimersByTimeAsync(40_000);
   expect(send).toHaveBeenCalledTimes(5);
   expect(phase).toHaveBeenLastCalledWith('unavailable');
+});
+
+it('only notifies on new incoming unread messages after initial synchronization', async () => {
+  const source = stream();
+  const onIncoming = vi.fn(),
+    onReadChanged = vi.fn();
+  await setup(vi.fn<typeof fetch>().mockResolvedValue(source.response), {
+    onIncoming,
+    onReadChanged,
+  });
+  source.push(hint('resync_required', { noteUnread: 1 }));
+  source.push(hint('changed', { revision: 2, noteUnread: 1 }));
+  await flush();
+  expect(onIncoming).not.toHaveBeenCalled();
+  source.push(hint('changed', { revision: 3, noteUnread: 2 }));
+  await flush();
+  expect(onIncoming).toHaveBeenCalledOnce();
+  source.push(hint('changed', { revision: 3, noteReadSequence: 3, noteUnread: 0 }));
+  await flush();
+  expect(onReadChanged).toHaveBeenCalledOnce();
+  expect(onIncoming).toHaveBeenCalledOnce();
 });

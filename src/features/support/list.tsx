@@ -1,3 +1,5 @@
+import { isSupportSoundMuted, setSupportSoundMuted } from '@/services/support-sound/index';
+import { SupportSoundToggle } from '@/design-system/support-sound';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ArrowRight, MessageSquare } from 'lucide-react';
@@ -212,6 +214,7 @@ export function TicketList({
       <section aria-labelledby="ticket-list-heading">
         <div className="support-section-heading">
           <h2 id="ticket-list-heading">Your conversations</h2>
+          <SupportSoundToggle readMuted={isSupportSoundMuted} saveMuted={setSupportSoundMuted} />
           <Button tone="quiet" onClick={refresh}>
             Refresh tickets
           </Button>
@@ -233,15 +236,22 @@ export function TicketList({
                         <MessageSquare size={20} aria-hidden="true" />
                       </span>
                       <span className="support-ticket__summary">
-                        <strong>{ticketLabel(ticket)}</strong>
+                        <span
+                          className={
+                            'support-ticket__title' +
+                            (ticket.unread ? ' support-ticket__title--unread' : '')
+                          }
+                        >
+                          {ticket.unread ? (
+                            <span className="support-ticket__dot" role="img" aria-label="Unread" />
+                          ) : null}
+                          {ticketLabel(ticket)}
+                        </span>
                         <span>
                           {ticketReference(ticket)} · Updated {date(ticket.updatedAt)}
                         </span>
                       </span>
-                      <span className="support-ticket__status">
-                        {statusLabels[ticket.status]}
-                        {ticket.unread ? <strong>{ticket.unread} unread</strong> : null}
-                      </span>
+                      <span className="support-ticket__status">{statusLabels[ticket.status]}</span>
                       <ArrowRight size={18} aria-hidden="true" />
                     </button>
                   </li>
