@@ -517,8 +517,10 @@ export function createStaffSupportClient(access: StaffAccess) {
       active();
       if (!receipts.has(attempt)) invalid();
       permit(permission[attempt.kind]);
-      if (busy) throw new StaffSupportError(failure('authority', 'COMMAND_IN_PROGRESS'));
-      busy = true;
+      const exclusive = attempt.kind !== 'read';
+      if (exclusive && busy)
+        throw new StaffSupportError(failure('authority', 'COMMAND_IN_PROGRESS'));
+      if (exclusive) busy = true;
       try {
         if (attempt.kind === 'extension' || attempt.kind === 'continuation') {
           if (access.getSnapshot().role !== 'OWNER_ADMIN') return invalid();
@@ -614,7 +616,7 @@ export function createStaffSupportClient(access: StaffAccess) {
         }
         return attempt.id;
       } finally {
-        busy = false;
+        if (exclusive) busy = false;
       }
     },
   };

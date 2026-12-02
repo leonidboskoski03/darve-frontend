@@ -1,3 +1,4 @@
+import { ticketCode } from '@/shared/ticket-code';
 import { creatorTime } from '@/shared/creator-time';
 import { SupportError, type SupportTicket } from '@/services/support/index';
 export const categoryLabels = { account: 'Account', challenge: 'Challenge', stream: 'Stream' };
@@ -9,7 +10,7 @@ export const statusLabels = {
 };
 export const date = (value: string) => creatorTime(value);
 export const ticketReference = (ticket: SupportTicket) =>
-  `${categoryLabels[ticket.category]} · ${ticket.id.slice(0, 8)}`;
+  `${categoryLabels[ticket.category]} · ${ticketCode(ticket.id)}`;
 export const ticketLabel = (ticket: SupportTicket) =>
   ticket.subject || categoryLabels[ticket.category];
 export function errorCopy(error: unknown) {

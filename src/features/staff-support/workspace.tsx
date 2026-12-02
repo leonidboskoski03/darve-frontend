@@ -1,5 +1,6 @@
+import { connectSupportSound } from '@/services/support-sound/index';
 import { NavigationLink } from '@/design-system/navigation-link';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { controlStyles } from '@/design-system/control-styles';
 import { Button } from '@/design-system/button';
@@ -20,6 +21,7 @@ export function StaffWorkspace({
   onOpen: (id: string) => void;
   onList: () => void;
 }) {
+  useEffect(connectSupportSound, []);
   const client = useMemo(() => createStaffSupportClient(access), [access]);
   return (
     <QueryClientProvider client={client.scope.queryClient}>

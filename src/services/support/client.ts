@@ -204,8 +204,10 @@ export function createSupportClient(session: CreatorSession) {
     async execute(attempt: SupportAttempt) {
       active();
       if (!attempts.has(attempt)) invalid();
-      if (commanding) throw new SupportError(failure('authority', 'COMMAND_IN_PROGRESS'));
-      commanding = true;
+      const exclusive = attempt.kind !== 'read';
+      if (exclusive && commanding)
+        throw new SupportError(failure('authority', 'COMMAND_IN_PROGRESS'));
+      if (exclusive) commanding = true;
       try {
         const suffix = { reply: '/messages', read: '/read', context: '/context-links', create: '' }[
           attempt.kind
@@ -234,7 +236,7 @@ export function createSupportClient(session: CreatorSession) {
         if (!('ticketId' in data)) return mismatch();
         return data;
       } finally {
-        commanding = false;
+        if (exclusive) commanding = false;
       }
     },
   };

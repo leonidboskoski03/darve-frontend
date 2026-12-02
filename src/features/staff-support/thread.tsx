@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ticketCode } from '@/shared/ticket-code';
+import { useVisibleMessageRead } from '@/design-system/use-visible-message-read';
+import { playSupportSound } from '@/services/support-sound/index';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { NavigationLink } from '@/design-system/navigation-link';
@@ -54,18 +57,6 @@ export function StaffThread({
     setPrevious([]);
     setEpoch((value) => value + 1);
   }, [client, id]);
-  useEffect(
-    () =>
-      subscribeStaffSupport({
-        session: client.access,
-        ticketId: id,
-        onReset: reset,
-        onChanged: acknowledgeOwnChange,
-        onPhase: setPhase,
-        onDenied: onList,
-      }),
-    [client, id, reset, onList, connection, acknowledgeOwnChange],
-  );
   const threadKey = client.scope.key(['staff-support', 'thread', id, epoch, kind, cursor]);
   const read = useQuery({
     queryKey: threadKey,
@@ -82,6 +73,27 @@ export function StaffThread({
       }
     },
   });
+  const refreshMarkers = async () => {
+    void client.scope.queryClient.invalidateQueries({
+      queryKey: client.scope.key(['staff-support', 'desk']),
+    });
+    await read.refetch();
+  };
+  const handleReadHint = useEffectEvent(() => void refreshMarkers());
+  useEffect(
+    () =>
+      subscribeStaffSupport({
+        session: client.access,
+        ticketId: id,
+        onReset: reset,
+        onChanged: acknowledgeOwnChange,
+        onIncoming: playSupportSound,
+        onReadChanged: () => handleReadHint(),
+        onPhase: setPhase,
+        onDenied: onList,
+      }),
+    [client, id, reset, onList, connection, acknowledgeOwnChange],
+  );
   const command = useStaffCommand(
     client,
     (_id, sent) => {
@@ -90,7 +102,9 @@ export function StaffThread({
         sent &&
         read.data &&
         client.scope.queryClient.getQueryData(threadKey) === read.data &&
-        sent.revision === read.data.ticket.staffRevision + 1
+        sent.revision ===
+          read.data.ticket.staffRevision +
+            (read.data.ticket.assigneeId === null && read.data.ticket.status !== 'resolved' ? 2 : 1)
       ) {
         ownRevision.current = sent.revision;
         setSentMessages((items) => [
@@ -112,7 +126,18 @@ export function StaffThread({
         ...sentMessages.filter((sent) => !data.page.items.some((item) => item.id === sent.id)),
       ]
     : [];
-  const maximum = data?.page.items.at(-1)?.sequence ?? 0;
+  const notes = kind === 'notes';
+  const observeMessages = useVisibleMessageRead({
+    channel: id + ':' + kind,
+    sequences: read.isError ? undefined : data?.page.items,
+    readThrough: (notes ? data?.ticket.noteReadSequence : data?.ticket.readSequence) ?? 0,
+    hasUnread: Boolean(notes ? data?.ticket.noteUnread : data?.ticket.unread),
+    onRead: async (sequence) => {
+      if (!data || read.isError) return;
+      await client.execute(client.prepareTicket('read', data.ticket, { sequence, notes }));
+      await refreshMarkers();
+    },
+  });
   const changeKind = (next: 'notes' | 'messages') => {
     setKind(next);
     setBody('');
@@ -124,9 +149,7 @@ export function StaffThread({
         Back to support desk
       </Button>
       <header>
-        <h1>
-          {!read.isError && data?.ticket.subject ? data.ticket.subject : 'Ticket ' + id.slice(0, 8)}
-        </h1>
+        <h1>{!read.isError && data?.ticket.subject ? data.ticket.subject : ticketCode(id)}</h1>
         <p>
           {phase === 'live'
             ? 'Connected to ticket updates'
@@ -158,6 +181,7 @@ export function StaffThread({
       ) : data ? (
         <>
           <div className="staff-work-ticket-meta">
+            {data.ticket.subject ? <span>{ticketCode(id)}</span> : null}
             <span>{data.ticket.category}</span>
             <strong>{data.ticket.status.replaceAll('_', ' ')}</strong>
             <span>
@@ -202,16 +226,17 @@ export function StaffThread({
                   not change ticket status.
                 </p>
               )}
-              <ol className="staff-work-messages">
+              <ol className="staff-work-messages" ref={observeMessages}>
                 {messages.map((message) => (
                   <li
                     key={message.id}
+                    data-message-sequence={message.sequence}
                     className={message.author === 'staff' ? 'staff-work-message-own' : undefined}
                   >
                     <div>
                       <strong>
                         {message.author === 'streamer'
-                          ? 'Creator'
+                          ? data.ticket.creatorDisplayName || 'Creator'
                           : kind === 'notes'
                             ? 'Staff note'
                             : 'Darve support'}
@@ -253,25 +278,6 @@ export function StaffThread({
                   Next history
                 </Button>
               </div>
-              {maximum >
-              (kind === 'notes' ? data.ticket.noteReadSequence : data.ticket.readSequence) ? (
-                <Button
-                  tone="quiet"
-                  disabled={command.blocked}
-                  onClick={() =>
-                    command.run(() =>
-                      client.prepareTicket('read', data.ticket, {
-                        sequence: maximum,
-                        notes: kind === 'notes',
-                      }),
-                    )
-                  }
-                >
-                  Mark displayed {kind === 'notes' ? 'notes' : 'conversation'} as read
-                </Button>
-              ) : (
-                <p>Displayed {kind === 'notes' ? 'notes' : 'conversation'} marked as read.</p>
-              )}
               <form
                 className="staff-work-compose"
                 onSubmit={(event) => {
