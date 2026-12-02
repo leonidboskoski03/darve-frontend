@@ -39,6 +39,22 @@ export function staffReviewSearch(search: string) {
   if (state && ['open', 'in_review', 'resolved'].includes(state)) output.set('state', state);
   return output.size ? '?' + output.toString() : '';
 }
+export function staffVerificationMessage(search: string) {
+  const values = new URLSearchParams(search).getAll('verification');
+  if (values.length !== 1) return null;
+  switch (values[0]) {
+    case 'identity':
+      return 'Verify using the same staff identity you signed in with.';
+    case 'limited':
+      return 'Too many verification attempts. Wait a moment and try again.';
+    case 'unavailable':
+      return 'Identity verification is temporarily unavailable. Try again in a moment.';
+    case 'retry':
+      return 'Identity verification could not be completed. Start verification again.';
+    default:
+      return null;
+  }
+}
 export function staffReturnPath(path: string) {
   return paths.has(path) ? path : '/';
 }

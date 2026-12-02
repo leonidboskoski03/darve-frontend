@@ -1,5 +1,7 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useMemo } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { controlStyles } from '@/design-system/control-styles';
 import { Button } from '@/design-system/button';
 import { Brand } from '@/design-system/brand';
 import { createStaffSupportClient } from '@/services/staff-support/index';
@@ -34,18 +36,18 @@ export function StaffWorkspace({
           <nav aria-label="Staff workspace">
             {access.getSnapshot().role === 'OWNER_ADMIN' &&
             access.getSnapshot().permissions.includes('bots.read') ? (
-              <a href="/bots">DarveBot accounts</a>
+              <NavigationLink to="/bots">DarveBot accounts</NavigationLink>
             ) : null}
             {access.getSnapshot().permissions.includes('coins.read') ? (
-              <a href="/coins">Coin tools</a>
+              <NavigationLink to="/coins">Coin tools</NavigationLink>
             ) : null}
             {access.getSnapshot().permissions.includes('review.read') ? (
-              <a href="/reviews">Inspection and reviews</a>
+              <NavigationLink to="/reviews">Inspection and reviews</NavigationLink>
             ) : null}
-            <Button tone="quiet" onClick={onList}>
+            <NavigationLink className={controlStyles('quiet')} to="/tickets">
               Support desk
-            </Button>
-            <a href="/">Staff access</a>
+            </NavigationLink>
+            <NavigationLink to="/">Staff access</NavigationLink>
             <Button tone="secondary" onClick={() => void access.logout()}>
               Sign out
             </Button>

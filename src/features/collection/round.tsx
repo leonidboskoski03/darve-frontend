@@ -1,3 +1,4 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Square, RefreshCw, Users, MessageSquare, Radio } from 'lucide-react';
@@ -147,6 +148,9 @@ export function CollectionRound({
       <div className="collection-page-heading">
         <span className="collection-eyebrow">{round.provider} · Collection</span>
         <h1>{title(round)}</h1>
+        <NavigationLink to={'/support?context=round&resource=' + round.id}>
+          Get help with this collection round
+        </NavigationLink>
         <p>
           {round.state === 'preparing'
             ? 'We are waiting for the server to confirm the reader, stream and capacity. Collection has not started.'

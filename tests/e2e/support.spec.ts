@@ -105,6 +105,23 @@ async function scenario(
         });
         return;
       }
+      if (url.pathname.endsWith('/context-options')) {
+        await json(
+          route,
+          envelope({
+            items: [
+              {
+                kind: 'challenge',
+                id: ids.context,
+                label: 'Synthetic challenge',
+                occurredAt: new Date().toISOString(),
+              },
+            ],
+            nextOffset: null,
+          }),
+        );
+        return;
+      }
       if (url.pathname.endsWith('/messages')) {
         if (url.searchParams.get('cursor') && options.stalePage) {
           await json(route, errorBody('CONFLICT'), 409);
@@ -148,6 +165,11 @@ async function scenario(
     }
     let result: unknown = { ticketId: ids.ticket };
     if (url.pathname === '/api/support/tickets' || url.pathname.endsWith('/messages')) {
+      if (url.pathname === '/api/support/tickets') {
+        state.current.subject = typeof input.subject === 'string' ? input.subject : null;
+        if (Array.isArray(input.contexts))
+          state.current.contexts = input.contexts as typeof state.current.contexts;
+      }
       state.created = true;
       const next = message(state.messages.length + 1);
       next.author = 'streamer';
@@ -155,7 +177,15 @@ async function scenario(
       state.messages.push(next);
       state.current.revision++;
       if (state.current.status === 'resolved') state.current.status = 'open';
-      result = { ticketId: ids.ticket, messageId: next.id };
+      result = {
+        ticketId: ids.ticket,
+        messageId: next.id,
+        confirmation: {
+          sequence: next.sequence,
+          createdAt: next.createdAt,
+          revision: state.current.revision,
+        },
+      };
     } else if (url.pathname.endsWith('/read')) {
       state.current.readSequence = Number(input.sequence);
       state.current.unread = 0;
@@ -205,14 +235,22 @@ test('creates a durable ticket only after an explicit plain-text form submit', a
   await page
     .getByLabel('Message (required)', { exact: true })
     .fill('Synthetic question <img src=x onerror=alert(1)>');
+  await page
+    .getByRole('combobox', { name: 'Related context (optional)', exact: true })
+    .selectOption('challenge');
+  await page.getByRole('combobox', { name: 'Resource', exact: true }).selectOption(ids.context);
   expect(state.posts).toHaveLength(0);
   await page.getByRole('button', { name: 'Create ticket', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4175/support/' + ids.ticket);
+  await expect(page.getByRole('heading', { name: 'Login trouble', exact: true })).toBeVisible();
   await expect(
     page.getByText('Synthetic question <img src=x onerror=alert(1)>', { exact: true }),
   ).toBeVisible();
   expect(state.posts).toHaveLength(1);
-  expect(state.posts[0]?.body).toMatchObject({ subject: 'Login trouble' });
+  expect(state.posts[0]?.body).toMatchObject({
+    subject: 'Login trouble',
+    contexts: [{ kind: 'challenge', id: ids.context }],
+  });
   expect(state.posts[0]?.key).toMatch(/^[a-f0-9-]{36}$/);
   await expect(page.locator('.support-messages img')).toHaveCount(0);
 });
@@ -227,10 +265,16 @@ test('reads only the displayed watermark and reopens a resolved ticket on explic
     page.getByText('Displayed messages are marked as read.', { exact: true }),
   ).toBeVisible();
   expect(state.posts[0]?.body).toEqual({ sequence: 2, notes: false });
+  const messages = page.locator('.support-messages');
+  await messages.evaluate((element) => element.setAttribute('data-persisted', 'yes'));
   await page.getByLabel('Your reply (required)', { exact: true }).fill('Synthetic follow-up');
   await page.getByRole('button', { name: 'Send reply and reopen ticket', exact: true }).click();
   await expect(page.getByText('Synthetic follow-up', { exact: true })).toBeVisible();
   await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  await expect(messages).toHaveAttribute('data-persisted', 'yes');
+  await expect(messages.locator('.support-message--streamer').last()).toContainText(
+    'Synthetic follow-up',
+  );
   expect(state.posts).toHaveLength(2);
 });
 test('keeps the same key and exact body after an unknown reply without automatic writes', async ({
@@ -253,7 +297,7 @@ test('adds and explicitly confirms removal of owned context with a reason/revisi
 }) => {
   const state = await scenario(page);
   await openThread(page);
-  await page.getByLabel('Resource ID (required)', { exact: true }).fill(ids.context);
+  await page.getByRole('combobox', { name: 'Resource', exact: true }).selectOption(ids.context);
   await page
     .getByLabel('Reason for context change (required)', { exact: true })
     .fill('Synthetic related challenge');
@@ -330,4 +374,16 @@ test('supports keyboard, reduced motion, accessible labels and narrow-screen ref
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test('prelinks context when opening a ticket from a resource', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(fixture() + '&context=challenge&resource=' + ids.context);
+  await expect(page.getByText('This challenge will be linked.')).toBeVisible();
+  await expect(page.getByLabel('Category', { exact: true })).toHaveValue('challenge');
+  await page.getByLabel('Message (required)', { exact: true }).fill('Help with this challenge');
+  await page.getByRole('button', { name: 'Create ticket', exact: true }).click();
+  await expect
+    .poll(() => state.posts[0]?.body.contexts)
+    .toEqual([{ kind: 'challenge', id: ids.context }]);
 });

@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Link2, RefreshCw } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { CreatorContextPicker } from './context-picker';
 import { TextField } from '@/design-system/text-field';
 import {
   subscribeSupport,
   SupportError,
   type SupportClient,
   type SupportContext,
+  type SupportMessage,
   type SupportStreamPhase,
 } from '@/services/support/index';
-import { statusLabels, ticketLabel, date } from './model';
+import { statusLabels, ticketLabel, ticketReference, date } from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
 
@@ -36,7 +38,16 @@ export function TicketThread({
   const [phase, setPhase] = useState<SupportStreamPhase>('connecting');
   const [connection, setConnection] = useState(0);
   const [denied, setDenied] = useState(false);
+  const ownRevision = useRef<number | null>(null);
+  const [sentMessages, setSentMessages] = useState<SupportMessage[]>([]);
+  const acknowledgeOwnChange = useCallback((revision: number) => {
+    if (ownRevision.current !== revision) return false;
+    ownRevision.current = null;
+    return true;
+  }, []);
   const reset = useCallback(() => {
+    ownRevision.current = null;
+    setSentMessages([]);
     const key = client.scope.key(['support', 'thread', id]);
     void client.scope.queryClient.cancelQueries({ queryKey: key });
     client.scope.queryClient.removeQueries({ queryKey: key });
@@ -56,16 +67,18 @@ export function TicketThread({
             session: client.session,
             ticketId: id,
             onReset: reset,
+            onChanged: acknowledgeOwnChange,
             onPhase: setPhase,
             onDenied: () => {
               reset();
               setDenied(true);
             },
           }),
-    [client, id, reset, connection, denied],
+    [client, id, reset, connection, denied, acknowledgeOwnChange],
   );
+  const threadKey = client.scope.key(['support', 'thread', id, epoch, cursor]);
   const query = useQuery({
-    queryKey: client.scope.key(['support', 'thread', id, epoch, cursor]),
+    queryKey: threadKey,
     queryFn: async ({ signal }) => {
       try {
         return await client.thread(id, cursor, signal);
@@ -84,8 +97,24 @@ export function TicketThread({
   });
   const command = useSupportCommand(
     client,
-    () => {
-      reset();
+    (_id, _kind, sent) => {
+      if (
+        sent &&
+        query.data &&
+        client.scope.queryClient.getQueryData(threadKey) === query.data &&
+        sent.revision === query.data.ticket.revision + 1
+      ) {
+        ownRevision.current = sent.revision;
+        setSentMessages((items) => [
+          ...items.filter((item) => item.id !== sent.message.id),
+          sent.message,
+        ]);
+        setBody('');
+        setContextId('');
+        setReason('');
+        setOperation('add');
+        void query.refetch();
+      } else reset();
       void client.scope.queryClient.invalidateQueries({
         queryKey: client.scope.key(['support', 'tickets']),
       });
@@ -101,6 +130,12 @@ export function TicketThread({
     (query.error instanceof SupportError &&
       [401, 403, 404].includes(query.error.problem.status ?? 0));
   const data = query.data;
+  const messages = data
+    ? [
+        ...data.messages.items,
+        ...sentMessages.filter((sent) => !data.messages.items.some((item) => item.id === sent.id)),
+      ]
+    : [];
   const maximum = data?.messages.items.at(-1)?.sequence ?? 0;
   return (
     <div className="support-page">
@@ -113,7 +148,7 @@ export function TicketThread({
           <h1>{data && !lost ? ticketLabel(data.ticket) : 'Support conversation'}</h1>
           <p>
             {data && !lost
-              ? `Opened ${date(data.ticket.createdAt)}`
+              ? `${ticketReference(data.ticket)} · Opened ${date(data.ticket.createdAt)}`
               : 'Private to your account and authorized Darve staff.'}
           </p>
         </div>
@@ -167,7 +202,7 @@ export function TicketThread({
                     <span className="support-status">{statusLabels[data.ticket.status]}</span>
                   </div>
                   <ol className="support-messages">
-                    {data.messages.items.map((message) => (
+                    {messages.map((message) => (
                       <li
                         key={message.id}
                         className={'support-message support-message--' + message.author}
@@ -182,12 +217,13 @@ export function TicketThread({
                       </li>
                     ))}
                   </ol>
-                  {!data.messages.items.length ? <p>No messages on this page.</p> : null}
+                  {!messages.length ? <p>No messages on this page.</p> : null}
                   <div className="support-pagination">
                     <Button
                       tone="secondary"
                       disabled={!previous.length || command.blocked}
                       onClick={() => {
+                        setSentMessages([]);
                         setCursor(previous.at(-1) ?? null);
                         setPrevious((items) => items.slice(0, -1));
                       }}
@@ -199,6 +235,7 @@ export function TicketThread({
                       disabled={!data.messages.nextCursor || command.blocked}
                       onClick={() => {
                         setPrevious((items) => [...items, cursor]);
+                        setSentMessages([]);
                         setCursor(data.messages.nextCursor);
                       }}
                     >
@@ -315,21 +352,30 @@ export function TicketThread({
                         className="ds-input"
                         disabled={command.blocked || operation === 'revoke'}
                         value={kind}
-                        onChange={(event) => setKind(event.target.value as SupportContext['kind'])}
+                        onChange={(event) => {
+                          setKind(event.target.value as SupportContext['kind']);
+                          setContextId('');
+                        }}
                       >
                         <option value="challenge">Challenge</option>
                         <option value="round">Collection round</option>
                         <option value="broadcast">Broadcast</option>
                       </select>
                     </div>
-                    <TextField
-                      label="Resource ID"
-                      required
-                      disabled={command.blocked || operation === 'revoke'}
-                      value={contextId}
-                      onChange={(event) => setContextId(event.target.value)}
-                      hint="The complete Darve resource UUID, not a provider URL or access link."
-                    />
+                    {operation === 'add' ? (
+                      <CreatorContextPicker
+                        key={kind}
+                        client={client}
+                        kind={kind}
+
+                        excluded={data.ticket.contexts
+                          .filter((item) => item.kind === kind)
+                          .map((item) => item.id)}
+                        value={contextId}
+                        onChange={setContextId}
+                        disabled={command.blocked}
+                      />
+                    ) : null}
                     <TextField
                       label="Reason for context change"
                       required

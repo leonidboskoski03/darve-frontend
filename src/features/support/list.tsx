@@ -1,26 +1,34 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ArrowRight, MessageSquare } from 'lucide-react';
+import { CreatorContextPicker } from './context-picker';
 import { Button } from '@/design-system/button';
-import type { SupportClient, SupportTicket } from '@/services/support/index';
+import type { SupportClient, SupportTicket, SupportContext } from '@/services/support/index';
 import { SupportError } from '@/services/support/index';
-import { categoryLabels, statusLabels, ticketLabel, date } from './model';
+import { categoryLabels, statusLabels, ticketLabel, ticketReference, date } from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
 
 export function TicketList({
   client,
   onOpen,
+  initialContext,
 }: {
   client: SupportClient;
   onOpen: (id: string) => void;
+  initialContext?: SupportContext | undefined;
 }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [previous, setPrevious] = useState<(string | null)[]>([]);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(initialContext));
+  const [linked, setLinked] = useState(initialContext);
+  const [contextKind, setContextKind] = useState<SupportContext['kind'] | ''>('');
+  const [contextId, setContextId] = useState('');
   const [body, setBody] = useState('');
   const [subject, setSubject] = useState('');
-  const [category, setCategory] = useState<SupportTicket['category']>('account');
+  const [category, setCategory] = useState<SupportTicket['category']>(
+    initialContext?.kind === 'challenge' ? 'challenge' : initialContext ? 'stream' : 'account',
+  );
   const [epoch, setEpoch] = useState(0);
   const key = client.scope.key(['support', 'tickets', epoch, cursor]);
   const query = useQuery({
@@ -76,7 +84,11 @@ export function TicketList({
                   subject: subject.trim() || null,
                   category,
                   body,
-                  contexts: [],
+                  contexts: linked
+                    ? [linked]
+                    : contextKind && contextId
+                      ? [{ kind: contextKind, id: contextId }]
+                      : [],
                 }),
               );
             }}
@@ -122,9 +134,58 @@ export function TicketList({
               />
             </label>
             <p className="support-muted" id="support-message-hint">
-              {body.length.toLocaleString()} / 8,000 characters. Server limits may be lower. You can
-              add owned challenge or stream context after opening the ticket.
+              {body.length.toLocaleString()} / 8,000 characters. Server limits may be lower.
             </p>
+            {linked ? (
+              <div className="support-actions">
+                <span>
+                  {linked.kind === 'challenge'
+                    ? 'This challenge'
+                    : linked.kind === 'round'
+                      ? 'This collection round'
+                      : 'This broadcast'}{' '}
+                  will be linked.
+                </span>
+                <Button
+                  tone="quiet"
+                  disabled={command.blocked}
+                  onClick={() => setLinked(undefined)}
+                >
+                  Remove linked context
+                </Button>
+              </div>
+            ) : (
+              <>
+                <label className="ds-field">
+                  <span className="ds-field__label">Related context (optional)</span>
+                  <select
+                    className="ds-input"
+                    value={contextKind}
+                    disabled={command.blocked}
+                    onChange={(event) => {
+                      setContextKind(event.target.value as typeof contextKind);
+                      setContextId('');
+                    }}
+                  >
+                    <option value="">No related context</option>
+                    <option value="challenge">Challenge</option>
+                    <option value="round">Collection round</option>
+                    <option value="broadcast">Broadcast</option>
+                  </select>
+                </label>
+                {contextKind ? (
+                  <CreatorContextPicker
+                    key={contextKind}
+                    client={client}
+                    kind={contextKind}
+
+                    value={contextId}
+                    onChange={setContextId}
+                    disabled={command.blocked}
+                  />
+                ) : null}
+              </>
+            )}
             <div className="support-actions">
               <Button type="submit" disabled={command.blocked || !body.trim()}>
                 Create ticket
@@ -136,6 +197,9 @@ export function TicketList({
                   setCreating(false);
                   setBody('');
                   setSubject('');
+                  setLinked(undefined);
+                  setContextKind('');
+                  setContextId('');
                 }}
               >
                 Cancel ticket
@@ -170,7 +234,9 @@ export function TicketList({
                       </span>
                       <span className="support-ticket__summary">
                         <strong>{ticketLabel(ticket)}</strong>
-                        <span>Updated {date(ticket.updatedAt)}</span>
+                        <span>
+                          {ticketReference(ticket)} · Updated {date(ticket.updatedAt)}
+                        </span>
                       </span>
                       <span className="support-ticket__status">
                         {statusLabels[ticket.status]}

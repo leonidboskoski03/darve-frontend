@@ -8,8 +8,10 @@ export const statusLabels = {
   resolved: 'Resolved',
 };
 export const date = (value: string) => creatorTime(value);
-export const ticketLabel = (ticket: SupportTicket) =>
+export const ticketReference = (ticket: SupportTicket) =>
   `${categoryLabels[ticket.category]} · ${ticket.id.slice(0, 8)}`;
+export const ticketLabel = (ticket: SupportTicket) =>
+  ticket.subject || categoryLabels[ticket.category];
 export function errorCopy(error: unknown) {
   if (!(error instanceof SupportError)) return 'Support is unavailable. Try refreshing this view.';
   if (error.problem.status === 401 || error.problem.category === 'authority')

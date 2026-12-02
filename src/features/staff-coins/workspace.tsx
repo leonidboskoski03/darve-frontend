@@ -1,5 +1,6 @@
+import { NavigationLink } from '@/design-system/navigation-link';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
@@ -20,7 +21,16 @@ function Workspace({
 }) {
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot),
     [epoch, setEpoch] = useState(0),
-    [owner, setOwner] = useState(selection.owner);
+    [ownerDraft, setOwnerDraft] = useState({ selection: selection.owner, value: selection.owner }),
+    [searchDraft, setSearchDraft] = useState(''),
+    [prefix, setPrefix] = useState('');
+  const search = useQuery({
+    queryKey: client.scope.key(['staff-coins', 'creator-search', prefix]),
+    queryFn: ({ signal }) => client.searchCreators(prefix, signal),
+    enabled: selection.view === 'account' && prefix.length >= 2 && searchDraft.trim() === prefix,
+    gcTime: 0,
+    retry: false,
+  });
   const refresh = useMemo(
     () => () => {
       void client.scope.queryClient.cancelQueries({ queryKey: client.scope.key(['staff-coins']) });
@@ -30,6 +40,7 @@ function Workspace({
     [client],
   );
   const blocked = Boolean(state.attempt);
+  const owner = ownerDraft.selection === selection.owner ? ownerDraft.value : selection.owner;
   return (
     <div className="staff-coins-shell">
       <a className="skip-link" href="#staff-coins-main">
@@ -39,10 +50,10 @@ function Workspace({
         <Brand />
         <span>Owner coin tools</span>
         <nav aria-label="Staff workspace">
-          <a href="/tickets">Support desk</a>
-          <a href="/reviews">Inspection and reviews</a>
-          <a href="/">Staff access</a>
-          <a href="/bots">DarveBot accounts</a>
+          <NavigationLink to="/tickets">Support desk</NavigationLink>
+          <NavigationLink to="/reviews">Inspection and reviews</NavigationLink>
+          <NavigationLink to="/">Staff access</NavigationLink>
+          <NavigationLink to="/bots">DarveBot accounts</NavigationLink>
           <Button tone="secondary" onClick={() => void client.access.logout()}>
             Sign out
           </Button>
@@ -77,6 +88,59 @@ function Workspace({
           </Button>
         </nav>
         <Command client={client} refresh={refresh} />
+        {selection.view === 'account' ? (
+          <section aria-labelledby="creator-search-heading">
+            <h2 id="creator-search-heading">Find a creator</h2>
+            <form
+              className="staff-coins-filter"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (searchDraft.trim() === prefix) void search.refetch();
+                else setPrefix(searchDraft.trim());
+              }}
+            >
+              <TextField
+                label="Creator name or login"
+                value={searchDraft}
+                minLength={2}
+                maxLength={100}
+                onChange={(event) => setSearchDraft(event.target.value)}
+                disabled={blocked}
+              />
+              <Button type="submit" disabled={blocked || searchDraft.trim().length < 2}>
+                Search creators
+              </Button>
+            </form>
+            {prefix && searchDraft.trim() === prefix ? (
+              search.isPending || search.isFetching ? (
+                <p role="status">Searching creators...</p>
+              ) : search.isError ? (
+                <p role="alert">Creator search is unavailable. Try again shortly.</p>
+              ) : search.data.length ? (
+                <ul>
+                  {search.data.map((creator) => (
+                    <li key={creator.id}>
+                      <Button
+                        tone="quiet"
+                        disabled={blocked}
+                        onClick={() => {
+                          setOwnerDraft({ selection: creator.id, value: creator.id });
+                          setPrefix('');
+                          setSearchDraft('');
+                          onSelect({ ...selection, owner: creator.id });
+                        }}
+                      >
+                        {creator.displayName || 'Unnamed creator'} · {creator.id.slice(0, 8)}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No creators match that prefix.</p>
+              )
+            ) : null}
+          </section>
+        ) : null}
         {selection.view === 'account' || selection.view === 'fees' ? (
           <form
             className="staff-coins-filter"
@@ -91,7 +155,9 @@ function Workspace({
               pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
               value={owner}
               disabled={blocked}
-              onChange={(event) => setOwner(event.target.value)}
+              onChange={(event) =>
+                setOwnerDraft({ selection: selection.owner, value: event.target.value })
+              }
             />
             <Button type="submit" disabled={blocked}>
               {selection.view === 'fees' ? 'Read fee agreement' : 'Read creator account'}

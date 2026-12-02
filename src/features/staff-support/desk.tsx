@@ -134,9 +134,25 @@ export function StaffDesk({
         </Button>
       </div>
       {view === 'queue' && !permittedQueue ? (
-        <p className="staff-work-notice">
-          Become available before reading or claiming the unassigned queue.
-        </p>
+        <div className="staff-work-notice">
+          {availability.isPending ? (
+            <p role="status">Checking availability…</p>
+          ) : availability.isError ? (
+            <p role="alert">{staffError(availability.error)}</p>
+          ) : (
+            <>
+              <p>The unassigned queue is visible when you’re available to take new tickets.</p>
+              <Button
+                disabled={command.blocked}
+                onClick={() =>
+                  command.run(() => client.prepareAvailability(availability.data, true))
+                }
+              >
+                Become available
+              </Button>
+            </>
+          )}
+        </div>
       ) : page.isPending ? (
         <p role="status">Loading current tickets…</p>
       ) : page.isError ? (
@@ -146,7 +162,7 @@ export function StaffDesk({
           <ul className="staff-work-tickets">
             {page.data.items.map((item: QueueItem | StaffTicket) => (
               <li key={item.id}>
-                <div>
+                <div className="staff-work-ticket-summary">
                   <strong>{item.subject || categoryLabels[item.category]}</strong>
                   <p>
                     {item.creatorDisplayName || 'Unnamed creator'} ·{' '}
@@ -158,12 +174,13 @@ export function StaffDesk({
                         : 'No messages'}
                   </p>
                   <small>
-                    {item.id.slice(0, 8)} · {item.messageCount} messages ·{' '}
+                    {item.id.slice(0, 8)} · {item.messageCount}{' '}
+                    {item.messageCount === 1 ? 'message' : 'messages'} ·{' '}
                     {item.status.replaceAll('_', ' ')}
                   </small>
                   {item.messagePreview ? <p>{item.messagePreview}</p> : null}
                   {item.unread > 0 ? (
-                    <span className="staff-work-notice">{item.unread} unread</span>
+                    <span className="staff-work-unread">{item.unread} unread</span>
                   ) : null}
                 </div>
                 {view === 'queue' ? (

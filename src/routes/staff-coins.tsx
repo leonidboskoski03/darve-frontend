@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { StaffAccessScreen } from '@/features/staff-access/index';
 import { StaffCoins, type CoinToolSelection } from '@/features/staff-coins/index';
 import { StaffBots } from '@/features/staff-bots/index';
@@ -39,7 +39,7 @@ export function StaffCoinsRoute({ access }: { access: StaffAccess }) {
           {selection.view === 'bots' ? 'DarveBot accounts unavailable' : 'Coin tools unavailable'}
         </h1>
         <p>Current staff access does not allow these owner tools.</p>
-        <a href="/">Return to staff access</a>
+        <Link to="/">Return to staff access</Link>
       </main>
     );
   return (

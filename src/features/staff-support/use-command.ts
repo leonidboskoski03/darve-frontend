@@ -4,10 +4,11 @@ import {
   staffSupportUncertain,
   type StaffAttempt,
   type StaffSupportClient,
+  type StaffMessage,
 } from '@/services/staff-support/index';
 export function useStaffCommand(
   client: StaffSupportClient,
-  onConfirmed: (id: string | null) => void,
+  onConfirmed: (id: string | null, sent?: { message: StaffMessage; revision: number }) => void,
   onConflict: () => void,
 ) {
   const alive = useRef(false);
@@ -34,11 +35,14 @@ export function useStaffCommand(
     setError(null);
     setNotice('');
     try {
-      const id = await client.execute(attempt);
+      let sent: { message: StaffMessage; revision: number } | undefined;
+      const id = await client.execute(attempt, (message, revision) => {
+        sent = { message, revision };
+      });
       if (!alive.current || client.scope.signal.aborted) return;
       setHeld(null);
       setNotice('The server recorded this request. Current information is being refreshed.');
-      onConfirmed(id);
+      onConfirmed(id, sent);
     } catch (problem) {
       if (!alive.current || client.scope.signal.aborted) return;
       setError(problem);

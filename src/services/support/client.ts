@@ -7,6 +7,7 @@ import {
   SupportReplySchema,
   SupportReadSchema,
   SupportContextSchema,
+  SupportContextOptionsResponseSchema,
   SupportContextCommandSchema,
   SupportPageQuerySchema,
   SupportKeySchema,
@@ -115,6 +116,22 @@ export function createSupportClient(session: CreatorSession) {
         (data.nextCursor === cursor && cursor !== null)
       )
         mismatch();
+      return data;
+    },
+    async contextOptions(kind: SupportContext['kind'], offset: number, signal: AbortSignal) {
+      const { data } = await request({
+        path:
+          '/api/support/context-options?' +
+          new URLSearchParams({ kind, offset: String(offset) }).toString(),
+        schema: SupportContextOptionsResponseSchema,
+        signal,
+        success: [200],
+      });
+      if (
+        data.items.some((item) => item.kind !== kind) ||
+        (data.nextOffset !== null && data.nextOffset <= offset)
+      )
+        return mismatch();
       return data;
     },
     async thread(id: string, cursor: string | null, signal: AbortSignal) {

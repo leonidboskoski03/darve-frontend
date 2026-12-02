@@ -4,10 +4,15 @@ import {
   uncertainSupport,
   type SupportAttempt,
   type SupportClient,
+  type SupportMessage,
 } from '@/services/support/index';
 export function useSupportCommand(
   client: SupportClient,
-  onConfirmed: (id: string, kind: SupportAttempt['kind']) => void,
+  onConfirmed: (
+    id: string,
+    kind: SupportAttempt['kind'],
+    sent?: { message: SupportMessage; revision: number },
+  ) => void,
   onConflict: () => void,
   onDenied?: () => void,
 ) {
@@ -47,7 +52,22 @@ export function useSupportCommand(
           context: 'Context change recorded.',
         }[attempt.kind],
       );
-      onConfirmed(result.ticketId, attempt.kind);
+      const confirmation = 'confirmation' in result ? result.confirmation : undefined;
+      const sent =
+        attempt.kind === 'reply' && confirmation && 'messageId' in result && result.messageId
+          ? {
+              message: {
+                id: result.messageId,
+                createdAt: confirmation.createdAt,
+                sequence: confirmation.sequence,
+                author: 'streamer' as const,
+                redacted: false,
+                body: String(attempt.body.body),
+              },
+              revision: confirmation.revision,
+            }
+          : undefined;
+      onConfirmed(result.ticketId, attempt.kind, sent);
     } catch (problem) {
       if (client.scope.signal.aborted || !mounted.current) return;
       setError(problem);

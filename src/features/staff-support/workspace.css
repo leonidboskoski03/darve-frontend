@@ -82,6 +82,17 @@
   border-bottom: 1px solid var(--color-border);
   padding-block: var(--space-5);
 }
+.staff-work-ticket-summary {
+  flex: 1 1 20rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.staff-work-unread {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-raised);
+}
 .staff-work-tickets p {
   margin: var(--space-1) 0;
 }
@@ -107,10 +118,21 @@
 .staff-work-messages {
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 .staff-work-messages li {
-  padding-block: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  align-self: flex-start;
+  max-width: min(85%, 40rem);
+  padding: var(--space-4);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+.staff-work-messages li.staff-work-message-own {
+  align-self: flex-end;
+  border-color: var(--color-brand-readable);
 }
 .staff-work-messages li > div {
   display: flex;
@@ -120,6 +142,7 @@
   font-size: var(--font-size-small);
 }
 .staff-work-messages p {
+  margin: var(--space-2) 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--color-text);

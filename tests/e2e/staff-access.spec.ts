@@ -263,8 +263,10 @@ test('supports the complete code/enrollment flow from the keyboard with reduced 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('checkbox')).toBeFocused();
   await page.keyboard.press('Space');
+  const accept = page.getByRole('button', { name: 'Accept staff invitation' });
+  await expect(accept).toBeEnabled();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Accept staff invitation' })).toBeFocused();
+  await expect(accept).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'You’re signed in' })).toBeVisible();
 });
@@ -307,4 +309,23 @@ test('holds an uncertain sign-out closed until deliberate retry confirms it', as
   await page.getByRole('button', { name: 'Retry sign-out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to Darve staff' })).toBeVisible();
   expect(fixtureState.writes).toHaveLength(2);
+});
+
+test('staff preview serves direct loads and reloads of both DarveBot URLs', async ({ page }) => {
+  for (const path of ['/bots', '/coins?view=bots']) {
+    const url = 'http://localhost:4176' + path;
+    expect((await page.goto(url))?.status()).toBe(200);
+    await expect(page).toHaveURL('http://localhost:4176/bots');
+    await expect(page.getByRole('heading', { name: 'Staff access is unavailable' })).toBeVisible();
+    await page.evaluate((original) => window.history.replaceState(null, '', original), url);
+    expect((await page.reload())?.status()).toBe(200);
+    await expect(page).toHaveURL('http://localhost:4176/bots');
+    await expect(page.getByRole('heading', { name: 'Staff access is unavailable' })).toBeVisible();
+  }
+});
+
+test('a rejected callback shows the portal error and strips its status query', async ({ page }) => {
+  await page.goto('http://localhost:4176/?verification=identity');
+  await expect(page.getByRole('alert')).toContainText('Verify using the same staff identity');
+  await expect(page).toHaveURL('http://localhost:4176/');
 });

@@ -8,6 +8,7 @@ export function subscribeSupport(options: {
   session: CreatorSession;
   ticketId: string;
   onReset: () => void;
+  onChanged?: (revision: number) => boolean;
   onPhase: (phase: SupportStreamPhase) => void;
   onDenied: () => void;
   fetcher?: typeof fetch;
@@ -130,7 +131,11 @@ export function subscribeSupport(options: {
             seen = true;
             failures = 0;
             phase('live');
-            if (event !== 'heartbeat') options.onReset();
+            if (
+              event === 'resync_required' ||
+              (event === 'changed' && !options.onChanged?.(data.revision))
+            )
+              options.onReset();
             last = serialized;
             revision = data.revision;
             readSequence = data.readSequence;
