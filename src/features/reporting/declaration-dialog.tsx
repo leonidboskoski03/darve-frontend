@@ -106,7 +106,7 @@ export function DeclarationDialog({
             <dt>
               {attempt.continuationId ? 'Authorized stream reference' : 'Original stream reference'}
             </dt>
-            <dd>{attempt.broadcastId}</dd>
+            <dd className="declaration-sheet__tech-id">{attempt.broadcastId}</dd>
           </div>
         </dl>
       </details>

@@ -10,6 +10,7 @@ import {
   type CoinAccountResponse,
   type CoinMissionsResponse,
 } from '@/services/coins/index';
+import { environment } from '@/services/config/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { coinAmount, coinTime, coinProblem, missionDetails, ledgerRows } from './model';
 import { readCoinBalance, subscribeCoinBalance, writeCoinBalance } from './balance-store';
@@ -154,150 +155,82 @@ function MissionReward({
   );
 }
 
-function FirstMissions({ value }: { value: CoinMissionsResponse }) {
-  return (
-    <ul className="coins-track">
-      {firstIds.map((id) => {
-        const mission = value.data.missions.find((item) => item.id === id)!;
-        const detail = missionDetails[id];
-        const done = mission.completed;
-        return (
-          <li key={id} className={'coins-track__item' + (done ? ' is-complete' : ' is-open')}>
-            <span className="coins-track__mark" aria-hidden="true">
-              {done ? <Check size={15} strokeWidth={2.75} /> : null}
-            </span>
-            <div className="coins-track__body">
-              <div className="coins-track__text">
-                <div className="coins-track__title-row">
-                  <h3>{detail.title}</h3>
-                  <span className={'coins-state' + (done ? ' is-complete' : ' is-open')}>
-                    {done ? 'Completed' : 'Available'}
-                  </span>
-                </div>
-                <p>{detail.description}</p>
-                {mission.completedAt ? (
-                  <time dateTime={mission.completedAt}>{coinTime(mission.completedAt)}</time>
-                ) : (
-                  <span className="coins-track__wait">Not completed yet</span>
-                )}
-              </div>
-              <MissionReward
-                completed={mission.completed}
-                earned={mission.earned}
-                currentReward={mission.currentReward}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function IdeaMissions({ value }: { value: CoinMissionsResponse }) {
+function Missions({ value }: { value: CoinMissionsResponse }) {
   const progress = value.data.progress;
-  const cap = value.data.progressCap;
-  const overallPct = cap > 0 ? Math.min(100, (progress / cap) * 100) : 0;
+  const nextIdea =
+    ideaIds
+      .map((id) => {
+        const mission = value.data.missions.find((item) => item.id === id)!;
+        return { id, mission, detail: missionDetails[id] };
+      })
+      .find((row) => !row.mission.completed) ?? null;
+  const nextTarget = nextIdea?.detail.target ?? value.data.progressCap;
+  const nextPct = nextTarget > 0 ? Math.min(100, (progress / nextTarget) * 100) : 0;
 
   return (
-    <div className="coins-ideas">
-      <div className="coins-ideas__head">
-        <div>
-          <p className="coins-ideas__label">Viewer ideas recorded</p>
-          <p className="coins-ideas__count">
-            {progress.toLocaleString('en')}
-            <span> / {cap.toLocaleString('en')}</span>
-          </p>
-        </div>
-        <div
-          className="coins-ideas__bar"
-          role="progressbar"
-          aria-label="Qualifying suggestions"
-          aria-valuemin={0}
-          aria-valuemax={cap}
-          aria-valuenow={progress}
-        >
-          <span style={{ width: overallPct + '%' }} />
-        </div>
-        <p className="coins-ideas__note">
-          Same idea from the same viewer in one round counts once.
-        </p>
-      </div>
+    <section className="coins-block coins-block--light" aria-labelledby="coins-milestones-heading">
+      <header className="coins-block__head">
+        <h2 id="coins-milestones-heading">Milestones</h2>
+        <p>Small rewards for streaming with Darve.</p>
+      </header>
 
-      <ul className="coins-milestones">
-        {ideaIds.map((id, index) => {
+      <ul className="coins-track coins-track--compact">
+        {firstIds.map((id) => {
           const mission = value.data.missions.find((item) => item.id === id)!;
           const detail = missionDetails[id];
-          const target = detail.target ?? 0;
-          const current = Math.min(progress, target);
-          const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
-
           const done = mission.completed;
-          const previousId = index > 0 ? ideaIds[index - 1] : null;
-          const previousDone =
-            previousId === null ||
-            Boolean(value.data.missions.find((item) => item.id === previousId)?.completed);
-          const locked = !done && !previousDone;
-          const stateClass = done ? ' is-complete' : locked ? ' is-locked' : ' is-open';
-          const stateLabel = done ? 'Completed' : locked ? 'Locked' : 'Available';
           return (
-            <li key={id} className={'coins-milestone' + stateClass}>
-              <div className="coins-milestone__copy">
-                <div className="coins-milestone__title-row">
-                  <h3>{detail.title}</h3>
-                  <span className={'coins-state' + stateClass}>{stateLabel}</span>
-                </div>
-                <p>{detail.description}</p>
-                <div className="coins-milestone__progress">
-                  <div
-                    className="coins-milestone__track"
-                    role="progressbar"
-                    aria-label={detail.title + ' progress'}
-                    aria-valuemin={0}
-                    aria-valuemax={target}
-                    aria-valuenow={current}
-                  >
-                    <span style={{ width: pct + '%' }} />
-                  </div>
-                  <span>
-                    {current.toLocaleString('en')} / {target.toLocaleString('en')}
-                  </span>
-                </div>
+            <li key={id} className={'coins-track__item' + (done ? ' is-complete' : '')}>
+              <span className="coins-track__mark" aria-hidden="true">
+                {done ? <Check size={14} strokeWidth={2.75} /> : null}
+              </span>
+              <div className="coins-track__body">
+                <h3>{detail.title}</h3>
+                <MissionReward
+                  completed={mission.completed}
+                  earned={mission.earned}
+                  currentReward={mission.currentReward}
+                />
               </div>
-              <MissionReward
-                completed={mission.completed}
-                earned={mission.earned}
-                currentReward={mission.currentReward}
-              />
             </li>
           );
         })}
       </ul>
-    </div>
-  );
-}
 
-function Missions({ value }: { value: CoinMissionsResponse }) {
-  return (
-    <div className="coins-missions">
-      <section className="coins-block" aria-labelledby="coins-firsts-heading">
-        <header className="coins-block__head">
-          <h2 id="coins-firsts-heading">Firsts</h2>
-          <p>One-time rewards for your first stream milestones.</p>
-        </header>
-        <FirstMissions value={value} />
-      </section>
-
-      <section className="coins-block" aria-labelledby="coins-ideas-heading">
-        <header className="coins-block__head">
-          <h2 id="coins-ideas-heading">Idea milestones</h2>
-          <p>Keep collecting qualifying viewer suggestions.</p>
-        </header>
-        <IdeaMissions value={value} />
-      </section>
+      {nextIdea ? (
+        <div className="coins-ideas coins-ideas--compact">
+          <div className="coins-ideas__compact-row">
+            <p>
+              Next: {nextIdea.detail.title}
+              <span>
+                {' '}
+                · {Math.min(progress, nextTarget).toLocaleString('en')} /{' '}
+                {nextTarget.toLocaleString('en')}
+              </span>
+            </p>
+            <MissionReward
+              completed={false}
+              earned={null}
+              currentReward={nextIdea.mission.currentReward}
+            />
+          </div>
+          <div
+            className="coins-ideas__bar"
+            role="progressbar"
+            aria-label={nextIdea.detail.title}
+            aria-valuemin={0}
+            aria-valuemax={nextTarget}
+            aria-valuenow={Math.min(progress, nextTarget)}
+          >
+            <span style={{ width: nextPct + '%' }} />
+          </div>
+        </div>
+      ) : (
+        <p className="coins-ideas__done">All idea milestones completed.</p>
+      )}
 
       <Checked time={value.serverTime} />
-    </div>
+    </section>
   );
 }
 
@@ -364,10 +297,15 @@ export function Coins({
       ) : (
         <BalanceHero
           value={account.data}
-          onCollect={() => {
-            const base = shared ?? account.data.data.spendableBalance ?? '0';
-            writeCoinBalance((BigInt(base) + 40n).toString());
-          }}
+          onCollect={
+            // Local / design preview only — never staging or production builds.
+            environment.appEnv === 'local'
+              ? () => {
+                  const base = shared ?? account.data.data.spendableBalance ?? '0';
+                  writeCoinBalance((BigInt(base) + 40n).toString());
+                }
+              : undefined
+          }
         />
       )}
 

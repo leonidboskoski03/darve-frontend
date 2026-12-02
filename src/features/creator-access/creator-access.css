@@ -201,10 +201,30 @@
   line-height: 1.5;
 }
 .creator-capabilities {
+  margin: 0.65rem 0 var(--space-5);
+  font-size: 0.8125rem;
+}
+.creator-capabilities > summary {
+  display: inline-flex;
+  cursor: pointer;
+  list-style: none;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.creator-capabilities > summary:hover {
+  color: #e4a1cd;
+}
+.creator-capabilities > summary::-webkit-details-marker {
+  display: none;
+}
+.creator-capabilities[open] > summary {
+  margin-bottom: 0.55rem;
+}
+.creator-capabilities dl {
   display: grid;
   gap: 0.55rem;
-  font-size: 0.8125rem;
-  margin-block: var(--space-5);
+  margin: 0;
 }
 .creator-capability {
   display: grid;

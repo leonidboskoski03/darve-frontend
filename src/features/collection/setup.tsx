@@ -15,30 +15,6 @@ const providers = [
   { id: 'kick', name: 'Kick' },
 ] as const;
 
-function HowItWorks() {
-  return (
-    <aside className="collection-help" aria-labelledby="collection-help-title">
-      <p className="collection-eyebrow" id="collection-help-title">
-        How it works
-      </p>
-      <ol className="collection-help__steps">
-        <li>
-          <strong>Pick your live stream</strong>
-          <span>One platform per collection, with its own permissions.</span>
-        </li>
-        <li>
-          <strong>Start a collection</strong>
-          <span>Viewers send #darve followed by their challenge.</span>
-        </li>
-        <li>
-          <strong>Review after collection</strong>
-          <span>The round stays on the server if you disconnect.</span>
-        </li>
-      </ol>
-    </aside>
-  );
-}
-
 export function CollectionSetup({
   session,
   client,
@@ -84,117 +60,111 @@ export function CollectionSetup({
         </p>
       </div>
 
-      <div className="collection-setup-grid">
-        <section className="collection-panel collection-setup" aria-labelledby="setup-title">
-          <h2 id="setup-title" className="sr-only">
-            Collection setup
-          </h2>
+      <section className="collection-panel collection-setup" aria-labelledby="setup-title">
+        <h2 id="setup-title" className="sr-only">
+          Collection setup
+        </h2>
 
-          <div className="collection-setup__block">
-            <p className="collection-setup__label">Platform</p>
-            <fieldset className="collection-fieldset" disabled={locked}>
-              <legend className="sr-only">Streaming platform</legend>
-              <div className="collection-platforms">
-                {providers.map((item) => (
-                  <label key={item.id} className="collection-platform">
-                    <input
-                      type="radio"
-                      name="provider"
-                      value={item.id}
-                      checked={provider === item.id}
-                      onChange={() => {
-                        setProvider(item.id);
-                        setConnectionId('');
-                      }}
-                    />
-                    <ProviderMark provider={item.id} />
-                    <span>{item.name}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+        <div className="collection-setup__block">
+          <p className="collection-setup__label">Platform</p>
+          <fieldset className="collection-fieldset" disabled={locked}>
+            <legend className="sr-only">Streaming platform</legend>
+            <div className="collection-platforms">
+              {providers.map((item) => (
+                <label key={item.id} className="collection-platform">
+                  <input
+                    type="radio"
+                    name="provider"
+                    value={item.id}
+                    checked={provider === item.id}
+                    onChange={() => {
+                      setProvider(item.id);
+                      setConnectionId('');
+                    }}
+                  />
+                  <ProviderMark provider={item.id} />
+                  <span>{item.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-            {query.isPending ? (
-              <LoadingState label="Loading connected accounts" />
-            ) : query.isError ? (
-              <>
-                <CollectionProblem error={query.error} />
-                <Button
-                  tone="secondary"
-                  disabled={locked}
-                  onClick={() => {
-                    void query.refetch();
-                  }}
-                >
-                  Refresh accounts
-                </Button>
-              </>
-            ) : accounts.length === 0 ? (
-              <p className="collection-muted">
-                {query.hasNextPage
-                  ? 'Load the remaining accounts before choosing a source.'
-                  : 'No account connected on this platform.'}{' '}
-                <a href="/integrations">Manage connections</a>
-              </p>
-            ) : accounts.length > 1 ? (
-              <label className="ds-field">
-                <span className="ds-field__label">Account</span>
-                <select
-                  className="ds-input"
-                  value={selected?.id ?? ''}
-                  disabled={locked}
-                  onChange={(event) => setConnectionId(event.target.value)}
-                >
-                  <option value="" disabled>
-                    Choose an account
-                  </option>
-                  {accounts.map((row) => (
-                    <option value={row.id} key={row.id}>
-                      {row.channels
-                        .map((channel) => channel.displayName ?? 'Connected channel')
-                        .join(', ') || 'Connected account'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : selected ? (
-              <p className="collection-muted">
-                Connected as <strong>{selected.channels[0]?.displayName ?? 'your account'}</strong>
-              </p>
-            ) : null}
-
-            {query.hasNextPage ? (
+          {query.isPending ? (
+            <LoadingState label="Loading connected accounts" />
+          ) : query.isError ? (
+            <>
+              <CollectionProblem error={query.error} />
               <Button
                 tone="secondary"
-                busy={query.isFetchingNextPage}
                 disabled={locked}
                 onClick={() => {
-                  void query.fetchNextPage();
+                  void query.refetch();
                 }}
               >
-                Load more accounts
+                Refresh accounts
               </Button>
-            ) : null}
-          </div>
-
-          {selected && (locked || (!query.hasNextPage && !query.isError)) ? (
-            <StartSettings
-              key={`${selected.id}:${selected.version}`}
-              session={session}
-              client={client}
-              snapshot={snapshot}
-              connection={selected}
-              onStarted={onStarted}
-              onLocked={(value) => setHeldConnection(value ? selected : null)}
-              onActiveConflict={onActiveConflict}
-            />
+            </>
+          ) : accounts.length === 0 ? (
+            <p className="collection-muted">
+              {query.hasNextPage
+                ? 'Load the remaining accounts before choosing a source.'
+                : 'No account connected on this platform.'}{' '}
+              <a href="/integrations">Manage connections</a>
+            </p>
+          ) : accounts.length > 1 ? (
+            <label className="ds-field">
+              <span className="ds-field__label">Account</span>
+              <select
+                className="ds-input"
+                value={selected?.id ?? ''}
+                disabled={locked}
+                onChange={(event) => setConnectionId(event.target.value)}
+              >
+                <option value="" disabled>
+                  Choose an account
+                </option>
+                {accounts.map((row) => (
+                  <option value={row.id} key={row.id}>
+                    {row.channels
+                      .map((channel) => channel.displayName ?? 'Connected channel')
+                      .join(', ') || 'Connected account'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : selected ? (
+            <p className="collection-muted">
+              Connected as <strong>{selected.channels[0]?.displayName ?? 'your account'}</strong>
+            </p>
           ) : null}
-        </section>
 
-        <div className="collection-setup-rail">
-          <HowItWorks />
+          {query.hasNextPage ? (
+            <Button
+              tone="secondary"
+              busy={query.isFetchingNextPage}
+              disabled={locked}
+              onClick={() => {
+                void query.fetchNextPage();
+              }}
+            >
+              Load more accounts
+            </Button>
+          ) : null}
         </div>
-      </div>
+
+        {selected && (locked || (!query.hasNextPage && !query.isError)) ? (
+          <StartSettings
+            key={`${selected.id}:${selected.version}`}
+            session={session}
+            client={client}
+            snapshot={snapshot}
+            connection={selected}
+            onStarted={onStarted}
+            onLocked={(value) => setHeldConnection(value ? selected : null)}
+            onActiveConflict={onActiveConflict}
+          />
+        ) : null}
+      </section>
     </>
   );
 }

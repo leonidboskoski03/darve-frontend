@@ -1,9 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import '@fontsource-variable/geist/wght.css';
 import '@fontsource-variable/geist-mono/wght.css';
-import '@fontsource/syne/latin-400.css';
-import '@fontsource/syne/latin-500.css';
-import '@fontsource/syne/latin-600.css';
+/* Overlay brand titles use Syne 700 only; body/UI stay on Geist variable. */
 import '@fontsource/syne/latin-700.css';
 import { consumerMoney } from '@/services/contracts/index';
 import { qrMatrix, type OverlayReader } from '@/services/overlay/index';

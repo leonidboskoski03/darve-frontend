@@ -89,6 +89,27 @@ const moneyKeys = [
   'remainingContributions',
 ] as const;
 
+function MoneyFields({
+  row,
+  keys,
+  labels,
+}: {
+  row: DashboardMoneyDto;
+  keys: readonly (typeof moneyKeys)[number][];
+  labels: (typeof moneyLabels)[keyof typeof moneyLabels];
+}) {
+  return (
+    <dl>
+      {keys.map((key) => (
+        <div key={key}>
+          <dt>{labels[key]}</dt>
+          <dd>{moneyText(row[key], row.currency)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function CurrencyRows({
   rows,
   hideUnavailable = false,
@@ -103,45 +124,53 @@ export function CurrencyRows({
   const labels = plain ? moneyLabels.plain : moneyLabels.technical;
   const visible = hideUnavailable
     ? moneyKeys.filter((key) => key !== 'remainingContributions')
-    : moneyKeys;
+    : [...moneyKeys];
   return rows.length === 0 ? (
     <p className="report-muted">
       {plain ? 'No tip totals yet.' : 'No verified contribution rows in this scope.'}
     </p>
   ) : (
     <div className="report-money">
-      {rows.map((row) => (
-        <article className="report-currency" key={row.currency}>
-          <h3>{row.currency}</h3>
-          <p>
-            {plain
-              ? `${row.paymentCount.toLocaleString('en')} tip${row.paymentCount === 1 ? '' : 's'} received`
-              : `${row.paymentCount} verified payments`}
-          </p>
-          <dl>
-            {visible
-              .filter((key) => !hideUnavailable || row[key] !== null)
-              .map((key) => (
-                <div key={key}>
-                  <dt>{labels[key]}</dt>
-                  <dd>{moneyText(row[key], row.currency)}</dd>
-                </div>
-              ))}
-          </dl>
-          {row.adjustmentReviewRequired && (
-            <p role="status">
-              {plain ? 'Some tip amounts still need a review.' : 'Adjustment review is required.'}
-            </p>
-          )}
-          {row.adjustmentInconsistent && (
-            <p role="status">
+      {rows.map((row) => {
+        const keys = visible.filter((key) => !hideUnavailable || row[key] !== null);
+        const summaryKeys = keys.filter((key) => key === 'grossContributions');
+        const detailKeys = keys.filter((key) => key !== 'grossContributions');
+        return (
+          <article className="report-currency" key={row.currency}>
+            <h3>{row.currency}</h3>
+            <p>
               {plain
-                ? 'Some tip amounts look inconsistent and need a check.'
-                : 'Adjustment information is inconsistent.'}
+                ? `${row.paymentCount.toLocaleString('en')} tip${row.paymentCount === 1 ? '' : 's'} received`
+                : `${row.paymentCount} verified payments`}
             </p>
-          )}
-        </article>
-      ))}
+            {plain ? (
+              <>
+                <MoneyFields row={row} keys={summaryKeys} labels={labels} />
+                {detailKeys.length > 0 ? (
+                  <details className="report-currency__details">
+                    <summary>Details</summary>
+                    <MoneyFields row={row} keys={detailKeys} labels={labels} />
+                  </details>
+                ) : null}
+              </>
+            ) : (
+              <MoneyFields row={row} keys={keys} labels={labels} />
+            )}
+            {row.adjustmentReviewRequired && (
+              <p role="status">
+                {plain ? 'Some tip amounts still need a review.' : 'Adjustment review is required.'}
+              </p>
+            )}
+            {row.adjustmentInconsistent && (
+              <p role="status">
+                {plain
+                  ? 'Some tip amounts look inconsistent and need a check.'
+                  : 'Adjustment information is inconsistent.'}
+              </p>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

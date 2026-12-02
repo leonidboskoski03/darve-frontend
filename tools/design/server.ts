@@ -135,7 +135,7 @@ function createScenario(mode: DesignState) {
           available: true,
           renderer: {
             key: 'darve_compact',
-            hash: 'ac7d363c91ef0ce06f139136e38476aa5498d7f828745d4f11eb0c41a23ce085',
+            hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
           },
         },
       };
@@ -856,63 +856,63 @@ export function designPreview(origin: string): Plugin {
       const renderers: Record<string, { key: string; hash: string }> = {
         darve_compact: {
           key: 'darve_compact',
-          hash: 'ac7d363c91ef0ce06f139136e38476aa5498d7f828745d4f11eb0c41a23ce085',
+          hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
         },
         compact_twitch: {
           key: 'compact_twitch',
-          hash: '5b330daf4e1439393d2fb68bcf93b9d7a896624f2a4be1d8671085770ad0f32a',
+          hash: 'f1b44f9102d9eddb269500b5252aed4486a1d841153f919d9500385bb05bc5dd',
         },
         compact_youtube: {
           key: 'compact_youtube',
-          hash: '791d5940b14e3598af22c7fb1b2dad2852bc5f011b9e9670a1c0dde4a8bfbaf2',
+          hash: 'b834dd40986926a70b07d4f161516becf5686143beaf23a3e5fbcb70aa2b67eb',
         },
         compact_kick: {
           key: 'compact_kick',
-          hash: 'd5b84af44f55297ab8d5704ea6c070032ebafbec79c284462ff83806f6503225',
+          hash: '660dc392ca2d820b516565de738dc9b5876adebacd65cf8850d1d9877d58c2f1',
         },
         compact_darve: {
           key: 'compact_darve',
-          hash: '19ec5c8b577a35b0fb92e5079f6e6c7ad3a601f139d3c18d9f048cee8420506d',
+          hash: 'b734551c012b29934f9a68841abde11a992d78abbaa94eea6ee71b8ddabcbcd9',
         },
         minimal_glass: {
           key: 'minimal_glass',
-          hash: '6b225de54993eaed4971f34b0b98edf4d437eaf0ce3782eb05c068bb21c837bd',
+          hash: '93f51f5cf2b78ac51ebf3d0c288ba0a4861c7d706c51448af484ea10fc2e737e',
         },
         glass_twitch: {
           key: 'glass_twitch',
-          hash: 'e40b971437afacda4716ff292fbee059afe0fe4c27642ccd3bb3a2a773aa7950',
+          hash: 'b4ec0165977cdd0e2af352cffe286a88a3556fd5caa073cc3b253e5d1d1bc34e',
         },
         glass_youtube: {
           key: 'glass_youtube',
-          hash: 'ad765f5a5aba913d1daa94707e332b3b31084ecd608b7a4b666218e846540a95',
+          hash: '48488cddcf00857eb1cf68fd0ac63a55f795e2e49cfe19214788d2b03ce5d299',
         },
         glass_kick: {
           key: 'glass_kick',
-          hash: 'f778d413a5d2ef75174d291990d89e5e959e5196265232c99cb4510b5913410b',
+          hash: '926d23128c660da0fc4ba40ad1d46b0b597bcbcf75dbc4f4f1b91a01f1e6fde0',
         },
         glass_darve: {
           key: 'glass_darve',
-          hash: '12ded0dc2bb7fc2c277da1f4a93922977f7e49ef70281dc89fe8d80044c5629a',
+          hash: 'f26096ed427da0d691102e4a74cf042b68102749fcaa32ec23d959a002dab797',
         },
         drift: {
           key: 'drift',
-          hash: 'ceaff0253130cfa86885af41041468b26f0030f444bfe192ac7a45559d576426',
+          hash: 'caf85fe7b57c008d035a50eb6d202517abbe788005548a92d0601e770b7f6c72',
         },
         drift_twitch: {
           key: 'drift_twitch',
-          hash: '124c815673bbbb74837df2e5e5f3530cd975a4703bde75f43003564220283958',
+          hash: 'e1fdc3e52f9deef412d483b3442bdd97f842b5e3ab0b8cfededb60d61bb5a3da',
         },
         drift_youtube: {
           key: 'drift_youtube',
-          hash: 'bdf40c20cb6cdc433d66f692f89ca0f62998200a9f9b4c76c6196827d1baff92',
+          hash: 'bde67e8b7a1a618ffce5fda0587c0848ac250642ef416adcfa0271fca7e26a75',
         },
         drift_kick: {
           key: 'drift_kick',
-          hash: '6e08fcc748ee90cb2ff24af484f9ed8e07f99e32cb7d231527da0032b4d1740d',
+          hash: '4362ad7ace67ace015b84f377761e732f11e860d2d9fed9b1b34bbd047f411b5',
         },
         drift_darve: {
           key: 'drift_darve',
-          hash: '6735bdc799bb54afacd38600ce80291422a8326c7b58c19efc2a28328f626802',
+          hash: 'bacb25ef5d70337e64eda0f7f97fa64bc64ea8a2648f1efdaef2f4ac5d5ca3e4',
         },
       };
       const renderer = renderers[input.templateId];

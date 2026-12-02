@@ -30,14 +30,15 @@
 .ds-control--primary {
   background: var(--color-brand);
   color: var(--color-on-brand);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 6%) inset;
+  box-shadow: none;
 }
 .ds-control--primary:hover:not(:disabled) {
   background: var(--color-brand-hover);
+  transform: none;
 }
 .ds-control--primary:active:not(:disabled) {
   background: var(--color-brand-active);
-  transform: translateY(1px);
+  transform: none;
 }
 .ds-control--secondary {
   background: var(--color-surface);

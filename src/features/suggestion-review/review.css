@@ -257,9 +257,12 @@
   }
 
   .accept-sheet .review-actions .ds-control--primary {
-    background:
-      radial-gradient(120% 140% at 50% 0%, rgb(255 255 255 / 14%), transparent 55%),
-      linear-gradient(180deg, #b81884 0%, #a00070 55%, #80005a 100%);
+    background: #a00070;
     border-color: #a00070;
+  }
+
+  .accept-sheet .review-actions .ds-control--primary:hover:not(:disabled) {
+    background: #b81884;
+    border-color: #b81884;
   }
 }

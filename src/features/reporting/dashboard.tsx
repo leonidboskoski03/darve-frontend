@@ -60,6 +60,9 @@ export function Dashboard({
             <p className="report-earned__note">EUR + USD tips, shown in euros</p>
           </div>
           <Totals value={value.history} plain />
+          <p className="report-payouts-link">
+            <a href="/account/payments">View payouts</a>
+          </p>
           <h3 className="report-money__heading">By currency</h3>
           <CurrencyRows rows={value.history.contributionsByCurrency} hideUnavailable plain />
         </section>

@@ -95,6 +95,29 @@ const reasonLabel = (value: Capability) =>
     ? 'Available'
     : ((value.reasonCode ? reasonLabels[value.reasonCode] : undefined) ?? 'Currently unavailable');
 // Chat reading: once access is granted, say so instead of a bare "unavailable".
+function capabilityTone(value: Capability): 'ready' | 'wait' | 'off' {
+  if (value.available) return 'ready';
+  return hasAccess(value) ? 'wait' : 'off';
+}
+
+function streamReadiness(connection: Connection) {
+  const chat = connection.capabilities.chatRead;
+  const live = connection.capabilities.liveContext;
+  if (connection.grantState !== 'usable') {
+    return {
+      tone: 'warning' as const,
+      label: connection.grantState === 'unknown' ? 'Status unknown' : 'Needs attention',
+    };
+  }
+  if (chat.available && (live.available || hasAccess(live))) {
+    return { tone: 'success' as const, label: 'Ready to stream ✓' };
+  }
+  if (!hasAccess(chat)) {
+    return { tone: 'warning' as const, label: 'Allow chat reading to continue' };
+  }
+  return { tone: 'warning' as const, label: 'Almost ready — check details' };
+}
+
 const chatReadLabel = (value: Capability) =>
   value.available
     ? 'Ready'
@@ -273,61 +296,52 @@ export function Connections({
                             .map((channel) => channel.displayName ?? 'Connected channel')
                             .join(', ') || 'Connected account'}
                         </p>
-                        <StatusBadge
-                          tone={connection.grantState === 'usable' ? 'success' : 'warning'}
-                        >
-                          {connection.grantState === 'usable'
-                            ? 'Account connected'
-                            : connection.grantState === 'unknown'
-                              ? 'Account status unknown'
-                              : 'Account needs attention'}
-                        </StatusBadge>
-                        <dl className="creator-capabilities">
-                          {(
-                            [
-                              [
-                                'Chat reading',
-                                chatReadLabel(connection.capabilities.chatRead),
-                                connection.capabilities.chatRead.available
-                                  ? 'ready'
-                                  : hasAccess(connection.capabilities.chatRead)
-                                    ? 'wait'
-                                    : 'off',
-                              ],
-                              [
-                                'DarveBot posting',
-                                reasonLabel(connection.capabilities.chatWrite),
-                                connection.capabilities.chatWrite.available
-                                  ? 'ready'
-                                  : hasAccess(connection.capabilities.chatWrite)
-                                    ? 'wait'
-                                    : 'off',
-                              ],
-                              [
-                                'Live context',
-                                reasonLabel(connection.capabilities.liveContext),
-                                connection.capabilities.liveContext.available
-                                  ? 'ready'
-                                  : hasAccess(connection.capabilities.liveContext)
-                                    ? 'wait'
-                                    : 'off',
-                              ],
-                            ] as const
-                          ).map(([label, value, tone]) => (
-                            <div className="creator-capability" key={label}>
-                              <dt>{label}</dt>
-                              <dd>
-                                <span
-                                  className={
-                                    'creator-capability__dot creator-capability__dot--' + tone
-                                  }
-                                  aria-hidden="true"
-                                />
-                                {value}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
+                        {(() => {
+                          const readiness = streamReadiness(connection);
+                          return (
+                            <>
+                              <StatusBadge tone={readiness.tone}>{readiness.label}</StatusBadge>
+                              <details className="creator-capabilities">
+                                <summary>Details</summary>
+                                <dl>
+                                  {(
+                                    [
+                                      [
+                                        'Chat reading',
+                                        chatReadLabel(connection.capabilities.chatRead),
+                                        capabilityTone(connection.capabilities.chatRead),
+                                      ],
+                                      [
+                                        'DarveBot posting',
+                                        reasonLabel(connection.capabilities.chatWrite),
+                                        capabilityTone(connection.capabilities.chatWrite),
+                                      ],
+                                      [
+                                        'Live context',
+                                        reasonLabel(connection.capabilities.liveContext),
+                                        capabilityTone(connection.capabilities.liveContext),
+                                      ],
+                                    ] as const
+                                  ).map(([label, value, tone]) => (
+                                    <div className="creator-capability" key={label}>
+                                      <dt>{label}</dt>
+                                      <dd>
+                                        <span
+                                          className={
+                                            'creator-capability__dot creator-capability__dot--' +
+                                            tone
+                                          }
+                                          aria-hidden="true"
+                                        />
+                                        {value}
+                                      </dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                              </details>
+                            </>
+                          );
+                        })()}
                         <div className="creator-account-actions">
                           <Button
                             tone="secondary"
