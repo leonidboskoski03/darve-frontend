@@ -12,7 +12,6 @@ import {
   type AcceptedChallenge,
 } from '@/services/suggestions/index';
 import { AcceptDialog } from './accept-dialog';
-import { Credits } from './credits';
 import './review.css';
 
 export function CollectedIdeas({
@@ -165,9 +164,6 @@ export function CollectedIdeas({
             ) : null}
           </p>
           <strong>{item.text}</strong>
-          <div className="challenges-board__idea-credits">
-            <Credits item={item} compact />
-          </div>
         </div>
         <div className="challenges-board__idea-actions">
           <div className="challenges-board__idea-controls">
@@ -266,7 +262,8 @@ export function CollectedIdeas({
             strokeLinecap="round"
           />
         </svg>
-        <p>No challenges in queue. Start collection to receive challenges.</p>
+        <p className="challenges-board__empty-title">No ideas yet</p>
+        <p>Start a collection and tell chat to type #darve + their idea.</p>
       </div>
     );
   }
@@ -324,7 +321,7 @@ export function CollectedIdeas({
       {rest.length > 0 ? (
         <div className="challenges-board__group">
           {pinned.length > 0 || recommended.length > 0 ? (
-            <p className="challenges-board__group-label">More ideas</p>
+            <p className="challenges-board__group-label">All Challenges</p>
           ) : null}
           <ul className="challenges-board__ideas">{rest.map((item) => renderIdea(item))}</ul>
         </div>

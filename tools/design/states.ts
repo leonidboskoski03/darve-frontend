@@ -1,7 +1,11 @@
+import { ids as collectionIds } from '../../src/services/collection/fixture.test-helper';
 import { contributionIds } from '../../src/services/contributions/fixture.test-helper';
 import { displayId } from '../../src/services/realtime/fixtures.test-support';
-import { reportingIds } from '../../src/services/reporting/fixture.test-helper';
 import { ids as supportIds } from '../../src/services/support/fixture.test-helper';
+
+/** Sample closed round so Collected challenges can render ideas in design preview. */
+const demoRound = collectionIds.round;
+const pastChallengeId = 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9';
 
 /** Menu order is insertion order — keep this list intentional. */
 export const states = {
@@ -17,11 +21,14 @@ export const states = {
   dashboard: ['Dashboard', '/dashboard'],
   dashboardGoalNotReached: ['Dashboard · goal not reached', '/dashboard'],
   dashboardGoalReached: ['Dashboard · goal reached', '/dashboard'],
+  dashboardRecentFull: ['Dashboard · Recent Activity full', '/dashboard?round=' + demoRound],
   collection: ['Collection', '/collection'],
+  collectionIdeas: ['Collection · ideas ready', '/collection?round=' + demoRound],
   history: ['Past Challenges', '/challenges'],
+  historyFilled: ['Past Challenges · with examples', '/challenges'],
   challenge: [
     'Past Challenge details',
-    '/challenges/' + reportingIds.challenge + '?from=challenges',
+    '/challenges/' + pastChallengeId + '?from=challenges&view=past',
   ],
   overlay: ['Overlay', '/obs?displayId=' + displayId],
   shop: ['Shop', '/shop'],
@@ -40,4 +47,14 @@ export type DesignState = keyof typeof states;
 
 export function isDesignState(value: string): value is DesignState {
   return Object.hasOwn(states, value);
+}
+
+/** Design modes that show sample collected ideas (AI-ranked chat suggestions). */
+export function showsCollectedIdeas(mode: DesignState) {
+  return mode === 'dashboardRecentFull' || mode === 'collectionIdeas';
+}
+
+/** Design modes that show sample past challenges in History. */
+export function showsHistoryExamples(mode: DesignState) {
+  return mode === 'historyFilled' || mode === 'challenge';
 }

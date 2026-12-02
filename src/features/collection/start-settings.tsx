@@ -304,7 +304,10 @@ export function StartSettings({
             open={moreOpen}
             onToggle={(event) => setMoreOpen(event.currentTarget.open)}
           >
-            <summary>More options</summary>
+            <summary>
+              <span>More options</span>
+              <span className="collection-more__hint">Delay, context, pin</span>
+            </summary>
             <div className="collection-more__body">
               <label className="ds-field" htmlFor="stream-delay">
                 <span className="ds-field__label" id="stream-delay-label">

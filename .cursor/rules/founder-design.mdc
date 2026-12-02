@@ -31,7 +31,7 @@ If the founder asks for something outside this lane, refuse briefly with a clear
 Match Concept 70 from the founder’s approved design (`localhost:3000` / `Concept70Home` / `DARVE_Concept_70_Final.html`):
 
 - Canvas `#0F0F11`, outer frame `#080809`, accent `#A00070`
-- Fonts: Space Grotesk + Syne + DM Mono
+- Fonts: Geist + Syne (brand/display) + Geist Mono
 - Lenis `duration: 1.15` + GSAP ScrollTrigger (in `motion/` only)
 - Photo-by-photo / section-by-section — do not invent a new dark SaaS template
 

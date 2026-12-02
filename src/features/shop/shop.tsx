@@ -67,35 +67,45 @@ function Preview({
 }
 
 function priceLabel(family: ShopFamily) {
-  if (family.owned) return 'Included';
+  if (family.owned) return 'Included with your account';
   return [family.coinPrice ? `${family.coinPrice} coins` : null, family.moneyLabel]
     .filter(Boolean)
     .join(' · ');
+}
+
+function cardCta(family: ShopFamily) {
+  if (family.owned) return 'Open';
+  if (family.coinPrice) return `Unlock · ${family.coinPrice} coins`;
+  if (family.moneyLabel) return `Buy ${family.moneyLabel}`;
+  return 'Preview';
 }
 
 function ProductCard({ family, onOpen }: { family: ShopFamily; onOpen: () => void }) {
   const cover = family.colours[0]!;
   const premium = !family.owned;
   return (
-    <button type="button" className="shop-card" onClick={onOpen}>
-      <div className="shop-card__media">
-        <Preview templateId={cover.templateId} />
-      </div>
-      <div className="shop-card__body">
-        <div className="shop-card__copy">
-          <p
-            className={
-              'shop-card__kind' +
-              (premium ? ' shop-card__kind--premium' : ' shop-card__kind--included')
-            }
-          >
-            {premium ? 'Premium' : 'Included'}
-          </p>
-          <h2>{family.name}</h2>
-          <p className="shop-card__price">{priceLabel(family)}</p>
+    <article className="shop-card">
+      <button type="button" className="shop-card__hit" onClick={onOpen}>
+        <div className="shop-card__media">
+          <Preview templateId={cover.templateId} />
         </div>
-      </div>
-    </button>
+        <div className="shop-card__body">
+          <div className="shop-card__copy">
+            <p
+              className={
+                'shop-card__kind' +
+                (premium ? ' shop-card__kind--premium' : ' shop-card__kind--included')
+              }
+            >
+              {premium ? 'Premium' : 'Included'}
+            </p>
+            <h2>{family.name}</h2>
+            <p className="shop-card__price">{priceLabel(family)}</p>
+          </div>
+          <span className="shop-card__cta">{cardCta(family)}</span>
+        </div>
+      </button>
+    </article>
   );
 }
 
@@ -124,7 +134,11 @@ function ProductPage({
       <div className="shop-product__layout">
         <div className="shop-product__visual">
           <Preview templateId={active.templateId} scene={scene} className="shop-preview--hero" />
-          <div className="shop-product__moments" role="group" aria-label="Preview moment">
+          <div
+            className="ds-segment shop-product__moments"
+            role="group"
+            aria-label="Preview moment"
+          >
             {(
               [
                 ['collecting', 'Collecting'],
@@ -135,7 +149,7 @@ function ProductPage({
               <button
                 key={id}
                 type="button"
-                className={'shop-product__moment' + (scene === id ? ' is-active' : '')}
+                className="ds-segment__btn"
                 aria-pressed={scene === id}
                 onClick={() => setScene(id)}
               >
@@ -181,13 +195,22 @@ function ProductPage({
 
           <div className="shop-product__buy">
             {family.owned ? (
-              <ActionLink href={`/obs?template=${active.templateId}`}>Use on OBS</ActionLink>
+              <ActionLink
+                className="shop-product__primary"
+                href={`/obs?template=${active.templateId}`}
+              >
+                Use on OBS
+              </ActionLink>
             ) : (
               <>
-                <ActionLink href="/templates">Unlock · {family.coinPrice} coins</ActionLink>
-                <Button tone="quiet" disabled title="Card checkout comes later">
-                  Buy {family.moneyLabel}
-                </Button>
+                <ActionLink className="shop-product__primary" href="/templates">
+                  Unlock · {family.coinPrice} coins
+                </ActionLink>
+                {family.moneyLabel ? (
+                  <Button tone="quiet" disabled title="Card checkout comes later">
+                    Buy {family.moneyLabel}
+                  </Button>
+                ) : null}
               </>
             )}
           </div>
@@ -210,7 +233,7 @@ export function Shop({ balance }: { balance: ReactNode }) {
           <header className="shop-intro">
             <div className="shop-intro__row">
               <div className="shop-intro__copy">
-                <p className="shop-intro__kicker">Catalogue</p>
+                <h2 className="shop-intro__title">Catalogue</h2>
                 <p>Compact is yours. Unlock Glass or Sky when you want a new look on stream.</p>
               </div>
               {balance}

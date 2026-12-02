@@ -283,12 +283,50 @@ export function Connections({
                               : 'Account needs attention'}
                         </StatusBadge>
                         <dl className="creator-capabilities">
-                          <dt>Chat reading</dt>
-                          <dd>{chatReadLabel(connection.capabilities.chatRead)}</dd>
-                          <dt>DarveBot posting</dt>
-                          <dd>{reasonLabel(connection.capabilities.chatWrite)}</dd>
-                          <dt>Live context</dt>
-                          <dd>{reasonLabel(connection.capabilities.liveContext)}</dd>
+                          {(
+                            [
+                              [
+                                'Chat reading',
+                                chatReadLabel(connection.capabilities.chatRead),
+                                connection.capabilities.chatRead.available
+                                  ? 'ready'
+                                  : hasAccess(connection.capabilities.chatRead)
+                                    ? 'wait'
+                                    : 'off',
+                              ],
+                              [
+                                'DarveBot posting',
+                                reasonLabel(connection.capabilities.chatWrite),
+                                connection.capabilities.chatWrite.available
+                                  ? 'ready'
+                                  : hasAccess(connection.capabilities.chatWrite)
+                                    ? 'wait'
+                                    : 'off',
+                              ],
+                              [
+                                'Live context',
+                                reasonLabel(connection.capabilities.liveContext),
+                                connection.capabilities.liveContext.available
+                                  ? 'ready'
+                                  : hasAccess(connection.capabilities.liveContext)
+                                    ? 'wait'
+                                    : 'off',
+                              ],
+                            ] as const
+                          ).map(([label, value, tone]) => (
+                            <div className="creator-capability" key={label}>
+                              <dt>{label}</dt>
+                              <dd>
+                                <span
+                                  className={
+                                    'creator-capability__dot creator-capability__dot--' + tone
+                                  }
+                                  aria-hidden="true"
+                                />
+                                {value}
+                              </dd>
+                            </div>
+                          ))}
                         </dl>
                         <div className="creator-account-actions">
                           <Button

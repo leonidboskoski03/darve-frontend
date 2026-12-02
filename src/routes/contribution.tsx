@@ -26,47 +26,44 @@ function Configured({ runtime }: { runtime: ContributionRuntime }) {
     document.title = (publicId || slug ? 'Support a challenge' : 'Private receipt') + ' — Darve';
   }, [publicId, checkoutId, slug, location.pathname]);
   return (
-    <div className="contribution-shell" data-color-scheme="light">
+    <div className="contribution-shell">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <aside className="contribution-brand-rail">
-        <a href="/">
+      <header className="contribution-topbar">
+        <a className="contribution-topbar__brand" href="/" title="Darve home">
           <Brand wordmark />
         </a>
-        <p className="contribution-brand-rail__tagline">
-          good ideas.
-          <br />
-          shared moments.
-        </p>
-      </aside>
+      </header>
       <main id="main-content" ref={main} tabIndex={-1} className="contribution-main">
-        {slug ? (
-          <ViewerLink runtime={runtime} slug={slug} />
-        ) : publicId ? (
-          <Contribution
-            key={publicId}
-            runtime={runtime}
-            publicId={publicId}
-            onReceipt={(id) => {
-              void navigate('/receipts/' + id);
-            }}
-          />
-        ) : checkoutId ? (
-          <PrivateReceipt
-            key={checkoutId}
-            runtime={runtime}
-            id={checkoutId}
-            visible={visible}
-            revision={revision}
-          />
-        ) : (
-          <ReceiptLookup
-            onOpen={(id) => {
-              void navigate('/receipts/' + id);
-            }}
-          />
-        )}
+        <div className="contribution-stage">
+          {slug ? (
+            <ViewerLink runtime={runtime} slug={slug} />
+          ) : publicId ? (
+            <Contribution
+              key={publicId}
+              runtime={runtime}
+              publicId={publicId}
+              onReceipt={(id) => {
+                void navigate('/receipts/' + id);
+              }}
+            />
+          ) : checkoutId ? (
+            <PrivateReceipt
+              key={checkoutId}
+              runtime={runtime}
+              id={checkoutId}
+              visible={visible}
+              revision={revision}
+            />
+          ) : (
+            <ReceiptLookup
+              onOpen={(id) => {
+                void navigate('/receipts/' + id);
+              }}
+            />
+          )}
+        </div>
       </main>
     </div>
   );

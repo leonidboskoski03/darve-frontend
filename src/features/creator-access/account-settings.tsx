@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { UserRound } from 'lucide-react';
-import { ActionLink } from '@/design-system/action-link';
 import type { SessionProfile } from '@/services/contracts/index';
 import './account-settings.css';
 
@@ -27,9 +26,6 @@ export function AccountSettings({
   return (
     <div className="creator-account">
       <section className="creator-account__card" aria-labelledby="creator-profile-name">
-        <ActionLink tone="primary" className="creator-account__platforms" href="/integrations">
-          Manage connections
-        </ActionLink>
         <div className="creator-account__avatar" aria-hidden="true">
           <UserRound size={42} strokeWidth={2} />
         </div>

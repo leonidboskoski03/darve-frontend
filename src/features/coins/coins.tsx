@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
@@ -12,7 +12,39 @@ import {
 } from '@/services/coins/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { coinAmount, coinTime, coinProblem, missionDetails, ledgerRows } from './model';
+import { readCoinBalance, subscribeCoinBalance, writeCoinBalance } from './balance-store';
 import './coins.css';
+
+function useCountUp(target: number, durationMs = 900) {
+  const [value, setValue] = useState(0);
+  const current = useRef(0);
+  useEffect(() => {
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame = 0;
+    if (reduce || !Number.isFinite(target)) {
+      frame = requestAnimationFrame(() => {
+        current.current = target;
+        setValue(target);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    const start = performance.now();
+    const origin = current.current;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(origin + (target - origin) * eased);
+      current.current = next;
+      setValue(next);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs]);
+  return value;
+}
 
 type MissionId = keyof typeof missionDetails;
 
@@ -55,10 +87,16 @@ function CoinMark() {
   return <span className="coins-mark" aria-hidden="true" />;
 }
 
-function BalanceHero({ value }: { value: CoinAccountResponse }) {
+function BalanceHero({ value, onCollect }: { value: CoinAccountResponse; onCollect?: () => void }) {
+  const shared = useSyncExternalStore(subscribeCoinBalance, readCoinBalance, readCoinBalance);
   const state = accountStates[value.data.state];
-  const available = coinAmount(value.data.spendableBalance);
-  const recorded = coinAmount(value.data.balance);
+  const spendable = shared ?? value.data.spendableBalance;
+  const spendableNumber = Number(spendable);
+  const counted = useCountUp(Number.isFinite(spendableNumber) ? spendableNumber : 0);
+  const available = Number.isFinite(spendableNumber)
+    ? counted.toLocaleString('en')
+    : coinAmount(spendable);
+  const recorded = coinAmount(shared ?? value.data.balance);
 
   return (
     <section className="coins-hero" aria-labelledby="coins-balance-heading">
@@ -68,14 +106,19 @@ function BalanceHero({ value }: { value: CoinAccountResponse }) {
           <p className="coins-hero__label" id="coins-balance-heading">
             Available to spend
           </p>
-          <p className="coins-hero__value">
-            {available}
+          <p className="coins-hero__value" aria-live="polite">
+            <span className="coins-hero__amount">{available}</span>
             <span>coins</span>
           </p>
           <p className="coins-hero__meta">
             Recorded {recorded}
             {!value.data.redemptionAllowed ? ' · Redemptions paused' : null}
           </p>
+          {onCollect ? (
+            <button type="button" className="coins-hero__demo" onClick={onCollect}>
+              Collect +40 demo coins
+            </button>
+          ) : null}
         </div>
       </div>
       <div className="coins-hero__aside">
@@ -117,14 +160,20 @@ function FirstMissions({ value }: { value: CoinMissionsResponse }) {
       {firstIds.map((id) => {
         const mission = value.data.missions.find((item) => item.id === id)!;
         const detail = missionDetails[id];
+        const done = mission.completed;
         return (
-          <li key={id} className={'coins-track__item' + (mission.completed ? ' is-complete' : '')}>
+          <li key={id} className={'coins-track__item' + (done ? ' is-complete' : ' is-open')}>
             <span className="coins-track__mark" aria-hidden="true">
-              {mission.completed ? <Check size={15} strokeWidth={2.75} /> : null}
+              {done ? <Check size={15} strokeWidth={2.75} /> : null}
             </span>
             <div className="coins-track__body">
               <div className="coins-track__text">
-                <h3>{detail.title}</h3>
+                <div className="coins-track__title-row">
+                  <h3>{detail.title}</h3>
+                  <span className={'coins-state' + (done ? ' is-complete' : ' is-open')}>
+                    {done ? 'Completed' : 'Available'}
+                  </span>
+                </div>
                 <p>{detail.description}</p>
                 {mission.completedAt ? (
                   <time dateTime={mission.completedAt}>{coinTime(mission.completedAt)}</time>
@@ -176,17 +225,28 @@ function IdeaMissions({ value }: { value: CoinMissionsResponse }) {
       </div>
 
       <ul className="coins-milestones">
-        {ideaIds.map((id) => {
+        {ideaIds.map((id, index) => {
           const mission = value.data.missions.find((item) => item.id === id)!;
           const detail = missionDetails[id];
           const target = detail.target ?? 0;
           const current = Math.min(progress, target);
           const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
 
+          const done = mission.completed;
+          const previousId = index > 0 ? ideaIds[index - 1] : null;
+          const previousDone =
+            previousId === null ||
+            Boolean(value.data.missions.find((item) => item.id === previousId)?.completed);
+          const locked = !done && !previousDone;
+          const stateClass = done ? ' is-complete' : locked ? ' is-locked' : ' is-open';
+          const stateLabel = done ? 'Completed' : locked ? 'Locked' : 'Available';
           return (
-            <li key={id} className={'coins-milestone' + (mission.completed ? ' is-complete' : '')}>
+            <li key={id} className={'coins-milestone' + stateClass}>
               <div className="coins-milestone__copy">
-                <h3>{detail.title}</h3>
+                <div className="coins-milestone__title-row">
+                  <h3>{detail.title}</h3>
+                  <span className={'coins-state' + stateClass}>{stateLabel}</span>
+                </div>
                 <p>{detail.description}</p>
                 <div className="coins-milestone__progress">
                   <div
@@ -255,6 +315,7 @@ export function Coins({
   snapshot: CreatorSnapshot;
 }) {
   const client = useMemo(() => createCoinReadClient(session), [session]);
+  const shared = useSyncExternalStore(subscribeCoinBalance, readCoinBalance, readCoinBalance);
   const account = useQuery({
     queryKey: snapshot.scope.key(['coins', 'account']),
     queryFn: ({ signal }) => client.account(signal),
@@ -277,6 +338,11 @@ export function Coins({
     refetchOnReconnect: false,
   });
   const rows = ledgerRows(history.data?.pages ?? []);
+  const remote = account.data?.data.spendableBalance;
+
+  useEffect(() => {
+    if (remote && !shared) writeCoinBalance(remote);
+  }, [remote, shared]);
 
   return (
     <div className="coins-page">
@@ -296,7 +362,13 @@ export function Coins({
           <Problem error={account.error} />
         </div>
       ) : (
-        <BalanceHero value={account.data} />
+        <BalanceHero
+          value={account.data}
+          onCollect={() => {
+            const base = shared ?? account.data.data.spendableBalance ?? '0';
+            writeCoinBalance((BigInt(base) + 40n).toString());
+          }}
+        />
       )}
 
       <div className="coins-missions-shell">

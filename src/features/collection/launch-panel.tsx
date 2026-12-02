@@ -49,7 +49,7 @@ export function CollectionLaunchPanel({
           >
             <span className="collection-launch__start-stack">
               <Play size={36} aria-hidden="true" />
-              <span>START COLLECTION</span>
+              <span>Start collection</span>
             </span>
           </Button>
           {note}

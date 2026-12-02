@@ -46,9 +46,13 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
 
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    const mobile = window.matchMedia('(max-width: 52rem)').matches;
+    const previousOverflow = document.body.style.overflow;
+    if (mobile) document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      if (mobile) document.body.style.overflow = previousOverflow;
     };
   }, [open]);
 
@@ -81,6 +85,14 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
           />
         </svg>
       </button>
+      {open ? (
+        <button
+          type="button"
+          className="landing-connect__backdrop"
+          aria-label="Close connect menu"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
       <div
         className="landing-connect__menu"
         id={menuId}
@@ -89,6 +101,7 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
         hidden={!open}
         aria-hidden={!open}
       >
+        <p className="landing-connect__sheet-title">Connect your stream</p>
         {CONNECT_OPTIONS.map((option) => (
           <a
             key={option.id}

@@ -34,6 +34,7 @@ import * as support from '../../src/services/support/fixture.test-helper';
 import {
   analysisEvents,
   defaultOverlay,
+  emptyReview,
   envelope,
   overlay,
   page,
@@ -45,7 +46,13 @@ import {
   time,
   titles,
 } from './fixtures';
-import { isDesignState, states, type DesignState } from './states';
+import {
+  isDesignState,
+  showsCollectedIdeas,
+  showsHistoryExamples,
+  states,
+  type DesignState,
+} from './states';
 
 type Schema<T = unknown> = { parse(input: unknown): T };
 const stateCookie = 'darve_design_state';
@@ -108,7 +115,7 @@ function createScenario(mode: DesignState) {
     termsAccepted: true,
     loggedOut: false,
     activeRound: null as 'collecting' | 'closed' | null,
-    ideas: review(),
+    ideas: showsCollectedIdeas(mode) ? review() : emptyReview(),
     liveChallenge: liveChallenge(mode),
     completedChallenges: [] as ReturnType<typeof reportingChallenge>[],
     preferences: (() => {
@@ -387,20 +394,100 @@ export function designPreview(origin: string): Plugin {
       );
     }
 
-    const history = reportingChallenge();
-    history.id = 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9';
-    history.terms.text = 'Play a match with eyes closed challenge';
-    history.authors = [{ provider: 'twitch', displayName: 'NextLevelTV' }];
-    history.performance.state = 'declared_complete';
-    history.performance.declaredAt = time(-86_400_000);
+    const pastChallenge = (
+      id: string,
+      input: {
+        text: string;
+        author: string;
+        amountMinor: string;
+        currency?: string;
+        acceptedAt: string;
+        kind: 'complete' | 'funded' | 'missed';
+        declarationId?: string;
+      },
+    ) => {
+      const row = reportingChallenge();
+      row.id = id;
+      row.terms.text = input.text;
+      row.terms.goal = { amountMinor: input.amountMinor, currency: input.currency ?? 'EUR' };
+      row.authors = [{ provider: 'twitch', displayName: input.author }];
+      row.acceptedAt = input.acceptedAt;
+      if (input.kind === 'missed') {
+        row.funding.state = 'unsuccessful';
+        row.funding.confirmedGross = '250';
+        row.funding.eligibleGross = '250';
+        row.funding.goalReachedAt = null;
+        row.funding.remainingContributions = '0';
+        row.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+        row.performance.state = 'awaiting_funding';
+        return row;
+      }
+      row.funding.state = 'funded';
+      row.funding.confirmedGross = input.amountMinor;
+      row.funding.eligibleGross = input.amountMinor;
+      row.funding.goalReachedAt = input.acceptedAt;
+      row.funding.remainingContributions = '0';
+      row.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+      if (input.kind === 'complete' && input.declarationId) {
+        row.performance.state = 'declared_complete';
+        row.performance.revision = 2;
+        row.performance.declarationId = input.declarationId;
+        row.performance.declaredAt = input.acceptedAt;
+        row.performance.streamContextStatus = 'confirmed_original_broadcast';
+      } else {
+        row.performance.state = 'awaiting_performance';
+      }
+      return row;
+    };
+    const historyItems = showsHistoryExamples(mode)
+      ? [
+          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9', {
+            text: 'Play a match with eyes closed challenge',
+            author: 'NextLevelTV',
+            amountMinor: '1000',
+            acceptedAt: time(-86_400_000),
+            kind: 'complete',
+            declarationId: contributionIds.other,
+          }),
+          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee8', {
+            text: 'Speedrun the tutorial with a controller upside down',
+            author: 'pixelotter',
+            amountMinor: '2500',
+            acceptedAt: time(-172_800_000),
+            kind: 'funded',
+          }),
+          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee7', {
+            text: 'Draw your chat’s worst idea in 60 seconds',
+            author: 'mossandink',
+            amountMinor: '1850',
+            acceptedAt: time(-259_200_000),
+            kind: 'complete',
+            declarationId: contributionIds.payment,
+          }),
+          pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee6', {
+            text: 'Sing the donation message on stream',
+            author: 'Avery Draws',
+            amountMinor: '5000',
+            acceptedAt: time(-345_600_000),
+            kind: 'missed',
+          }),
+        ]
+      : [];
+    const history = historyItems[0];
     const challenge = challengeFixture();
     challenge.data.terms.text = titles[0]!;
     const accepted = preview.ideas.items.some((item) => item.selectedChallengeId);
     if (path === '/api/challenges' && method === 'GET')
       return reply(
         c.ChallengePageResponseSchema,
-        page([...preview.completedChallenges, history, ...(accepted ? [challenge.data] : [])]),
+        page([
+          ...preview.completedChallenges,
+          ...historyItems,
+          ...(accepted ? [challenge.data] : []),
+        ]),
       );
+    const pastMatch = historyItems.find((item) => path === '/api/challenges/' + item.id);
+    if (pastMatch && method === 'GET') return reply(c.ChallengeResponseSchema, pastMatch);
     const queued = reportingChallenge();
     queued.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
     queued.acceptedAt = new Date().toISOString();
@@ -438,9 +525,12 @@ export function designPreview(origin: string): Plugin {
       live.performance.state = 'declared_complete';
       live.performance.declaredAt = time();
       live.performance.revision = 2;
+      live.performance.declarationId = contributionIds.other;
+      live.performance.streamContextStatus = 'confirmed_original_broadcast';
       preview.completedChallenges = [live, ...preview.completedChallenges];
       preview.liveChallenge = null;
       const declared = declarationFixture();
+      declared.data.id = contributionIds.other;
       declared.data.challengeId = live.id;
       declared.data.termsVersion = live.terms.version;
       declared.data.broadcastId = live.stream.broadcastId;
@@ -448,14 +538,15 @@ export function designPreview(origin: string): Plugin {
       declared.serverTime = time();
       return send(c.CompletionResponseSchema, declared);
     }
-    if (path === '/api/challenges/' + reportingIds.challenge && method === 'GET')
-      return reply(
-        c.ChallengeResponseSchema,
+    if (path === '/api/challenges/' + reportingIds.challenge && method === 'GET') {
+      const detail =
         preview.liveChallenge?.id === reportingIds.challenge
           ? preview.liveChallenge
           : (preview.completedChallenges.find((item) => item.id === reportingIds.challenge) ??
-              history),
-      );
+            (history ? { ...history, id: reportingIds.challenge } : null));
+      if (!detail) return failure('NOT_FOUND', 404);
+      return reply(c.ChallengeResponseSchema, detail);
+    }
     if (path === '/api/challenges/' + queued.id && method === 'GET')
       return reply(c.ChallengeResponseSchema, queued);
     if (path === '/api/challenges/' + queuedTwo.id && method === 'GET')

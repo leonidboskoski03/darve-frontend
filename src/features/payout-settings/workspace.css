@@ -23,7 +23,7 @@
 
 .payout-header__description {
   margin: 0.35rem 0 0;
-  color: #9ca3af;
+  color: #b4b4be;
   font-size: 0.9375rem;
   line-height: 1.45;
   white-space: nowrap;
@@ -43,7 +43,7 @@
   border: 1px solid #2a2a2f;
   border-radius: 9999px;
   background: #161618;
-  color: #8a8a93;
+  color: #b4b4be;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -75,6 +75,25 @@
 @media (max-width: 48rem) {
   .payout-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 52rem) {
+  .payout-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .payout-provider {
+    padding: 1.05rem 0.95rem 1rem;
+  }
+
+  .payout-provider .ds-control,
+  .payout-provider button,
+  .payout-provider a.ds-control {
+    width: 100%;
+    justify-content: center;
+    min-height: 2.85rem;
   }
 }
 
@@ -129,7 +148,7 @@
 
 .payout-provider-heading > div > p {
   margin: 0.2rem 0 0;
-  color: #8a8a93;
+  color: #b4b4be;
   font-size: 0.8125rem;
 }
 
@@ -167,12 +186,12 @@
 .payout-state[data-state='unconfigured'] {
   border-color: #2a2a2f;
   background: #161618;
-  color: #8a8a93;
+  color: #b4b4be;
 }
 
 .payout-summary {
   margin: 0;
-  color: #9ca3af;
+  color: #b4b4be;
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -195,9 +214,9 @@
 .payout-facts dt,
 .payout-hint {
   margin: 0;
-  color: #8a8a93;
+  color: #b4b4be;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -258,7 +277,7 @@
 }
 
 .payout-chip span {
-  color: #8a8a93;
+  color: #b4b4be;
   font-size: 0.75rem;
 }
 
@@ -288,23 +307,21 @@
 
 .payout-disconnect.ds-control--quiet {
   color: var(--color-danger);
-  border-color: transparent;
-  background: transparent;
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
 }
 
 .payout-disconnect.ds-control--quiet:hover:not(:disabled) {
   color: var(--color-danger);
-  border-color: transparent;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
 }
 
 .payout-disclaimer {
   margin: 0;
   justify-self: center;
   text-align: center;
-  color: #8a8a93;
+  color: #b4b4be;
   font-size: 0.8125rem;
   line-height: 1.45;
   white-space: nowrap;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { LoadingState } from '@/design-system/loading-state';
 import { subscribeSupport, SupportError, type SupportClient } from '@/services/support/index';
 import { ticketLabel, date } from './model';
 import { SupportFailure, CommandFeedback } from './common';
@@ -127,9 +128,7 @@ export function TicketThread({
           </Button>
         </div>
       ) : query.isPending ? (
-        <p role="status" className="support-loading">
-          Loading the current conversation…
-        </p>
+        <LoadingState label="Loading the current conversation…" />
       ) : query.isError ? (
         <SupportFailure error={query.error} retry={reset} />
       ) : data ? (

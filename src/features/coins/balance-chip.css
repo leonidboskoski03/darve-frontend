@@ -64,7 +64,7 @@
 }
 
 .coin-balance-chip__hint {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -93,7 +93,7 @@
 
 .coin-balance-chip.is-loading,
 .coin-balance-chip.is-quiet {
-  color: #9ca3af;
+  color: #b4b4be;
   border-color: #1f1f23;
   background: #121214;
 }

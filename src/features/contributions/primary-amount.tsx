@@ -41,28 +41,20 @@ export function AmountPicker({
         <input
           className="contribution-amount__input"
           inputMode="decimal"
+          enterKeyHint="done"
           autoComplete="off"
           value={amount}
           placeholder="0"
           aria-label={`Custom amount (${currency})`}
           onChange={(event) => onAmount(event.target.value)}
         />
-        <span className="contribution-amount__edit" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <path
-              d="M11.5 2.5l2 2M3 13l.7-2.8L11.2 2.7a1.4 1.4 0 0 1 2 2L5.8 12.1 3 13z"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
       </label>
-      <div className="contribution-quick-picks">
+      <div className="contribution-quick-picks" role="group" aria-label="Suggested amounts">
         {PRESETS.map((pick) => (
           <Button
             key={pick}
             tone="secondary"
+            className="contribution-quick-pick"
             aria-pressed={amount === pick}
             onClick={() => onAmount(pick)}
           >

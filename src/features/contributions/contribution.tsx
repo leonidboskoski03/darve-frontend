@@ -70,128 +70,134 @@ export function Contribution({
   const showPaypal = activeMethod === 'paypal';
   return (
     <>
-      {read ? (
-        <ChallengeSummary
-          value={read.data}
-          serverTime={read.serverTime}
-          updatedAt={query.dataUpdatedAt}
-        />
-      ) : (
-        <header className="contribution-heading">
-          <h1>Support a challenge</h1>
-          {query.isPending && <p role="status">Loading challenge…</p>}
-          {query.error && <p role="alert">{contributionMessage(query.error, 'public')}</p>}
-          {query.isError && (
-            <Button tone="secondary" onClick={() => void refresh()}>
-              Refresh challenge
-            </Button>
-          )}
-        </header>
-      )}
-      {value && checkoutOpen && (
-        <>
-          <AmountPicker
-            amount={amount.text}
-            currency={value.terms.goal.currency}
-            onAmount={(text) => setAmount((current) => ({ text, revision: current.revision + 1 }))}
+      <div className="contribution-panel">
+        {read ? (
+          <ChallengeSummary
+            value={read.data}
+            serverTime={read.serverTime}
+            updatedAt={query.dataUpdatedAt}
           />
-          <label className="contribution-guest-name ds-field">
-            <span className="ds-field__label">Your name (optional)</span>
-            <input
-              className="ds-input"
-              type="text"
-              name="guest-display-name"
-              autoComplete="nickname"
-              placeholder="your_username"
-              value={guestName}
-              onChange={(event) => setGuestName(event.target.value)}
+        ) : (
+          <header className="contribution-heading">
+            <h1>Support a challenge</h1>
+            {query.isPending && <p role="status">Loading challenge…</p>}
+            {query.error && <p role="alert">{contributionMessage(query.error, 'public')}</p>}
+            {query.isError && (
+              <Button tone="secondary" onClick={() => void refresh()}>
+                Refresh challenge
+              </Button>
+            )}
+          </header>
+        )}
+        {value && checkoutOpen && (
+          <div className="contribution-compose">
+            <AmountPicker
+              amount={amount.text}
+              currency={value.terms.goal.currency}
+              onAmount={(text) =>
+                setAmount((current) => ({ text, revision: current.revision + 1 }))
+              }
             />
-          </label>
-          {(stripeReady || paypalReady) && (
-            <div className="contribution-pay-toggle" role="group" aria-label="Pay with">
-              {stripeReady && (
-                <button
-                  type="button"
-                  className="contribution-pay-toggle__btn"
-                  aria-pressed={activeMethod === 'stripe'}
-                  onClick={() => setMethod('stripe')}
-                >
-                  Stripe
-                </button>
-              )}
-              {paypalReady && (
-                <button
-                  type="button"
-                  className="contribution-pay-toggle__btn"
-                  aria-pressed={activeMethod === 'paypal'}
-                  onClick={() => setMethod('paypal')}
-                >
-                  PayPal
-                </button>
-              )}
-            </div>
-          )}
-        </>
-      )}
-      {showStripe && (
-        <StripeEmbedded
-          runtime={runtime}
-          challenge={value ?? null}
-          picked={amount}
-          quoteQuery={quotes.stripe}
-        />
-      )}
-      {showPaypal && (
-        <QuickPay
-          runtime={runtime}
-          challenge={value ?? null}
-          picked={amount}
-          quoteQuery={quotes.paypal}
-        />
-      )}
-      {checkoutOpen && (
-        <p className="contribution-secure">
-          <span className="contribution-secure__icon" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-              <rect
-                x="3.5"
-                y="7"
-                width="9"
-                height="6.5"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.3"
+            <label className="contribution-guest-name ds-field">
+              <span className="ds-field__label">Your name (optional)</span>
+              <input
+                className="ds-input"
+                type="text"
+                name="guest-display-name"
+                autoComplete="nickname"
+                placeholder="your_username"
+                value={guestName}
+                onChange={(event) => setGuestName(event.target.value)}
               />
-              <path
-                d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinecap="round"
+            </label>
+            {(stripeReady || paypalReady) && (
+              <div
+                className="ds-segment contribution-pay-segment"
+                role="group"
+                aria-label="Pay with"
+              >
+                {stripeReady && (
+                  <button
+                    type="button"
+                    className="ds-segment__btn"
+                    aria-pressed={activeMethod === 'stripe'}
+                    onClick={() => setMethod('stripe')}
+                  >
+                    Stripe
+                  </button>
+                )}
+                {paypalReady && (
+                  <button
+                    type="button"
+                    className="ds-segment__btn"
+                    aria-pressed={activeMethod === 'paypal'}
+                    onClick={() => setMethod('paypal')}
+                  >
+                    PayPal
+                  </button>
+                )}
+              </div>
+            )}
+            {showStripe && (
+              <StripeEmbedded
+                runtime={runtime}
+                challenge={value}
+                picked={amount}
+                quoteQuery={quotes.stripe}
               />
-            </svg>
-          </span>
-          {showPaypal
-            ? 'Secure payment powered by PayPal · No account required'
-            : 'Secure payment powered by Stripe · No account required'}
-        </p>
-      )}
-      {!checkoutOpen && (
-        <>
-          <QuickPay
-            runtime={runtime}
-            challenge={value ?? null}
-            picked={amount}
-            quoteQuery={quotes.paypal}
-          />
-          <StripeEmbedded
-            runtime={runtime}
-            challenge={value ?? null}
-            picked={amount}
-            quoteQuery={quotes.stripe}
-          />
-          <CheckoutFlow runtime={runtime} current={value ?? null} onReceipt={onReceipt} />
-        </>
-      )}
+            )}
+            {showPaypal && (
+              <QuickPay
+                runtime={runtime}
+                challenge={value}
+                picked={amount}
+                quoteQuery={quotes.paypal}
+              />
+            )}
+            <p className="contribution-secure">
+              <span className="contribution-secure__icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <rect
+                    x="3.5"
+                    y="7"
+                    width="9"
+                    height="6.5"
+                    rx="1.2"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                  />
+                  <path
+                    d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              {showPaypal
+                ? 'Secure payment via PayPal · No account needed'
+                : 'Secure payment via Stripe · No account needed'}
+            </p>
+          </div>
+        )}
+        {!checkoutOpen && (
+          <>
+            <QuickPay
+              runtime={runtime}
+              challenge={value ?? null}
+              picked={amount}
+              quoteQuery={quotes.paypal}
+            />
+            <StripeEmbedded
+              runtime={runtime}
+              challenge={value ?? null}
+              picked={amount}
+              quoteQuery={quotes.stripe}
+            />
+            <CheckoutFlow runtime={runtime} current={value ?? null} onReceipt={onReceipt} />
+          </>
+        )}
+      </div>
       <footer className="contribution-footer">
         <p className="contribution-footer__powered">
           Powered by <Brand filled />

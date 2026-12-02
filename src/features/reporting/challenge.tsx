@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleDollarSign, Clock3 } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
+import { LoadingState } from '@/design-system/loading-state';
 import {
   createReportingClient,
   moneyText,
@@ -16,6 +17,12 @@ import { PublicChallengeActions } from './public-challenge-actions';
 import './reporting.css';
 
 type ChallengeSection = 'challenge' | 'ideas';
+
+function statusTone(funding: string, performance: string) {
+  if (performance === 'declared_complete') return 'complete';
+  if (funding === 'funded') return 'funded';
+  return 'pending';
+}
 
 export function ChallengeDetail({
   session,
@@ -47,30 +54,79 @@ export function ChallengeDetail({
         : false,
   });
   const value = !query.isError ? query.data?.data : undefined;
+  const tone = value ? statusTone(value.funding.state, value.performance.state) : 'pending';
 
   return (
-    <>
+    <div className="challenge-detail">
       <div className="challenge-chrome">
         <ActionLink href={backHref} tone="quiet" className="challenge-back">
           <ArrowLeft size={17} aria-hidden="true" />
           {backLabel}
         </ActionLink>
       </div>
-      <header className="report-heading">
-        <span>Your stream</span>
+
+      <header className="challenge-detail__pagehead">
         <h1 ref={heading} tabIndex={-1}>
-          Challenge
+          Challenge details
         </h1>
-        <p>Funding progress and source ideas for this accepted challenge.</p>
+        <p>Funding and performance stay separate. The accepted terms stay in view.</p>
       </header>
+
       <ReportProblem error={query.error} />
-      {query.isPending && <p role="status">Loading challenge details…</p>}
+      {query.isPending ? <LoadingState label="Loading challenge details…" /> : null}
+
       {value ? (
         <>
+          <header className={'challenge-detail__hero challenge-detail__hero--' + tone}>
+            <div className="challenge-detail__badges">
+              <span className="challenge-detail__badge">{value.stream.provider}</span>
+              <span className={'challenge-detail__badge challenge-detail__badge--' + tone}>
+                {fundingLabel(value.funding.state)}
+              </span>
+              <span className="challenge-detail__badge challenge-detail__badge--soft">
+                {performanceLabel(value.performance.state)}
+              </span>
+            </div>
+            <h2 className="report-source-text challenge-detail__title">
+              {value.contentAvailability === 'available'
+                ? value.terms.text
+                : 'Challenge content unavailable'}
+            </h2>
+            <p className="challenge-detail__meta">
+              Accepted {reportTime(value.acceptedAt)} · Goal{' '}
+              {moneyText(value.terms.goal.amountMinor, value.terms.goal.currency)}
+            </p>
+            {tone === 'complete' ? (
+              <p className="challenge-detail__status" role="status">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                Completion declared
+                {value.performance.declaredAt ? ` ${reportTime(value.performance.declaredAt)}` : ''}
+              </p>
+            ) : tone === 'funded' ? (
+              <p
+                className="challenge-detail__status challenge-detail__status--funded"
+                role="status"
+              >
+                <CircleDollarSign size={18} aria-hidden="true" />
+                Goal reached. Declare completion from Current challenge on your Dashboard when you
+                finish on stream.
+              </p>
+            ) : (
+              <p
+                className="challenge-detail__status challenge-detail__status--pending"
+                role="status"
+              >
+                <Clock3 size={18} aria-hidden="true" />
+                Funding still open toward{' '}
+                {moneyText(value.terms.goal.amountMinor, value.terms.goal.currency)}.
+              </p>
+            )}
+          </header>
+
           <nav className="challenge-tabs" aria-label="Challenge sections">
             {(
               [
-                ['challenge', 'Challenge'],
+                ['challenge', 'Summary'],
                 ['ideas', 'Ideas'],
               ] as const
             ).map(([keyName, label]) => (
@@ -85,6 +141,7 @@ export function ChallengeDetail({
               </button>
             ))}
           </nav>
+
           {section === 'ideas' ? (
             <section className="report-panel challenge-ideas">
               <h2>Source ideas</h2>
@@ -97,30 +154,8 @@ export function ChallengeDetail({
           ) : (
             <>
               <AsOf time={query.data!.serverTime} />
-              <section className="report-panel">
-                <span className="report-eyebrow">
-                  {value.stream.provider} · {fundingLabel(value.funding.state)}
-                </span>
-                <h2 className="report-source-text">
-                  {value.contentAvailability === 'available'
-                    ? value.terms.text
-                    : 'Challenge content unavailable'}
-                </h2>
-                {value.funding.state === 'funded' ? <p role="status">Goal reached ✓</p> : null}
-                {value.performance.state === 'declared_complete' ? (
-                  <p role="status">
-                    Completion declared
-                    {value.performance.declaredAt
-                      ? ` ${reportTime(value.performance.declaredAt)}`
-                      : ''}
-                    . Manage live challenges from the Dashboard.
-                  </p>
-                ) : value.funding.state === 'funded' ? (
-                  <p className="report-muted">
-                    When you finish this on stream, declare completion from the Current challenge
-                    card on your Dashboard.
-                  </p>
-                ) : null}
+              <section className="report-panel challenge-detail__panel">
+                <h2>Funding timeline</h2>
                 {value.funding.state === 'pending' &&
                   value.contentAvailability === 'available' &&
                   Date.parse(
@@ -129,14 +164,13 @@ export function ChallengeDetail({
                   BigInt(value.funding.unclassifiedGross) > 0n &&
                   BigInt(value.funding.eligibleGross) + BigInt(value.funding.unclassifiedGross) >=
                     BigInt(value.terms.goal.amountMinor) && (
-                    <p role="status">
+                    <p role="status" className="challenge-detail__pause">
                       Contributions are paused while Darve verifies the timing of payments that
                       could already reach the goal.
                     </p>
                   )}
-                <p>{performanceLabel(value.performance.state)}</p>
                 <PublicChallengeActions challenge={value} />
-                <dl className="report-details">
+                <dl className="report-details challenge-detail__facts">
                   <div>
                     <dt>Accepted goal</dt>
                     <dd>{moneyText(value.terms.goal.amountMinor, value.terms.goal.currency)}</dd>
@@ -212,13 +246,13 @@ export function ChallengeDetail({
                 </dl>
                 {(value.funding.financialReviewRequired ||
                   value.funding.adjustmentInconsistent) && (
-                  <p role="status">
+                  <p role="status" className="challenge-detail__pause">
                     Financial information needs review. Historical goal recognition is separate from
                     later adjustments.
                   </p>
                 )}
                 {value.fundingWindow ? (
-                  <details>
+                  <details className="challenge-detail__more">
                     <summary>Funding window policy</summary>
                     <p>{value.fundingWindow.disclosure}</p>
                     <p>
@@ -235,7 +269,7 @@ export function ChallengeDetail({
                     : {value.performanceAuthority.broadcastId}
                   </p>
                 ) : null}
-                <details>
+                <details className="challenge-detail__more">
                   <summary>All {value.authors.length} projected author credits</summary>
                   <ul>
                     {value.authors.map((author, index) => (
@@ -250,6 +284,6 @@ export function ChallengeDetail({
           )}
         </>
       ) : null}
-    </>
+    </div>
   );
 }

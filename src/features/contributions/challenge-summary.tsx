@@ -24,6 +24,37 @@ function formatGoalMoney(amountMinor: string, currency: string) {
   }
 }
 
+function PlatformMark({ provider }: { provider: string }) {
+  const label = provider === 'youtube' ? 'YouTube' : provider === 'kick' ? 'Kick' : 'Twitch';
+  return (
+    <span className={'contribution-platform contribution-platform--' + provider} title={label}>
+      <span className="visually-hidden">{label}</span>
+      {provider === 'youtube' ? (
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.8 15.5v-7l6.3 3.5-6.3 3.5z"
+          />
+        </svg>
+      ) : provider === 'kick' ? (
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M3 3h5.2v6.3L14.5 3H21l-7.2 7.5L21 21h-6.5l-6.3-7.2V21H3V3z"
+          />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M11.6 1.2 8.9 3.9l3.4 3.4 2.7-2.7-3.4-3.4zm-7 4.7L2 8.5l3.4 3.4 2.6-2.7-3.4-3.3zm14 0-3.4 3.3 2.6 2.7L21.2 8.5l-2.6-2.6zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm-7.4 4.7-3.4 3.4 2.6 2.6 3.4-3.4-2.6-2.6zm14.8 0-2.6 2.6 3.4 3.4 2.6-2.6-3.4-3.4zM12 16.1l-3.4 3.4 2.6 2.6 1.4-1.4 1.4 1.4 2.6-2.6-3.4-3.4-.6.6-.6-.6z"
+          />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 export function ChallengeSummary({
   value,
   serverTime,
@@ -54,35 +85,45 @@ export function ChallengeSummary({
   const initial = creator?.trim().charAt(0).toUpperCase() || '?';
   const challengeText =
     value.contentAvailability === 'available' ? value.terms.text : 'Challenge content unavailable';
+  const live = value.funding.state === 'pending';
+  const platform = value.authors.find((author) => author.provider)?.provider ?? null;
 
   return (
     <header className="contribution-heading contribution-summary">
-      <div className="contribution-profile">
-        <span className="contribution-avatar" aria-hidden="true" data-initial={initial}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="8" r="3.6" fill="currentColor" />
-            <path
-              d="M5.5 18.5c1.6-3.2 3.9-4.8 6.5-4.8s4.9 1.6 6.5 4.8"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
+      <div className="contribution-streamer">
+        <span className="contribution-avatar" aria-hidden="true">
+          {initial}
         </span>
-        {creator && <p className="contribution-creator">{creator}</p>}
-        <h1 className="contribution-viewer-text">{challengeText}</h1>
+        <div className="contribution-streamer__meta">
+          {creator ? <p className="contribution-creator">{creator}</p> : null}
+          <div className="contribution-streamer__badges">
+            {live ? <span className="contribution-live">Live</span> : null}
+            {platform ? <PlatformMark provider={platform} /> : null}
+          </div>
+        </div>
       </div>
 
+      <h1 className="contribution-challenge">{challengeText}</h1>
+
       <div className="contribution-progress-card">
-        <p className="contribution-raised">
-          <span className="contribution-raised__current">
-            {formatGoalMoney(value.funding.eligibleGross, currency)}
-          </span>{' '}
-          of {formatGoalMoney(value.terms.goal.amountMinor, currency)} goal
-        </p>
+        <div className="contribution-progress-card__top">
+          <p className="contribution-raised">
+            <span className="contribution-raised__current">
+              {formatGoalMoney(value.funding.eligibleGross, currency)}
+            </span>
+            <span className="contribution-raised__goal">
+              of {formatGoalMoney(value.terms.goal.amountMinor, currency)}
+            </span>
+          </p>
+          {counting ? (
+            <p className="contribution-timer" aria-label={`${formatClock(seconds)} left`}>
+              <span className="contribution-timer__digits">{formatClock(seconds)}</span>
+              <span className="contribution-timer__label">left</span>
+            </p>
+          ) : null}
+        </div>
         <div className="contribution-progress-track" aria-hidden="true">
           <div className="contribution-progress-fill" style={{ width: `${percent}%` }} />
-          <span className="contribution-progress-thumb" style={{ left: `${percent}%` }} />
         </div>
         <progress
           className="contribution-progress-native"
@@ -93,30 +134,6 @@ export function ChallengeSummary({
         <p className="contribution-progress-status" role="status">
           {label}
         </p>
-        <div className="contribution-progress-meta">
-          {counting ? (
-            <p className="contribution-timer">
-              <span className="contribution-timer__icon" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.4" />
-                  <path
-                    d="M8 6v3l2 1.2"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M6 2.5h4"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <span>{formatClock(seconds)} left</span>
-            </p>
-          ) : null}
-        </div>
       </div>
     </header>
   );

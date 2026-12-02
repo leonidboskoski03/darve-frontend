@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createCoinReadClient, coinAmount } from '@/services/coins/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
+import { readCoinBalance, subscribeCoinBalance, writeCoinBalance } from './balance-store';
 import './balance-chip.css';
 
 export function CoinBalanceChip({
@@ -12,13 +13,19 @@ export function CoinBalanceChip({
   snapshot: CreatorSnapshot;
 }) {
   const client = useMemo(() => createCoinReadClient(session), [session]);
+  const shared = useSyncExternalStore(subscribeCoinBalance, readCoinBalance, readCoinBalance);
   const account = useQuery({
     queryKey: snapshot.scope.key(['coins', 'account']),
     queryFn: ({ signal }) => client.account(signal),
     retry: false,
   });
+  const remote = account.data?.data.spendableBalance;
 
-  if (account.isPending) {
+  useEffect(() => {
+    if (remote && readCoinBalance() === null) writeCoinBalance(remote);
+  }, [remote]);
+
+  if (account.isPending && !shared) {
     return (
       <a className="coin-balance-chip is-loading" href="/coins" aria-label="Coins">
         <span className="coin-balance-chip__mark" aria-hidden="true" />
@@ -31,7 +38,7 @@ export function CoinBalanceChip({
     );
   }
 
-  if (account.isError || !account.data) {
+  if ((account.isError || !account.data) && !shared) {
     return (
       <a className="coin-balance-chip is-quiet" href="/coins" aria-label="Open coins">
         <span className="coin-balance-chip__mark" aria-hidden="true" />
@@ -44,7 +51,8 @@ export function CoinBalanceChip({
     );
   }
 
-  const balance = coinAmount(account.data.data.balance);
+  const raw = shared ?? account.data!.data.spendableBalance;
+  const balance = coinAmount(raw);
 
   return (
     <a

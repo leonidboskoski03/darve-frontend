@@ -47,7 +47,10 @@ export function Dashboard({
         </p>
       )}
       {value ? (
-        <section className="report-panel" aria-labelledby="dash-history-title">
+        <section
+          className="report-panel report-panel--account"
+          aria-labelledby="dash-history-title"
+        >
           <h2 id="dash-history-title">Analytics · All time</h2>
           <div className="report-earned">
             <p className="report-earned__label">Total earned</p>
@@ -57,6 +60,7 @@ export function Dashboard({
             <p className="report-earned__note">EUR + USD tips, shown in euros</p>
           </div>
           <Totals value={value.history} plain />
+          <h3 className="report-money__heading">By currency</h3>
           <CurrencyRows rows={value.history.contributionsByCurrency} hideUnavailable plain />
         </section>
       ) : null}

@@ -1,7 +1,10 @@
-import { type ReactNode } from 'react';
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { ChallengesBoard, type ChallengesView } from './challenges-board';
 import { CurrentChallenge } from './current-challenge';
+import { MobileRemoteTip } from './mobile-tip';
+import { useCurrentChallenge } from './use-current-challenge';
+import { useWakeLock } from './use-wake-lock';
 import './reporting.css';
 
 export function DashboardHome({
@@ -30,13 +33,23 @@ export function DashboardHome({
 }) {
   const view: ChallengesView = challengesView === 'past' ? 'past' : 'collected';
   const snapshot = { scope } as CreatorSnapshot;
+  const { challenge } = useCurrentChallenge(session, scope);
+  const challengeBlocksStart = Boolean(challenge);
+  const collectionNode = isValidElement(collection)
+    ? cloneElement(collection as ReactElement<{ challengeBlocksStart?: boolean }>, {
+        challengeBlocksStart,
+      })
+    : collection;
+
+  useWakeLock(challengeBlocksStart);
 
   return (
-    <div className="dashboard-home">
+    <div className={'dashboard-home' + (challengeBlocksStart ? ' has-active-challenge' : '')}>
+      <MobileRemoteTip />
       <CurrentChallenge session={session} snapshot={snapshot} />
 
       <div className="dashboard-home__tools">
-        {collection}
+        {collectionNode}
         {obs}
       </div>
 

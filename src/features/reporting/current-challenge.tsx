@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock3, Lock, UserRound } from 'lucide-react';
 import {
   canDeclare,
-  createReportingClient,
   moneyText,
   type ChallengeDto,
   type DeclarationAttempt,
 } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { useChallengePages } from './challenge-pages';
+import { pulseHaptic } from '@/shared/device-presence';
 import { DeclarationDialog } from './declaration-dialog';
 import { ReportProblem } from './common';
+import { useCurrentChallenge } from './use-current-challenge';
 import './reporting.css';
 
 function cardMoney(amountMinor: string | null, currency: string) {
@@ -19,18 +19,6 @@ function cardMoney(amountMinor: string | null, currency: string) {
   if (currency === 'EUR') return '€' + raw.replace(/ EUR$/, '');
   if (currency === 'USD') return '$' + raw.replace(/ USD$/, '');
   return raw;
-}
-
-function pickCurrent(items: ChallengeDto[]) {
-  return (
-    items.find((item) => canDeclare(item)) ??
-    items.find(
-      (item) =>
-        item.performance.state !== 'declared_complete' &&
-        (item.funding.state === 'pending' || item.funding.state === 'funded'),
-    ) ??
-    null
-  );
 }
 
 function FundingClock({ deadline, serverTime }: { deadline: string; serverTime: string }) {
@@ -52,9 +40,13 @@ function FundingClock({ deadline, serverTime }: { deadline: string; serverTime: 
   const totalSeconds = Math.floor(left / 1000);
   const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
   const seconds = String(totalSeconds % 60).padStart(2, '0');
+  const urgent = totalSeconds > 0 && totalSeconds <= 60;
 
   return (
-    <time dateTime={deadline}>
+    <time
+      dateTime={deadline}
+      className={urgent ? 'current-challenge__clock is-urgent' : 'current-challenge__clock'}
+    >
       {minutes}:{seconds}
     </time>
   );
@@ -67,21 +59,26 @@ export function CurrentChallenge({
   session: CreatorSession;
   snapshot: CreatorSnapshot;
 }) {
-  const client = useMemo(() => createReportingClient(session), [session]);
-  const query = useChallengePages(client, snapshot.scope, true);
-  const items = [
-    ...new Map(
-      (query.data?.pages ?? []).flatMap((page) => page.data.items).map((item) => [item.id, item]),
-    ).values(),
-  ];
-  const challenge = pickCurrent(items);
-  const serverTime = query.data?.pages[0]?.serverTime ?? new Date().toISOString();
+  const { client, query, challenge, serverTime } = useCurrentChallenge(session, snapshot.scope);
   const [selected, setSelected] = useState<{
     challenge: ChallengeDto;
     attempt: DeclarationAttempt;
   } | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
+  const [declared, setDeclared] = useState(false);
   const action = useRef<HTMLButtonElement>(null);
+  const goalPulse = useRef(false);
+  const ready = challenge ? canDeclare(challenge) : false;
+
+  useEffect(() => {
+    if (!ready) {
+      goalPulse.current = false;
+      return;
+    }
+    if (goalPulse.current) return;
+    goalPulse.current = true;
+    pulseHaptic([18, 40, 18]);
+  }, [ready]);
 
   if (query.isPending) {
     return (
@@ -99,9 +96,26 @@ export function CurrentChallenge({
     );
   }
 
-  if (!challenge) return null;
+  if (!challenge) {
+    if (!declared) return null;
+    return (
+      <section className="current-challenge current-challenge--complete" role="status">
+        <div className="current-challenge__main">
+          <p className="current-challenge__eyebrow">Challenge complete</p>
+          <h2 id="current-challenge-title">Ready for the next round</h2>
+          <p className="current-challenge__next">
+            Declaration recorded. Start the next collection when you are ready.
+          </p>
+        </div>
+        <div className="current-challenge__actions">
+          <a className="current-challenge__complete" href="#dash-collection-title">
+            Start next collection
+          </a>
+        </div>
+      </section>
+    );
+  }
 
-  const ready = canDeclare(challenge);
   const goal = BigInt(challenge.terms.goal.amountMinor);
   const raised = BigInt(challenge.funding.eligibleGross);
   const progress =
@@ -110,8 +124,11 @@ export function CurrentChallenge({
     challenge.authors.find((row) => row.displayName)?.displayName ?? 'Viewer challenge';
   const deadline = challenge.fundingWindow?.effectiveClosesAt ?? challenge.terms.fundingClosesAt;
   const currency = challenge.terms.goal.currency;
+  // TODO(design): needs backend — top/latest donor names are not on ChallengeDto yet.
 
   const onSuccess = () => {
+    setDeclared(true);
+    pulseHaptic([12, 30, 12, 30, 24]);
     setSelected(null);
     void snapshot.scope.queryClient.invalidateQueries({
       queryKey: snapshot.scope.key(['challenge-history']),
@@ -123,7 +140,13 @@ export function CurrentChallenge({
 
   return (
     <>
-      <section className="current-challenge" aria-labelledby="current-challenge-title">
+      <section
+        className={
+          'current-challenge' +
+          (ready ? ' current-challenge--funded' : ' current-challenge--pending')
+        }
+        aria-labelledby="current-challenge-title"
+      >
         <div className="current-challenge__main">
           <p className="current-challenge__eyebrow">Current challenge</p>
           <h2 id="current-challenge-title">
@@ -179,15 +202,22 @@ export function CurrentChallenge({
                   }
                 }}
               >
-                Challenge Completed
+                <span className="current-challenge__label-desktop">Challenge Completed</span>
+                <span className="current-challenge__label-mobile">Declare completion</span>
               </button>
             ) : (
               <button type="button" className="current-challenge__locked" disabled>
                 <Lock size={15} aria-hidden="true" />
-                Goal Not Reached
+                <span className="current-challenge__label-desktop">Goal Not Reached</span>
+                <span className="current-challenge__label-mobile">Goal not reached</span>
               </button>
             )}
           </div>
+          {ready ? (
+            <p className="current-challenge__next">
+              Goal reached — declare when you finish on stream.
+            </p>
+          ) : null}
           <ReportProblem error={problem} />
         </div>
       </section>

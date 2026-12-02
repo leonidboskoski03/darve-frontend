@@ -1,20 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Cable, LogOut, MessageSquare, UserRound, Wallet } from 'lucide-react';
+import { LogOut, Smartphone, UserRound } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { PhoneRemoteDialog } from './phone-remote-dialog';
 import { useCreatorSession } from './session-context';
 import './session-status.css';
-
-const PROFILE_LINKS = [
-  { href: '/account', label: 'My account', Icon: UserRound },
-  { href: '/integrations', label: 'Connections', Icon: Cable },
-  { href: '/account/payments', label: 'Payout settings', Icon: Wallet },
-  { href: '/support', label: 'Support', Icon: MessageSquare },
-] as const;
 
 /** Minimal connection status for the transport foundation; actual onboarding remains F03. */
 export function SessionStatus() {
   const { controller, snapshot } = useCreatorSession();
   const [open, setOpen] = useState(false);
+  const [phoneRemoteOpen, setPhoneRemoteOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const toggleId = useId();
@@ -81,18 +76,27 @@ export function SessionStatus() {
           </svg>
         </button>
         <div className="session-status__menu" id={menuId} role="menu" hidden={!open}>
-          {PROFILE_LINKS.map(({ href, label, Icon }) => (
-            <a
-              key={href}
-              className="session-status__item"
-              href={href}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={16} aria-hidden="true" />
-              <span>{label}</span>
-            </a>
-          ))}
+          <a
+            className="session-status__item"
+            href="/account"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            <UserRound size={16} aria-hidden="true" />
+            <span>My account</span>
+          </a>
+          <button
+            type="button"
+            className="session-status__item session-status__item--phone-remote"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setPhoneRemoteOpen(true);
+            }}
+          >
+            <Smartphone size={16} aria-hidden="true" />
+            <span>Phone remote</span>
+          </button>
           <div className="session-status__divider" role="separator" />
           <button
             type="button"
@@ -112,6 +116,7 @@ export function SessionStatus() {
             <span>Sign out</span>
           </button>
         </div>
+        <PhoneRemoteDialog open={phoneRemoteOpen} onDismiss={() => setPhoneRemoteOpen(false)} />
       </div>
     );
   }

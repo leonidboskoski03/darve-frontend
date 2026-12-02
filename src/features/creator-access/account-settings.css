@@ -19,13 +19,6 @@
   text-align: left;
 }
 
-.creator-account__platforms {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  margin: 0;
-}
-
 .creator-account__avatar {
   display: grid;
   place-items: center;
@@ -47,7 +40,7 @@
 
 .creator-account__handle {
   margin: 0;
-  color: #9ca3af;
+  color: #b4b4be;
   font-size: 0.9375rem;
   font-weight: 500;
 }
@@ -65,11 +58,24 @@
 
 @media (max-width: 40rem) {
   .creator-account__card {
-    padding: 3.5rem 1rem 1.2rem;
+    padding: 1.25rem 1rem 1.2rem;
+  }
+}
+
+@media (max-width: 52rem) {
+  .creator-account {
+    gap: 0.9rem;
   }
 
-  .creator-account__platforms {
-    top: 0.85rem;
-    right: 0.85rem;
+  .creator-account__card {
+    padding: 1.05rem 0.95rem 1rem;
+    border-radius: 1rem;
+  }
+
+  .creator-account .ds-control,
+  .creator-account button.ds-control {
+    width: 100%;
+    justify-content: center;
+    min-height: 2.85rem;
   }
 }

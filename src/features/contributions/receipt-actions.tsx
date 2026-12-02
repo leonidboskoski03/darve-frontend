@@ -65,12 +65,15 @@ export function ReceiptActions({
     uncertain = checkoutUncertain(error),
     busy = capture.isPending || resume.isPending;
   return (
-    <section className="contribution-checkout" aria-labelledby="continue-payment-heading">
+    <section
+      className="contribution-checkout contribution-checkout--continue"
+      aria-labelledby="continue-payment-heading"
+    >
       <h2 id="continue-payment-heading">Continue this checkout</h2>
-      <p>
+      <p className="contribution-checkout__lead">
         {retryPreparation
           ? 'PayPal preparation is unconfirmed. Review the amount, fee and terms above before retrying this same checkout.'
-          : 'Review the contribution amount, recorded Darve fee and accepted terms above. Continuing rechecks this same checkout; it does not create a replacement.'}
+          : 'Review the amount, fee and terms above. Continuing rechecks this same checkout — it does not create a replacement.'}
       </p>
       {availability.isFetching && <p role="status">Checking current payment availability…</p>}
       {!allowed && !availability.isFetching && (

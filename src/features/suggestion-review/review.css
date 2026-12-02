@@ -138,3 +138,128 @@
   font-weight: 600;
   white-space: pre-wrap;
 }
+
+/* Mobile configure / confirm acceptance sheet */
+@media (max-width: 52rem) {
+  .accept-sheet.ds-dialog {
+    padding: 0.75rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+    border-color: #322833;
+    background: linear-gradient(180deg, #171319 0%, #121015 100%);
+  }
+
+  .accept-sheet .ds-dialog__header h2 {
+    font-size: 1.2rem;
+    letter-spacing: -0.03em;
+  }
+
+  .accept-sheet .ds-dialog__description {
+    margin: 0 0 0.85rem;
+    color: #b4b4be;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .accept-sheet__quote,
+  .accept-sheet .review-dialog-text {
+    margin: 0 0 1rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid #2a2a30;
+    border-left: 3px solid #a00070;
+    border-radius: 0.95rem;
+    background: #161618;
+    color: #f0f0f4;
+    font-size: 0.95rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+    max-height: 8.5rem;
+  }
+
+  .accept-sheet .ds-field {
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .accept-sheet .ds-field__label {
+    color: #e4a1cd;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .accept-sheet .ds-input {
+    min-height: 3rem;
+    border-radius: 0.85rem;
+    border-color: #2f2f36;
+    background: #101012;
+    font-size: 1rem;
+  }
+
+  .accept-sheet .review-policy-check {
+    margin: 0.35rem 0 0.85rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid #2a2a30;
+    border-radius: 0.95rem;
+    background: #161618;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .accept-sheet .review-policy-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1rem;
+    accent-color: #a00070;
+  }
+
+  .accept-sheet .review-terms {
+    margin: 0 0 1rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid #2a2a30;
+    border-radius: 0.95rem;
+    background: #161618;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .accept-sheet .review-terms dt {
+    margin: 0;
+    color: #e4a1cd;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .accept-sheet .review-terms dd {
+    margin: 0 0 0.35rem;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  .accept-sheet .review-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    margin-top: 0.35rem;
+  }
+
+  .accept-sheet .review-actions .ds-control {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 0.9rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .accept-sheet .review-actions .ds-control--primary {
+    background:
+      radial-gradient(120% 140% at 50% 0%, rgb(255 255 255 / 14%), transparent 55%),
+      linear-gradient(180deg, #b81884 0%, #a00070 55%, #80005a 100%);
+    border-color: #a00070;
+  }
+}

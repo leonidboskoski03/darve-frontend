@@ -27,6 +27,7 @@ function Configured() {
       />
     );
   const runtime = { session: controller, snapshot };
+  const previewRound = search.get('round') ?? undefined;
   if (challengeId) {
     const view = challengesViewFromSearch(search.get('view'));
     const from = search.get('from');
@@ -45,7 +46,7 @@ function Configured() {
         id={challengeId}
         backHref={backHref}
         backLabel={
-          from === 'collection' || view === 'collected' ? 'Back to collection' : 'Back to history'
+          from === 'collection' || view === 'collected' ? 'Back to collection' : 'Back to History'
         }
         ideas={(ideasRoundId) => (
           <CollectedIdeas
@@ -77,7 +78,12 @@ function Configured() {
         void setSearch(nextParams);
       }}
       collected={(onCount) => (
-        <CollectedIdeas session={controller} snapshot={snapshot} onCount={onCount} />
+        <CollectedIdeas
+          session={controller}
+          snapshot={snapshot}
+          {...(previewRound ? { roundId: previewRound } : {})}
+          onCount={onCount}
+        />
       )}
     />
   );

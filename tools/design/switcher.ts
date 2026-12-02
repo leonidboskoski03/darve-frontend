@@ -2,8 +2,16 @@
 // Blurred dashboard backdrop iframes must not own the design-state menu/cookie.
 if (new URLSearchParams(location.search).get('designEmbed') !== '1') {
   const panel = document.createElement('details');
-  panel.style.cssText =
-    'position:fixed;bottom:12px;right:12px;z-index:99999;padding:8px 12px;background:#181522;color:white;border:1px solid #8879a1;border-radius:8px;font:14px system-ui;max-width:calc(100vw - 24px)';
+  const placePanel = () => {
+    const mobile = window.matchMedia('(max-width: 52rem)').matches;
+    const bottom = mobile ? 'calc(4.75rem + env(safe-area-inset-bottom, 0px))' : '12px';
+    panel.style.cssText =
+      'position:fixed;bottom:' +
+      bottom +
+      ';right:12px;top:auto;z-index:99999;padding:8px 12px;background:#181522;color:white;border:1px solid #8879a1;border-radius:8px;font:13px system-ui;max-width:min(280px,calc(100vw - 24px));box-shadow:0 10px 28px rgb(0 0 0 / 35%)';
+  };
+  placePanel();
+  window.addEventListener('resize', placePanel);
   const label = document.createElement('summary');
   label.textContent = 'Design states';
   label.style.cursor = 'pointer';

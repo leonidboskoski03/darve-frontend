@@ -11,15 +11,36 @@ const STEPS = [
   { id: 'finished', label: 'FINISHED', number: '05' },
 ] as const;
 
+function stepFromUrl() {
+  if (typeof window === 'undefined') return 0;
+  const raw = new URLSearchParams(window.location.search).get('step');
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.min(Math.max(Math.trunc(parsed), 0), STEPS.length - 1);
+}
+
 /** Presentation-only creator setup wizard for design preview. No auth or Stripe wiring. */
 export function Wizard() {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(stepFromUrl);
   const [overlayDone, setOverlayDone] = useState(false);
   const [termsDone, setTermsDone] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     document.title = 'Setup wizard — Darve';
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('step') === String(step)) return;
+    url.searchParams.set('step', String(step));
+    window.history.replaceState(window.history.state, '', url);
+  }, [step]);
+
+  useEffect(() => {
+    const onPopState = () => setStep(stepFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const current = STEPS[step]!;
@@ -32,6 +53,16 @@ export function Wizard() {
   const goBack = useCallback(() => {
     setStep((value) => Math.max(value - 1, 0));
   }, []);
+
+  const continueOverlay = useCallback(() => {
+    setOverlayDone(true);
+    goNext();
+  }, [goNext]);
+
+  const continueTerms = useCallback(() => {
+    setTermsDone(true);
+    goNext();
+  }, [goNext]);
 
   const copyOverlayUrl = useCallback(async () => {
     try {
@@ -59,8 +90,8 @@ export function Wizard() {
         <div className="wizard__progress" style={{ width: `${progress}%` }} aria-hidden="true" />
         <header className="wizard__head">
           <span className="wizard__eyebrow">{current.label}</span>
-          <span className="wizard__number" aria-hidden="true">
-            {current.number}
+          <span className="wizard__number">
+            Step {step + 1} of {STEPS.length}
           </span>
         </header>
 
@@ -129,29 +160,30 @@ export function Wizard() {
               </ol>
             </div>
 
-            <label className="wizard__check">
-              <input
-                type="checkbox"
-                checked={overlayDone}
-                onChange={(event) => setOverlayDone(event.target.checked)}
-              />
-              <span>
-                I&apos;ve added the Darve overlay as a Browser Source in OBS / Streamlabs.
-              </span>
-            </label>
+            <div className="wizard__footer">
+              <label className="wizard__check">
+                <input
+                  type="checkbox"
+                  checked={overlayDone}
+                  onChange={(event) => setOverlayDone(event.target.checked)}
+                />
+                <span>
+                  I&apos;ve added the Darve overlay as a Browser Source in OBS / Streamlabs.
+                </span>
+              </label>
 
-            <div className="wizard__actions">
-              <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
-                Back
-              </button>
-              <button
-                type="button"
-                className="wizard__btn wizard__btn--primary"
-                onClick={goNext}
-                disabled={!overlayDone}
-              >
-                Continue
-              </button>
+              <div className="wizard__actions">
+                <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="wizard__btn wizard__btn--primary"
+                  onClick={continueOverlay}
+                >
+                  Continue
+                </button>
+              </div>
             </div>
           </section>
         ) : null}
@@ -222,29 +254,30 @@ export function Wizard() {
               </span>
               <span aria-hidden="true">↗</span>
             </a>
-            <label className="wizard__check">
-              <input
-                type="checkbox"
-                checked={termsDone}
-                onChange={(event) => setTermsDone(event.target.checked)}
-              />
-              <span>
-                I&apos;ve read the Terms of Service and understand which challenges I can run on
-                Darve.
-              </span>
-            </label>
-            <div className="wizard__actions">
-              <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
-                Back
-              </button>
-              <button
-                type="button"
-                className="wizard__btn wizard__btn--primary"
-                onClick={goNext}
-                disabled={!termsDone}
-              >
-                Continue
-              </button>
+            <div className="wizard__footer">
+              <label className="wizard__check">
+                <input
+                  type="checkbox"
+                  checked={termsDone}
+                  onChange={(event) => setTermsDone(event.target.checked)}
+                />
+                <span>
+                  I&apos;ve read the Terms of Service and understand which challenges I can run on
+                  Darve.
+                </span>
+              </label>
+              <div className="wizard__actions">
+                <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="wizard__btn wizard__btn--primary"
+                  onClick={continueTerms}
+                >
+                  Continue
+                </button>
+              </div>
             </div>
           </section>
         ) : null}
@@ -252,10 +285,13 @@ export function Wizard() {
         {step === 4 ? (
           <section className="wizard__body" aria-labelledby="wizard-title">
             <h1 id="wizard-title">You&apos;re ready</h1>
-            <p className="wizard__lead">
+            <p className="wizard__lead wizard__lead--desktop">
               The dashboard behind this glass is yours — same layout you&apos;ll use every stream.
             </p>
-            <div className="wizard__panel">
+            <p className="wizard__lead wizard__lead--mobile">
+              You&apos;re set. Keep this page open on your phone while you stream.
+            </p>
+            <div className="wizard__panel wizard__panel--desktop">
               <p className="wizard__tips-label">QUICK TIPS</p>
               <ul className="wizard__tips">
                 <li>
@@ -265,6 +301,12 @@ export function Wizard() {
                 <li>Start with small goals ($10–$20) for your first few challenges.</li>
                 <li>The more fun the challenge, the more donations you&apos;ll get!</li>
               </ul>
+            </div>
+            <div className="wizard__panel wizard__panel--mobile">
+              <p>
+                Use the Live tab to start a collection, accept a challenge, and declare completion —
+                no alt-tab needed.
+              </p>
             </div>
             <div className="wizard__actions">
               <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>

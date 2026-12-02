@@ -1,4 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import '@fontsource/syne/latin-400.css';
 import '@fontsource/syne/latin-500.css';
 import '@fontsource/syne/latin-600.css';
@@ -69,16 +71,41 @@ function Qr({ payload }: { payload: string }) {
       <BrandLockup className="obs-brand-lockup--qr" />
       <svg
         role="img"
-        aria-label="Scan to view this challenge"
+        aria-label="Scan to fund this challenge"
         viewBox={`0 0 ${qr.size} ${qr.size}`}
         shapeRendering="crispEdges"
       >
         <rect width={qr.size} height={qr.size} fill="white" />
         <path d={qr.path} fill="#000" />
       </svg>
-      <span>Scan for challenge</span>
+      <span className="obs-qr__label">Scan to fund</span>
     </aside>
   ) : null;
+}
+
+function SecondaryMeta({
+  authors,
+  donors,
+}: {
+  authors: { displayName?: string | null }[];
+  donors: { latest: string | null; top: string | null } | null;
+}) {
+  const ideas =
+    authors.map((a) => a.displayName ?? 'Anonymous viewer').join(', ') || 'Viewer ideas';
+  const parts: { label: string; value: string }[] = [{ label: 'Ideas', value: ideas }];
+  if (donors?.latest) parts.push({ label: 'Latest', value: donors.latest });
+  if (donors?.top) parts.push({ label: 'Top', value: donors.top });
+  return (
+    <p className="obs-meta-line">
+      {parts.map((part, index) => (
+        <span key={part.label} className="obs-meta-line__item">
+          {index > 0 ? <span className="obs-meta-line__sep" aria-hidden="true" /> : null}
+          <span className="obs-meta-line__label">{part.label}</span>
+          <strong className="obs-meta-line__value">{part.value}</strong>
+        </span>
+      ))}
+    </p>
+  );
 }
 export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
   const value = useSyncExternalStore(reader.subscribe, reader.getSnapshot);
@@ -131,6 +158,7 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
   const raisedIn = challenge
     ? raisedDurationLabel(challenge.acceptedAt, challenge.funding.goalReachedAt)
     : null;
+  const finalMinute = challenge?.funding.state === 'pending' && seconds !== null && seconds <= 60;
   return (
     <div
       className="obs-stage"
@@ -139,6 +167,7 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
       data-funding={challenge?.funding.state}
       data-performance={challenge?.performance.state}
       data-position={styles.position}
+      data-final-minute={finalMinute ? 'true' : undefined}
       style={
         {
           '--obs-scale': styles.scale,
@@ -181,13 +210,13 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
               </div>
               {donors?.latest && (
                 <div className="obs-celebrate-meta__item">
-                  <span>Latest donator</span>
+                  <span>Latest donor</span>
                   <strong>{donors.latest}</strong>
                 </div>
               )}
               {donors?.top && (
                 <div className="obs-celebrate-meta__item">
-                  <span>Top donator</span>
+                  <span>Top donor</span>
                   <strong>{donors.top}</strong>
                 </div>
               )}
@@ -225,57 +254,29 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
               </h1>
               {challenge ? (
                 <>
-                  <div
-                    className={`obs-bottom${donors && (donors.latest || donors.top) ? ' obs-bottom--donors' : ''}`}
-                  >
-                    <div className="obs-credits">
-                      <span>Ideas from</span>
-                      <p>
-                        {challenge.authors
-                          .map((a) => a.displayName ?? 'Anonymous viewer')
-                          .join(', ') || 'Viewer ideas'}
-                      </p>
+                  <div className="obs-funding obs-funding--primary">
+                    <div className="obs-funding__amounts">
+                      <strong>{money(challenge.funding.eligibleGross)}</strong>
+                      <span>of {money(challenge.terms.goal.amountMinor)}</span>
                     </div>
-                    {donors && (donors.latest || donors.top) && (
-                      <div className="obs-donors">
-                        {donors.latest && (
-                          <div className="obs-donor obs-donor--latest">
-                            <span className="obs-donor__label">Latest donator</span>
-                            <strong className="obs-donor__name">{donors.latest}</strong>
-                          </div>
-                        )}
-                        {donors.top && (
-                          <div className="obs-donor obs-donor--top">
-                            <span className="obs-donor__label">Top donator</span>
-                            <strong className="obs-donor__name">{donors.top}</strong>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <div className="obs-funding">
-                      <div>
-                        <strong>{money(challenge.funding.eligibleGross)}</strong>
-                        <span>of {money(challenge.terms.goal.amountMinor)}</span>
-                      </div>
-                      <div
-                        className="obs-progress"
-                        role="progressbar"
-                        aria-label="Deadline-eligible contributions"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={progress}
-                      >
-                        <span style={{ width: `${progress}%` }}>
-                          <i
-                            key={challenge.funding.eligibleGross}
-                            className="obs-progress-pulse"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </div>
-                      <span>Deadline-eligible contributions</span>
+                    <div
+                      className="obs-progress"
+                      role="progressbar"
+                      aria-label="Funding progress"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={progress}
+                    >
+                      <span style={{ width: `${progress}%` }}>
+                        <i
+                          key={challenge.funding.eligibleGross}
+                          className="obs-progress-pulse"
+                          aria-hidden="true"
+                        />
+                      </span>
                     </div>
                   </div>
+                  <SecondaryMeta authors={challenge.authors} donors={donors} />
                   {(challenge.funding.unclassifiedGross !== '0' ||
                     challenge.funding.financialReviewRequired) && (
                     <p className="obs-review">

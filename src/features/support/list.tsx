@@ -2,10 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ArrowRight, MessageSquare } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { LoadingState } from '@/design-system/loading-state';
 import type { SupportClient } from '@/services/support/index';
 import { SupportError } from '@/services/support/index';
 import {
   categoryLabels,
+  categoryOptions,
   ticketLabel,
   date,
   toSupportCategory,
@@ -13,8 +15,6 @@ import {
 } from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
-
-const CATEGORY_OPTIONS = Object.keys(categoryLabels) as SupportCategoryChoice[];
 
 function CategoryMenu({
   value,
@@ -65,7 +65,7 @@ function CategoryMenu({
           role="listbox"
           aria-labelledby="support-category-label"
         >
-          {CATEGORY_OPTIONS.map((option) => (
+          {categoryOptions.map((option) => (
             <li key={option} role="presentation">
               <button
                 type="button"
@@ -208,9 +208,7 @@ export function TicketList({
           <h2 id="ticket-list-heading">Your conversations</h2>
         </div>
         {query.isPending ? (
-          <p role="status" className="support-loading">
-            Loading your conversations…
-          </p>
+          <LoadingState label="Loading your conversations…" />
         ) : query.isError ? (
           <SupportFailure error={query.error} retry={refresh} />
         ) : (

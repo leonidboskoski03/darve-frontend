@@ -17,7 +17,10 @@ import { CollectionProblem } from './error';
 import { CollectionLaunchPanel } from './launch-panel';
 import { useCurrentCollection } from './current-query';
 import { useDisplayClock } from './use-display-clock';
+import { useWakeLock } from './use-wake-lock';
 import './collection.css';
+
+const DURATION_OPTIONS = [15, 30] as const;
 
 function awaitsRoundUpdate(round: RoundDto) {
   if (round.reviewState)
@@ -89,6 +92,8 @@ function DashboardLiveRound({
     !stop.isPending,
   );
 
+  useWakeLock(true);
+
   useEffect(() => {
     if (round?.state === 'closed' || round?.state === 'failed') onFinished();
   }, [round?.state, onFinished]);
@@ -148,15 +153,22 @@ function DashboardLiveRound({
 export function DashboardCollection({
   session,
   snapshot,
+  challengeBlocksStart = false,
 }: {
   session: CreatorSession;
   snapshot: CreatorSnapshot;
+  /** When a challenge is live (funding or awaiting declaration), block a new collection start. */
+  challengeBlocksStart?: boolean;
 }) {
   const [client] = useState(() => createCollectionClient(session));
   const current = useCurrentCollection(client, snapshot.scope);
   const [startedId, setStartedId] = useState<string | null>(null);
   const [startError, setStartError] = useState<unknown>(null);
+  const [duration, setDuration] = useState<(typeof DURATION_OPTIONS)[number]>(30);
+  const [editOpen, setEditOpen] = useState(false);
+  const [draftDuration, setDraftDuration] = useState<(typeof DURATION_OPTIONS)[number]>(30);
   const liveId = startedId ?? current.data ?? null;
+  const startSuspended = !liveId && challengeBlocksStart;
 
   const start = useMutation({
     mutationFn: async () => {
@@ -174,7 +186,7 @@ export function DashboardCollection({
       const attempt = client.prepareStart({
         connectionId: connection.id,
         broadcastId: live.id,
-        collectionDurationSeconds: 30,
+        collectionDurationSeconds: duration,
         announcementPinMode: 'off',
       });
       return client.start(attempt);
@@ -203,52 +215,151 @@ export function DashboardCollection({
 
   return (
     <section
-      className="dash-panel dash-start"
+      className={
+        'dash-panel dash-start' +
+        (liveId ? ' is-collecting' : '') +
+        (startSuspended ? ' is-suspended' : '')
+      }
       aria-labelledby="dash-collection-title"
       aria-live="polite"
     >
       <header className="dash-panel__intro dash-start__intro">
         <div className="dash-start__heading">
-          <h2 id="dash-collection-title">Start collection</h2>
+          <h2 id="dash-collection-title">
+            {liveId ? 'Collecting' : startSuspended ? 'Collection paused' : 'Start collection'}
+          </h2>
           <ActionLink tone="quiet" className="dash-start__setup" href="/collection">
             Open collection setup
           </ActionLink>
         </div>
-        <p>Start a collection so people in Twitch chat can write and send you challenges.</p>
+        <p>
+          {liveId
+            ? 'Ideas from chat appear below when this round finishes. You can stop early anytime.'
+            : startSuspended
+              ? 'Finish or cancel the current challenge before starting a new collection.'
+              : 'Opens a timed window where chat sends ideas with #darve.'}
+        </p>
       </header>
 
       {liveId ? (
-        <DashboardLiveRound
-          key={liveId}
-          session={session}
-          snapshot={snapshot}
-          roundId={liveId}
-          onFinished={() => {
-            setStartedId(null);
-            void current.refetch();
-          }}
-        />
+        <div className="dash-start__launch dash-start__launch--live">
+          <DashboardLiveRound
+            key={liveId}
+            session={session}
+            snapshot={snapshot}
+            roundId={liveId}
+            onFinished={() => {
+              setStartedId(null);
+              void current.refetch();
+            }}
+          />
+        </div>
       ) : (
         <>
-          {offline ? (
+          {startSuspended ? (
+            <p className="dash-start__status" role="status">
+              Start collection is locked while a challenge is active.
+            </p>
+          ) : null}
+          {offline && !startSuspended ? (
             <p className="dash-start__status">
               Stream is offline. Go live on Twitch to start collecting.
             </p>
           ) : null}
-          <CollectionProblem error={offline ? null : startError} />
+          <CollectionProblem error={offline || startSuspended ? null : startError} />
           <div className="dash-start__launch">
             <CollectionLaunchPanel
               mode="idle"
-              canStart={!current.isPending && !start.isPending}
+              canStart={!startSuspended && !current.isPending && !start.isPending}
               busy={start.isPending || current.isFetching}
               onStart={() => {
+                if (startSuspended) return;
                 setStartError(null);
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
                 start.mutate();
               }}
             />
           </div>
+          {!startSuspended ? (
+            <div className="dash-start__settings">
+              <p>
+                <span>Twitch</span>
+                <span aria-hidden="true">·</span>
+                <span>Live stream</span>
+                <span aria-hidden="true">·</span>
+                <span>{duration}s</span>
+              </p>
+              <button
+                type="button"
+                className="dash-start__edit"
+                onClick={() => {
+                  setDraftDuration(duration);
+                  setEditOpen(true);
+                }}
+              >
+                Edit
+              </button>
+            </div>
+          ) : null}
         </>
       )}
+
+      {editOpen ? (
+        <Dialog
+          open
+          className="dash-start-edit-sheet"
+          title="Collection settings"
+          description="Saved settings apply the next time you tap Start collection."
+          onDismiss={() => setEditOpen(false)}
+        >
+          <div className="dash-start-edit">
+            <div className="dash-start-edit__block">
+              <p className="dash-start-edit__label">Platform</p>
+              <p className="dash-start-edit__value">Twitch</p>
+            </div>
+            <div className="dash-start-edit__block">
+              <p className="dash-start-edit__label">Stream</p>
+              <p className="dash-start-edit__value">Current live broadcast</p>
+            </div>
+            <fieldset className="dash-start-edit__block">
+              <legend className="dash-start-edit__label">Duration</legend>
+              <div className="dash-start-edit__chips" role="group" aria-label="Collection duration">
+                {DURATION_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={
+                      'dash-start-edit__chip' + (draftDuration === option ? ' is-selected' : '')
+                    }
+                    aria-pressed={draftDuration === option}
+                    onClick={() => setDraftDuration(option)}
+                  >
+                    {option}s
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <p className="dash-start-edit__note">
+              Full platform and stream picker stays on Challenges when you need it.
+            </p>
+          </div>
+          <div className="collection-dialog-actions">
+            <Button tone="secondary" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                setDuration(draftDuration);
+                setEditOpen(false);
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
     </section>
   );
 }

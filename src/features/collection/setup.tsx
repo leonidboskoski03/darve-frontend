@@ -17,20 +17,22 @@ const providers = [
 
 function HowItWorks() {
   return (
-    <aside className="collection-help">
-      <p className="collection-eyebrow">How it works</p>
+    <aside className="collection-help" aria-labelledby="collection-help-title">
+      <p className="collection-eyebrow" id="collection-help-title">
+        How it works
+      </p>
       <ol className="collection-help__steps">
         <li>
           <strong>Pick your live stream</strong>
           <span>One platform per collection, with its own permissions.</span>
         </li>
         <li>
-          <strong>Invite viewer ideas</strong>
+          <strong>Start a collection</strong>
           <span>Viewers send #darve followed by their challenge.</span>
         </li>
         <li>
           <strong>Review after collection</strong>
-          <span>The server keeps the round and its deadline if you disconnect.</span>
+          <span>The round stays on the server if you disconnect.</span>
         </li>
       </ol>
     </aside>

@@ -7,11 +7,8 @@ import { HowItWorks } from './how-it-works';
 import { ParticleField } from './particle-field';
 import { FaqContact } from './faq-contact';
 import { StreamersSay } from './streamers-say';
-import '@fontsource/space-grotesk/latin-500.css';
-import '@fontsource/space-grotesk/latin-600.css';
-import '@fontsource/space-grotesk/latin-700.css';
-import '@fontsource/dm-mono/latin-400.css';
-import '@fontsource/dm-mono/latin-500.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import '@fontsource/syne/latin-700.css';
 import './landing.css';
 

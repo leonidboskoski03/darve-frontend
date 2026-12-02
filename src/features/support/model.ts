@@ -7,8 +7,16 @@ export const categoryLabels = {
   other: 'Something else',
 } as const;
 
+/** Unique topic choices for the compose dropdown — keep labels distinct. */
+export const categoryOptions = [
+  'account',
+  'challenge',
+  'stream',
+  'other',
+] as const satisfies ReadonlyArray<keyof typeof categoryLabels>;
+
 /** UI categories; `other` needs a backend contract field — maps to account until then. */
-export type SupportCategoryChoice = keyof typeof categoryLabels;
+export type SupportCategoryChoice = (typeof categoryOptions)[number];
 export const toSupportCategory = (category: SupportCategoryChoice) =>
   category === 'other' ? ('account' as const) : category;
 export const statusLabels = {

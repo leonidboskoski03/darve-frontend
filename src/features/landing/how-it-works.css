@@ -1,9 +1,9 @@
 /* Concept 70 How It Works + audience rail — zigzag timeline */
 
 .landing .landing-micro {
-  font: 10px/normal var(--landing-mono);
+  font: 12px/normal var(--landing-mono);
   letter-spacing: 0.13em;
-  color: #a1a1aa;
+  color: #b4b4be;
   text-transform: uppercase;
 }
 
@@ -111,16 +111,27 @@
   min-height: 570px;
   padding: 38px 0 90px;
   border-top: 1px solid #382d38;
-  opacity: 0.36;
-  transition: opacity 0.45s ease;
+  opacity: 0.4;
+  transition:
+    opacity 0.45s ease,
+    filter 0.45s ease;
 }
 
 .dv63-item.is-past {
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .dv63-item.is-active {
   opacity: 1;
+  filter: none;
+}
+
+.dv63-item.is-active .dv63-copy h3 {
+  color: #fff;
+}
+
+.dv63-item.is-active .dv63-copy p {
+  color: #d8d0d9;
 }
 
 .dv63-dot {
@@ -156,13 +167,13 @@
 .dv63-marker {
   margin-bottom: 35px;
   font-family: var(--landing-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: #e9a5d1;
   letter-spacing: 0.12em;
 }
 
 .dv63-marker span {
-  color: #8f8490;
+  color: #b4b4be;
   margin-left: 20px;
 }
 
@@ -180,7 +191,11 @@
   max-width: 380px;
   font-size: 17px;
   line-height: 1.65;
-  color: #b9b1ba;
+  color: #c8c0c9;
+}
+
+.dv63-item.is-active .dv63-marker {
+  color: #f0b8da;
 }
 
 .dv63-end {
@@ -341,8 +356,8 @@
   .landing-rail {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
-    padding: 16px var(--page-gutter);
+    gap: 4px;
+    padding: 12px var(--page-gutter);
   }
 
   .landing-rail strong {
@@ -350,43 +365,55 @@
     line-height: 1.35;
   }
 
+  .landing-micro {
+    font-size: 11px;
+  }
+
   .dv63-how {
-    padding: 64px var(--page-gutter) 72px;
+    padding: 32px var(--page-gutter) 40px;
+  }
+
+  .dv63-top {
+    gap: 10px;
   }
 
   .dv63-heading {
-    margin: 28px 0 48px;
+    margin: 16px 0 28px;
   }
 
   .dv63-heading h2 {
-    font-size: clamp(44px, 14vw, 72px);
+    font-size: clamp(34px, 12vw, 48px);
+    line-height: 0.88;
+    letter-spacing: -0.08em;
   }
 
   .dv63-timeline {
-    padding-left: 43px;
+    padding-left: 36px;
   }
 
   .dv63-track {
-    left: 12px;
+    left: 10px;
   }
 
   .dv63-dot {
-    left: -31px;
-    width: 13px;
-    height: 13px;
+    left: -26px;
+    width: 12px;
+    height: 12px;
+    top: 22px;
   }
 
   .dv63-item {
-    padding-bottom: 64px;
+    padding: 18px 0 28px;
   }
 
   .dv63-copy h3 {
-    font-size: clamp(32px, 10vw, 48px);
+    margin: 0;
+    font-size: clamp(24px, 8vw, 32px);
+    line-height: 0.98;
   }
 
-  .dv63-copy p {
-    font-size: 15px;
-    max-width: none;
+  .dv63-end {
+    margin-top: 4px;
   }
 }
 

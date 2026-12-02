@@ -1,8 +1,4 @@
-/* Concept 70 type stack — latin subsets only (smaller, faster first paint). */
-@import '@fontsource/space-grotesk/latin-400.css';
-@import '@fontsource/space-grotesk/latin-500.css';
-@import '@fontsource/space-grotesk/latin-600.css';
-@import '@fontsource/space-grotesk/latin-700.css';
-@import '@fontsource/dm-mono/latin-400.css';
-@import '@fontsource/dm-mono/latin-500.css';
+/* Founder type stack — Geist body/UI, Geist Mono labels, Syne brand/display. */
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
 @import '@fontsource/syne/latin-700.css';

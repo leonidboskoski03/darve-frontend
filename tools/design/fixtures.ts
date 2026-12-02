@@ -48,28 +48,55 @@ export const time = (offset = 0) => new Date(Date.now() + offset).toISOString();
 export const envelope = (data: unknown) => ({ schemaVersion: 1, serverTime: time(), data });
 export const page = (items: unknown[]) => ({ items, nextCursor: null });
 
-export function review() {
+const ideaAuthors = [
+  'mossandink',
+  'pixelotter',
+  'NextLevelTV',
+  'Avery Draws',
+  'sketchfox',
+  'inkgoblin',
+] as const;
+
+export function emptyReview() {
   const base = reviewFixture();
   return {
     ...base,
-    items: titles.map((text, index) => ({
-      ...base.items[0],
-      id: reviewIds.result + '.g' + (index + 1),
-      text,
-      description: 'A viewer suggestion from the illustration stream.',
-      rank: index + 1,
-      creativityExplanation: reasons[index] ?? null,
-      viralPotentialExplanation: null,
-      isRecommended: index < 10,
-      dismissed: index === 11,
-      authors: base.items[0].authors.map((author, i) => ({
-        ...author,
-        displayName: i === 0 ? 'mossandink' : 'pixelotter',
-      })),
-      createdAt: time(-120_000),
-    })),
-    totalSafeCount: titles.length,
-    recommendedCount: 10,
+    items: [],
+    totalSafeCount: 0,
+    recommendedCount: 0,
+    uncertainCount: 0,
+    excludedCount: 0,
+  };
+}
+
+export function review() {
+  const base = reviewFixture();
+  const items = titles.slice(0, 6).map((text, index) => ({
+    ...base.items[0],
+    id: reviewIds.result + '.g' + (index + 1),
+    text,
+    description: 'A viewer suggestion from the illustration stream.',
+    rank: index + 1,
+    creativityExplanation: reasons[index] ?? null,
+    viralPotentialExplanation: null,
+    isRecommended: index < 4,
+    pinned: false,
+    dismissed: index === 5,
+    authors: [
+      {
+        ...base.items[0].authors[0],
+        displayName: ideaAuthors[index % ideaAuthors.length],
+        providerAuthorId: 'viewer-' + (index + 1),
+        submissionIds: [reviewIds.source],
+      },
+    ],
+    createdAt: time(-120_000 - index * 15_000),
+  }));
+  return {
+    ...base,
+    items,
+    totalSafeCount: items.length,
+    recommendedCount: items.filter((item) => item.isRecommended).length,
   };
 }
 

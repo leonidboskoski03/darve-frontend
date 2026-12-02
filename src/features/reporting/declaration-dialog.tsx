@@ -11,6 +11,15 @@ import {
   type ChallengeDto,
 } from '@/services/reporting/index';
 import { ReportProblem } from './common';
+
+function moneyShort(amountMinor: string | null, currency: string) {
+  const raw = moneyText(amountMinor, currency);
+  if (amountMinor === null) return raw;
+  if (currency === 'EUR') return '€' + raw.replace(/ EUR$/, '');
+  if (currency === 'USD') return '$' + raw.replace(/ USD$/, '');
+  return raw;
+}
+
 export function DeclarationDialog({
   client,
   challenge,
@@ -30,12 +39,19 @@ export function DeclarationDialog({
   onReconcile: () => Promise<unknown>;
   onSuccess: (value: Declaration) => void;
 }) {
-  const [confirmed, setConfirmed] = useState(false),
-    [denied, setDenied] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const [done, setDone] = useState<Declaration | null>(null);
+  const live = current ?? challenge;
+  const goal = moneyShort(live.terms.goal.amountMinor, live.terms.goal.currency);
+  const raised = moneyShort(live.funding.eligibleGross, live.terms.goal.currency);
   const mutation = useMutation({
     mutationFn: () => client.declare(attempt),
     retry: false,
-    onSuccess,
+    onSuccess: (value) => {
+      setDone(value);
+      onSuccess(value);
+    },
     onError: async (error) => {
       if (!declarationUncertain(error)) {
         setDenied(true);
@@ -43,8 +59,8 @@ export function DeclarationDialog({
       }
     },
   });
-  const uncertain = mutation.isError && declarationUncertain(mutation.error),
-    locked = mutation.isPending || uncertain;
+  const uncertain = mutation.isError && declarationUncertain(mutation.error);
+  const locked = mutation.isPending || uncertain || !!done;
   const changed =
     !available ||
     !current ||
@@ -55,49 +71,71 @@ export function DeclarationDialog({
     (current.performanceAuthority?.revision ?? 0) !== attempt.authorityRevision ||
     (current.performanceAuthority?.broadcastId ?? current.stream.broadcastId) !==
       attempt.broadcastId;
+
   return (
     <Dialog
       open
+      className="declaration-sheet"
       title="Declare challenge completion"
       description="This records your statement that you completed the challenge on its original or authorized stream."
       onDismiss={() => {
-        if (!locked) onDismiss();
+        if (!mutation.isPending) onDismiss();
       }}
     >
-      <p className="report-source-text">
-        {available ? challenge.terms.text : 'Challenge content is currently unavailable.'}
+      <p className="report-source-text declaration-sheet__quote">
+        {available ? live.terms.text : 'Challenge content is currently unavailable.'}
       </p>
-      <dl className="report-details">
+      <dl className="report-details declaration-sheet__facts">
+        <div>
+          <dt>Raised so far</dt>
+          <dd>{raised}</dd>
+        </div>
         <div>
           <dt>Challenge goal</dt>
-          <dd>{moneyText(challenge.terms.goal.amountMinor, challenge.terms.goal.currency)}</dd>
-        </div>
-        <div>
-          <dt>Stream provider</dt>
-          <dd>{attempt.provider}</dd>
-        </div>
-        <div>
-          <dt>
-            {attempt.continuationId ? 'Authorized stream reference' : 'Original stream reference'}
-          </dt>
-          <dd>{attempt.broadcastId}</dd>
+          <dd>{goal}</dd>
         </div>
       </dl>
-      <p>
-        The server will verify the current funding state, terms and stream authority. Completion is
-        recorded as a streamer declaration.
-      </p>
-      <label className="report-consent">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          disabled={locked || denied}
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-        <span>I confirm I completed this challenge on its original or authorized stream.</span>
-      </label>
+      <details className="declaration-sheet__details">
+        <summary>Details</summary>
+        <dl className="report-details declaration-sheet__facts declaration-sheet__facts--tech">
+          <div>
+            <dt>Stream provider</dt>
+            <dd>{attempt.provider}</dd>
+          </div>
+          <div>
+            <dt>
+              {attempt.continuationId ? 'Authorized stream reference' : 'Original stream reference'}
+            </dt>
+            <dd>{attempt.broadcastId}</dd>
+          </div>
+        </dl>
+      </details>
+      {done ? (
+        <div className="report-declaration-success" role="status">
+          <p>Completion declared. Darve recorded your statement for this challenge.</p>
+          <p className="report-declaration-success__next">
+            Next: start another collection when ready.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p>
+            The server will verify the current funding state, terms and stream authority. Completion
+            is recorded as a streamer declaration.
+          </p>
+          <label className="report-consent">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              disabled={locked || denied}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
+            <span>I confirm I completed this challenge on its original or authorized stream.</span>
+          </label>
+        </>
+      )}
       <ReportProblem error={mutation.error} />
-      {changed && !uncertain && (
+      {changed && !uncertain && !done && (
         <p role="alert">
           The challenge changed or its current status is unavailable. Close this dialog, refresh and
           review again.
@@ -110,10 +148,10 @@ export function DeclarationDialog({
         </p>
       )}
       <div className="report-actions">
-        <Button tone="secondary" disabled={locked} onClick={onDismiss}>
-          Back
+        <Button tone="secondary" disabled={mutation.isPending} onClick={onDismiss}>
+          {done ? 'Close' : 'Back'}
         </Button>
-        {!denied && (
+        {!denied && !done && (
           <Button
             busy={mutation.isPending}
             disabled={!confirmed || (!uncertain && changed)}

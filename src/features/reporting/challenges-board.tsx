@@ -1,9 +1,28 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertCircle, ChevronRight } from 'lucide-react';
+import { Button } from '@/design-system/button';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { createReportingClient, fundingLabel, moneyText } from '@/services/reporting/index';
+import {
+  createReportingClient,
+  fundingLabel,
+  moneyText,
+  reportTime,
+} from '@/services/reporting/index';
 import { useChallengePages } from './challenge-pages';
 import type { ChallengesView } from './challenges-view';
 import './reporting.css';
+
+function pastStatus(item: {
+  funding: { state: 'pending' | 'funded' | 'unsuccessful' };
+  performance: { state: string };
+}) {
+  if (item.performance.state === 'declared_complete')
+    return { label: 'Completed', tone: 'complete' as const };
+  if (item.funding.state === 'funded') return { label: 'Funded', tone: 'funded' as const };
+  if (item.funding.state === 'unsuccessful')
+    return { label: 'Not funded', tone: 'missed' as const };
+  return { label: fundingLabel(item.funding.state), tone: 'pending' as const };
+}
 
 export type { ChallengesView } from './challenges-view';
 
@@ -132,25 +151,28 @@ export function ChallengesBoard({
   const activeView: ChallengesView = pastOnly ? 'past' : collectedOnly ? 'collected' : view;
   const badge =
     activeView === 'collected' ? (collectedCount ?? '…') : past.isPending ? '…' : pastItems.length;
+  // One page header + one filter control — avoid repeating "Collected challenges".
   const boardTitle = pastOnly
-    ? 'History'
+    ? 'Past challenges'
     : collectedOnly
       ? 'Collected challenges'
-      : 'Collected Challenges';
+      : 'Recent Activity';
   const copy =
     activeView === 'collected'
       ? {
-          title: 'Collected Challenges',
+          title: null,
           hint: <>Accept one idea from this round. Others stay available.</>,
         }
       : {
-          title: 'Past Challenges',
+          title: null,
           hint: 'Open a challenge to see details and source ideas.',
         };
 
   return (
     <section
-      className={'challenges-board' + (packed ? ' is-packed' : '')}
+      className={
+        'challenges-board' + (packed ? ' is-packed' : '') + (pastOnly ? ' is-history' : '')
+      }
       aria-labelledby="challenges-board-title"
     >
       <div className="challenges-board__head">
@@ -171,9 +193,7 @@ export function ChallengesBoard({
       </div>
 
       <div className="challenges-board__panel">
-        {collectedOnly ? (
-          <p className="challenges-board__hint">{copy.hint}</p>
-        ) : packed ? (
+        {pastOnly || collectedOnly || packed ? (
           <p className="challenges-board__hint">{copy.hint}</p>
         ) : (
           <div className="challenges-board__intro">
@@ -184,7 +204,7 @@ export function ChallengesBoard({
               </svg>
             </span>
             <div>
-              <strong>{copy.title}</strong>
+              {copy.title ? <strong>{copy.title}</strong> : null}
               <p>{copy.hint}</p>
             </div>
           </div>
@@ -193,12 +213,22 @@ export function ChallengesBoard({
         {activeView === 'collected' ? (
           (collected?.(setCollectedCount) ?? null)
         ) : past.isError ? (
-          <div className="challenges-board__empty" role="status">
-            <p>Couldn’t load challenges.</p>
+          <div className="challenges-board__empty challenges-board__empty--error" role="alert">
+            <AlertCircle className="challenges-board__empty-icon" size={28} aria-hidden="true" />
+            <p className="challenges-board__empty-title">Couldn’t load challenges</p>
+            <p>Check your connection, then try again.</p>
+            <Button
+              tone="secondary"
+              onClick={() => {
+                void past.refetch();
+              }}
+            >
+              Try again
+            </Button>
           </div>
         ) : past.isPending || (past.isFetching && !past.data) ? (
           <div className="challenges-board__empty" role="status">
-            <p>Loading…</p>
+            <p>Loading past challenges…</p>
           </div>
         ) : pastItems.length === 0 ? (
           <div className="challenges-board__empty">
@@ -227,7 +257,8 @@ export function ChallengesBoard({
                 strokeLinecap="round"
               />
             </svg>
-            <p>No completed challenges yet.</p>
+            <p className="challenges-board__empty-title">No past challenges yet</p>
+            <p>Accepted challenges show up here after a collection ends.</p>
           </div>
         ) : (
           <>
@@ -238,26 +269,42 @@ export function ChallengesBoard({
                   item.contentAvailability === 'available'
                     ? (item.terms.text ?? 'Challenge')
                     : 'Challenge content unavailable';
+                const status = pastStatus(item);
+                const amount = moneyText(item.funding.eligibleGross, item.terms.goal.currency);
                 return (
                   <li key={item.id}>
-                    <div className="challenges-board__past-row">
+                    <a
+                      className="challenges-board__past-row"
+                      href={challengeHref(item.id, origin, activeView)}
+                    >
                       <span className="challenges-board__past-num" aria-hidden="true">
-                        {index + 1}.
+                        {index + 1}
                       </span>
                       <span className="challenges-board__past-copy">
-                        <strong>{title}</strong>
-                        <span>
-                          {author} · {fundingLabel(item.funding.state)} ·{' '}
-                          {moneyText(item.terms.goal.amountMinor, item.terms.goal.currency)}
+                        <span className="challenges-board__past-title">
+                          <strong>{title}</strong>
+                          <span
+                            className={
+                              'challenges-board__past-badge challenges-board__past-badge--' +
+                              status.tone
+                            }
+                          >
+                            {status.label}
+                          </span>
+                        </span>
+                        <span className="challenges-board__past-meta">
+                          {author}
+                          {item.acceptedAt ? ` · ${reportTime(item.acceptedAt)}` : ''}
                         </span>
                       </span>
-                      <a
-                        className="challenges-board__open"
-                        href={challengeHref(item.id, origin, activeView)}
-                      >
-                        Open
-                      </a>
-                    </div>
+                      <span className="challenges-board__past-earn" aria-label={`Earned ${amount}`}>
+                        <span className="challenges-board__past-earn-label">Earned</span>
+                        <span className="challenges-board__past-earn-value">{amount}</span>
+                      </span>
+                      <span className="challenges-board__past-go" aria-hidden="true">
+                        <ChevronRight size={18} />
+                      </span>
+                    </a>
                   </li>
                 );
               })}

@@ -58,7 +58,7 @@ export const shopFamilies: ShopFamily[] = [
     blurb: 'Frosted panes. Preview before you unlock.',
     owned: false,
     coinPrice: '120',
-    moneyLabel: '$7.99',
+    moneyLabel: '€7.99',
     colours: colourSet('glass', 'minimal_glass', '#9fd0ff'),
   },
   {
@@ -67,7 +67,7 @@ export const shopFamilies: ShopFamily[] = [
     blurb: 'Open sky motion. Preview before you unlock.',
     owned: false,
     coinPrice: '120',
-    moneyLabel: '$7.99',
+    moneyLabel: '€7.99',
     colours: colourSet('drift', 'drift', '#b9c6ff'),
   },
 ];

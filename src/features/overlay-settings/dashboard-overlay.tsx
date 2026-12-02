@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
@@ -20,6 +20,12 @@ export function DashboardOverlay({
   const [client] = useState(() => createOverlayOwner(session));
   const [showLink, setShowLink] = useState(false);
   const [notice, setNotice] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [copied]);
   const preferences = useQuery({
     queryKey: scope.key(['overlay-preferences']),
     queryFn: ({ signal }) => client.preferences(signal),
@@ -90,16 +96,21 @@ export function DashboardOverlay({
                       />
                       <Button
                         tone="secondary"
+                        className={copied ? 'obs-copy is-copied' : 'obs-copy'}
                         onClick={() =>
-                          void copyOverlayAccessLink(link).then((copied) => {
-                            if (!scope.signal.aborted)
-                              setNotice(
-                                copied ? 'Copied' : 'Couldn’t copy — select the URL and copy it.',
-                              );
+                          void copyOverlayAccessLink(link).then((ok) => {
+                            if (scope.signal.aborted) return;
+                            if (ok) {
+                              setCopied(true);
+                              setNotice('Copied');
+                            } else {
+                              setCopied(false);
+                              setNotice('Couldn’t copy — select the URL and copy it.');
+                            }
                           })
                         }
                       >
-                        Copy
+                        {copied ? 'Copied' : 'Copy'}
                       </Button>
                     </span>
                   </label>

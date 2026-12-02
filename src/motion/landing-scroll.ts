@@ -74,47 +74,53 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
     gsap.ticker.lagSmoothing(500, 33);
 
     const ctx = gsap.context(() => {
+      const mobile = window.matchMedia('(max-width: 52rem)').matches;
       const stages = root.querySelectorAll<HTMLElement>('.hero-stage');
       if (stages.length) {
-        gsap.set(stages, { opacity: 0, y: 36 });
+        gsap.set(stages, { opacity: 0, y: mobile ? 16 : 36 });
         gsap.to(stages, {
           opacity: 1,
           y: 0,
-          duration: 0.95,
+          duration: mobile ? 0.7 : 0.95,
           ease: 'power3.out',
-          stagger: 0.11,
-          delay: 0.08,
+          stagger: mobile ? 0.06 : 0.11,
+          delay: 0.05,
           clearProps: 'transform',
         });
       }
 
       const reveals = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('.dv-reveal'));
       reveals.forEach((el, i) => {
-        const fromY = el.matches('.landing-rail, .dv63-heading, h2') ? 56 : 40;
+        // First-fold rail must not start translated — that left a dead gap under the hero on phones.
+        if (el.matches('.landing-rail')) {
+          gsap.set(el, { opacity: 1, y: 0, clearProps: 'transform' });
+          return;
+        }
+        const fromY = mobile ? 18 : el.matches('.dv63-heading, h2') ? 56 : 40;
         gsap.fromTo(
           el,
           { opacity: 0, y: fromY },
           {
             opacity: 1,
             y: 0,
-            duration: 0.95,
+            duration: mobile ? 0.7 : 0.95,
             ease: 'power3.out',
             clearProps: 'transform',
             scrollTrigger: {
               trigger: el,
-              start: 'top 88%',
+              start: mobile ? 'top 92%' : 'top 88%',
               end: 'top 55%',
               toggleActions: 'play none none none',
               once: true,
             },
-            delay: Math.min(0.18, (i % 3) * 0.04),
+            delay: Math.min(0.12, (i % 3) * 0.03),
           },
         );
       });
 
       const frame = root.querySelector('.darve-showcase-frame');
       const hero = root.querySelector('.landing-hero');
-      if (frame && hero) {
+      if (frame && hero && !mobile) {
         gsap.fromTo(
           frame,
           { y: 28 },
@@ -139,11 +145,11 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       bigTitles.forEach((title) => {
         gsap.fromTo(
           title,
-          { opacity: 0, y: 72 },
+          { opacity: 0, y: mobile ? 24 : 72 },
           {
             opacity: 1,
             y: 0,
-            duration: 1.05,
+            duration: mobile ? 0.75 : 1.05,
             ease: 'power3.out',
             clearProps: 'transform',
             scrollTrigger: {

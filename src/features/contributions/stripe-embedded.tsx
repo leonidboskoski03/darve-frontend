@@ -184,7 +184,8 @@ export function StripeEmbedded({
                     onChange={(event) => setRejected(event.target.checked ? null : reviewKey)}
                   />
                   <span className="contribution-consent__fee">
-                    Includes {contributionMoney(quote.feeMinor, quote.currency)} fee
+                    {contributionMoney(quote.feeMinor, quote.currency)} payment processing fee ·
+                    Darve takes 0%
                   </span>
                 </label>
               )}

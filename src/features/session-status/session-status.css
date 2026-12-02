@@ -64,7 +64,7 @@
 
 .session-status__chevron {
   flex: none;
-  color: #8a8a93;
+  color: #b4b4be;
   transition: transform 0.18s ease;
 }
 
@@ -79,7 +79,7 @@
   top: calc(100% + 10px);
   z-index: 40;
   display: grid;
-  min-width: 13.5rem;
+  min-width: 12rem;
   padding: 0.4rem;
   border: 1px solid #2a2a2e;
   border-radius: 0.75rem;
@@ -100,7 +100,7 @@
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
-  color: #9ca3af;
+  color: #b4b4be;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
@@ -111,7 +111,7 @@
 
 .session-status__item svg {
   flex: none;
-  color: #9ca3af;
+  color: #b4b4be;
 }
 
 .session-status__item:hover,
@@ -148,4 +148,11 @@
 .session-status__item--danger:hover svg,
 .session-status__item--danger:focus-visible svg {
   color: #f05252;
+}
+
+/* Already on phone — hide the QR remote entry. Desktop Account menu unchanged. */
+@media (max-width: 52rem) {
+  .session-status__item--phone-remote {
+    display: none;
+  }
 }

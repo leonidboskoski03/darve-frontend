@@ -66,6 +66,8 @@ function stagePreviewUrl(templateId: string) {
     position: 'top_left',
     mx: '0',
     my: '0',
+    // Dark stage kills white corner fringing when the card is scaled over transparent.
+    stage: 'dark',
   });
   return `/tests/fixtures/showcase.html?${query.toString()}`;
 }
@@ -178,9 +180,9 @@ function StreamStage({
     <div className="obs-stage">
       <div className="obs-stage__canvas" aria-label="Stream preview 1920 by 1080">
         <p className="obs-stage__hint">Drag overlay to move · use Size for scale</p>
-        <p className="obs-stage__resolution" aria-hidden="true">
+        <span className="obs-stage__res" aria-hidden="true">
           1920 × 1080
-        </p>
+        </span>
         <div className="obs-stage__field" ref={fieldRef}>
           <div
             className={
@@ -188,33 +190,43 @@ function StreamStage({
               (disabled ? ' is-disabled' : '') +
               (dragging ? ' is-dragging' : '')
             }
-            ref={shellRef}
             style={{
-              ...inset,
+              top: inset.top,
+              left: inset.left,
+              right: inset.right,
+              bottom: inset.bottom,
               opacity: styles.opacity,
-              transform: `scale(${styles.scale})`,
             }}
             onPointerDown={startDrag}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
           >
-            <iframe
-              className="obs-stage__frame"
-              key={templateId}
-              src={stagePreviewUrl(templateId)}
-              title="Overlay placement preview"
-              loading="lazy"
-              tabIndex={-1}
+            <div
+              className="obs-stage__scale"
+              ref={shellRef}
               style={{
-                width: STAGE_CARD_WIDTH,
-                height: STAGE_CARD_HEIGHT,
-                left: 0,
-                top: 0,
-                transform: `scale(${fitScale})`,
-                transformOrigin: 'top left',
+                transform: `scale(${styles.scale})`,
+                transformOrigin: inset.transformOrigin,
               }}
-            />
+            >
+              <iframe
+                className="obs-stage__frame"
+                key={templateId}
+                src={stagePreviewUrl(templateId)}
+                title="Overlay placement preview"
+                loading="lazy"
+                tabIndex={-1}
+                style={{
+                  width: STAGE_CARD_WIDTH,
+                  height: STAGE_CARD_HEIGHT,
+                  left: 0,
+                  top: 0,
+                  transform: `scale(${fitScale})`,
+                  transformOrigin: 'top left',
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -256,6 +268,12 @@ export function OverlaySettings({
   const issueLocked = issueFinished || (issueFailure !== null && !canRetryIssue);
   const [issueReviewed, setIssueReviewed] = useState(false),
     [revokeReviewed, setRevokeReviewed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [copied]);
   const scope = session.getSnapshot().scope;
   const selection = useQuery(
     {
@@ -334,13 +352,16 @@ export function OverlaySettings({
 
   return (
     <div className="obs-settings">
+      <aside className="obs-mobile-banner" role="note">
+        Overlay setup works best on desktop — you&apos;ll paste this URL into OBS.
+      </aside>
       <header className="obs-intro">
         <p>Place the overlay, pick a colour, then paste the Browser Source URL into OBS.</p>
       </header>
 
       <section className="obs-panel" aria-labelledby="obs-look-title">
         <div className="obs-panel__head">
-          <h2 id="obs-look-title">Look &amp; place</h2>
+          <h2 id="obs-look-title">Design &amp; position</h2>
         </div>
         {preferences.isFetching && <p role="status">Loading…</p>}
         {preferences.isError && <p role="alert">Couldn’t load overlay settings.</p>}
@@ -388,7 +409,7 @@ export function OverlaySettings({
         <div className="obs-panel__block" aria-labelledby="obs-link-title">
           <div className="obs-panel__head">
             <h2 id="obs-link-title">Browser Source</h2>
-            <p>Private URL for OBS / Streamlabs · canvas 1920×1080</p>
+            <p>Private URL for OBS / Streamlabs</p>
           </div>
 
           {!link && (
@@ -428,6 +449,15 @@ export function OverlaySettings({
                 >
                   {canRetryIssue ? 'Try again' : 'Create overlay URL'}
                 </Button>
+                {!issueReviewed && !issueLocked ? (
+                  <p className="obs-actions__hint" id="obs-issue-hint">
+                    Check “Keep this link private” to enable Create overlay URL.
+                  </p>
+                ) : issueLocked && !canRetryIssue ? (
+                  <p className="obs-actions__hint" role="status">
+                    This create attempt is finished. Refresh the page if you need a new link.
+                  </p>
+                ) : null}
               </div>
             </>
           )}
@@ -464,16 +494,21 @@ export function OverlaySettings({
                         />
                         <Button
                           tone="secondary"
+                          className={copied ? 'obs-copy is-copied' : 'obs-copy'}
                           onClick={() =>
-                            void copyOverlayAccessLink(link).then((copied) => {
-                              if (!scope.signal.aborted)
-                                setNotice(
-                                  copied ? 'Copied' : 'Couldn’t copy — select the URL and copy it.',
-                                );
+                            void copyOverlayAccessLink(link).then((ok) => {
+                              if (scope.signal.aborted) return;
+                              if (ok) {
+                                setCopied(true);
+                                setNotice('Copied');
+                              } else {
+                                setCopied(false);
+                                setNotice('Couldn’t copy — select the URL and copy it.');
+                              }
                             })
                           }
                         >
-                          Copy
+                          {copied ? 'Copied' : 'Copy'}
                         </Button>
                       </span>
                     </label>
@@ -782,7 +817,14 @@ function StyleForm({
                   className={'obs-corner' + (styles.position === id ? ' is-active' : '')}
                   aria-pressed={styles.position === id}
                   disabled={busy}
-                  onClick={() => updateStyles({ ...styles, position: id })}
+                  onClick={() =>
+                    updateStyles({
+                      ...styles,
+                      position: id,
+                      marginX: 24,
+                      marginY: 24,
+                    })
+                  }
                 >
                   {label}
                 </button>
@@ -840,6 +882,9 @@ function StyleForm({
                 <Button type="submit" disabled={busy || !reviewed}>
                   Save
                 </Button>
+                {!reviewed ? (
+                  <p className="obs-actions__hint">Check “Apply this look” to enable Save.</p>
+                ) : null}
               </div>
             </div>
           </form>

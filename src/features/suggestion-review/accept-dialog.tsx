@@ -75,13 +75,14 @@ export function AcceptDialog({
   return (
     <Dialog
       open
+      className="accept-sheet"
       title={attempt ? 'Confirm challenge terms' : 'Configure challenge'}
       description="Accept one idea from this round. Challenges from other rounds are kept."
       onDismiss={() => {
         if (!locked) onDismiss();
       }}
     >
-      <p className="review-dialog-text">
+      <p className="review-dialog-text accept-sheet__quote">
         {allowed ? item.text : 'The source is currently unavailable. Refresh before reviewing it.'}
       </p>
       {changed && !uncertain ? (
@@ -89,10 +90,6 @@ export function AcceptDialog({
           This idea or result changed. Close this dialog, refresh and review again.
         </p>
       ) : null}
-      <p className="review-muted">
-        Performance is tied to this collection’s stream. Funding duration is separate from
-        collection time. The server checks receiving readiness and allowed terms.
-      </p>
       {inputError || mutation.error ? (
         <p role="alert">{reviewMessage(inputError ?? mutation.error)}</p>
       ) : null}
@@ -165,15 +162,6 @@ export function AcceptDialog({
           {policyRead.isSuccess && !policy ? <p>Challenge acceptance is not configured.</p> : null}
           {policy && !currencies.length ? (
             <p>The configured currencies are not supported by this form.</p>
-          ) : null}
-          {policy && limits ? (
-            <p className="review-muted">
-              Policy {policy.version}. Allowed goal:{' '}
-              {consumerMoney(limits.minimumMinor, chosenCurrency).decimal}–
-              {consumerMoney(limits.maximumMinor, chosenCurrency).decimal} {chosenCurrency}. Funding
-              duration: {policy.minimumFundingSeconds}–{policy.maximumFundingSeconds} seconds. Use
-              decimal text with up to two decimal places.
-            </p>
           ) : null}
           {policy?.extensionPolicy ? (
             <>

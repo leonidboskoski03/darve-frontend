@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Sparkles, Users } from 'lucide-react';
 import { LayoutList } from '@/motion/layout-list';
 import { createAnalysisLiveSubscription } from '@/services/realtime/index';
 import type { AuthorityScope } from '@/services/server-state/index';
+import { pulseHaptic } from '@/shared/device-presence';
 
 function IdeaRow({
   order,
@@ -60,6 +61,12 @@ export function CollectionLiveIdeas({
   const reviewHref = `/collection/${encodeURIComponent(roundId)}/suggestions`;
   const result = live.result;
   const unavailable = ['denied', 'unavailable', 'protocol_error'].includes(live.phase);
+  const ideaCount = result?.suggestions.length ?? live.preview.length;
+  const seenCount = useRef(ideaCount);
+  useEffect(() => {
+    if (ideaCount > seenCount.current) pulseHaptic(10);
+    seenCount.current = ideaCount;
+  }, [ideaCount]);
 
   const status = unavailable
     ? 'Live ideas are unavailable right now. Your collection continues on the server; open review after it ends.'

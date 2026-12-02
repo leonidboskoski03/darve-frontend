@@ -1,3 +1,4 @@
+import { Brand } from '@/design-system/brand';
 import './faq-contact.css';
 
 const FAQ_ITEMS = [
@@ -16,6 +17,10 @@ const FAQ_ITEMS = [
   {
     q: 'How are payments handled?',
     a: "Payment arrangements depend on the streamer's configured payment setup. At this stage, refunds are handled manually by the streamer. Automated refunds and escrow are planned for a future version.",
+  },
+  {
+    q: "Can I control Darve from my phone while I'm streaming?",
+    a: 'Yes. Open your Darve dashboard on your phone and run everything from there — start a collection, pick a challenge and watch funding live — without alt-tabbing out of your game.',
   },
   {
     q: 'Do I approve challenges before they go live?',
@@ -97,6 +102,9 @@ export function FaqContact() {
       <footer className="landing-footer">
         <div className="footer-upper">
           <div className="footer-identity">
+            <a className="footer-brand" href="/" aria-label="Darve home">
+              <Brand wordmark />
+            </a>
             <span>Built for streamers. Powered by the audience.</span>
           </div>
           <div aria-label="Social media" className="landing-socials">
@@ -153,13 +161,13 @@ export function FaqContact() {
           </div>
         </div>
         <div className="footer-lower">
-          <span>© 2026 DARVE. ALL RIGHTS RESERVED.</span>
-          <span className="landing-legal">
-            <a href="/privacy">PRIVACY</a>
-            <a href="/legal/terms">TERMS</a>
-            <a href="/safety">SAFETY</a>
-          </span>
-          <span>BUILT FOR THE MOMENTS THAT MATTER.</span>
+          <span className="footer-copy">© 2026 DARVE</span>
+          <nav className="landing-legal" aria-label="Legal">
+            <a href="/privacy">Privacy</a>
+            <a href="/legal/terms">Terms</a>
+            <a href="/safety">Safety</a>
+          </nav>
+          <span className="footer-tag">Built for the moments that matter.</span>
         </div>
       </footer>
     </>

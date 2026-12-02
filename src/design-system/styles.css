@@ -6,7 +6,7 @@
 @theme inline {
   --color-canvas: var(--color-background);
   --color-foreground: var(--color-text);
-  --color-brand: var(--color-brand-readable);
+  --color-brand: var(--color-brand-text);
   --font-sans: var(--font-body);
 }
 
@@ -38,19 +38,19 @@ select {
   font: inherit;
 }
 :focus-visible {
-  outline: 1.5px solid color-mix(in srgb, var(--color-focus) 75%, transparent);
-  outline-offset: 1px;
+  outline: 2px solid color-mix(in srgb, var(--color-focus) 80%, transparent);
+  outline-offset: 2px;
 }
 main:focus {
   outline: none;
 }
-/* Form fields: quiet border focus — no floating outer ring. */
+/* Form fields: magenta focus ring via .ds-input rules in primitives. */
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible,
-.ds-input:focus-visible {
+select:focus-visible {
   outline: none;
-  border-color: color-mix(in srgb, var(--color-brand-readable) 70%, var(--color-control-border));
+  border-color: color-mix(in srgb, var(--color-brand-text) 70%, var(--color-control-border));
+  box-shadow: 0 0 0 3px var(--color-brand-subtle);
 }
 .site-shell {
   min-height: 100svh;
@@ -77,11 +77,12 @@ select:focus-visible,
 .alpha-label {
   border: 1px solid var(--color-border);
   background: var(--color-raised);
-  padding: 0.1rem 0.35rem;
+  padding: 0.2rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
+  color: var(--color-muted);
 }
 .site-header__actions {
   display: flex;
@@ -148,7 +149,7 @@ select:focus-visible,
 /* Landing / legal public wordmark — Syne 20px / 700 / uppercase + 31×31 mark. */
 .brand.brand--wordmark {
   gap: 9px;
-  font-family: 'Syne', 'Space Grotesk', Arial, sans-serif;
+  font-family: 'Syne', 'Geist Variable', Arial, sans-serif;
   font-size: 20px;
   line-height: 1;
   font-weight: 700;
@@ -156,7 +157,7 @@ select:focus-visible,
   text-transform: uppercase;
 }
 .brand.brand--wordmark > span:last-child {
-  font-family: 'Syne', 'Space Grotesk', Arial, sans-serif;
+  font-family: 'Syne', 'Geist Variable', Arial, sans-serif;
   font-size: 20px;
   line-height: 1;
   font-weight: 700;
@@ -171,10 +172,11 @@ select:focus-visible,
 .environment-label,
 .eyebrow {
   font-family: var(--font-mono);
-  color: var(--color-muted);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  color: var(--color-brand-text);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-eyebrow);
   font-weight: 600;
+  text-transform: uppercase;
 }
 .site-footer {
   display: flex;
@@ -184,7 +186,7 @@ select:focus-visible,
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
   color: var(--color-muted);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
 }
 .site-footer p {
   margin: 0;
@@ -233,15 +235,18 @@ select:focus-visible,
 }
 .text-link {
   text-underline-offset: 0.3em;
-  color: var(--color-brand-readable);
-}
-@media (max-width: 40rem) {
-  .environment-label {
-    font-size: 0.5625rem;
-  }
+  color: var(--color-brand-text);
 }
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

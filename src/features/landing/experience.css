@@ -8,6 +8,12 @@
   color: #fff;
 }
 
+.experience-kicker {
+  display: none;
+  margin: 0 0 10px;
+  color: #a00070;
+}
+
 .experience > h2 {
   margin: 0 0 65px;
   max-width: 1150px;
@@ -21,6 +27,10 @@
 .experience > h2 em {
   font-style: normal;
   color: #a00070;
+}
+
+.experience-challenges {
+  display: contents;
 }
 
 .challenge {
@@ -67,6 +77,7 @@
   font: inherit;
   font-weight: 600;
   letter-spacing: 0.02em;
+  text-transform: uppercase;
   cursor: pointer;
   transition:
     background 0.25s,
@@ -105,9 +116,9 @@
 
 .dv64-demo-tag {
   font-family: var(--landing-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
-  color: #e4a1cd;
+  color: #e9a5d1;
 }
 
 .dv64-demo-stage {
@@ -127,9 +138,9 @@
   right: 27px;
   z-index: 2;
   font-family: var(--landing-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
-  color: #b5a8b6;
+  color: #cfc4d0;
 }
 
 .dv64-stream-top i {
@@ -187,6 +198,11 @@
   pointer-events: none;
 }
 
+/* Phone-only readable mock; desktop keeps the real iframe. */
+.dv64-overlay-mock {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .experience {
     padding: 8vh var(--page-gutter);
@@ -205,9 +221,10 @@
 
 .dv64-demo-foot {
   margin: 17px 0 0;
-  font-size: 12px;
+  max-width: 70ch;
+  font-size: 13px;
   line-height: 1.6;
-  color: #9e909e;
+  color: #b4b4be;
 }
 
 .dv64-bump .dv64-overlay-frame {
@@ -250,88 +267,286 @@
 
 @media (max-width: 720px) {
   .experience {
-    padding: 64px var(--page-gutter) 72px;
+    padding: 48px var(--page-gutter) 40px;
   }
 
   .experience > h2 {
-    margin-bottom: 36px;
+    margin-bottom: 24px;
     font-size: clamp(36px, 11vw, 64px);
   }
 
   .challenge {
-    grid-template-columns: 30px 1fr;
-    gap: 12px 15px;
-    padding: 22px 0;
+    grid-template-columns: 28px 1fr;
+    gap: 8px 12px;
+    padding: 16px 0;
   }
 
   .challenge:hover,
   .challenge.active {
-    padding-left: 10px;
+    padding-left: 8px;
   }
 
   .challenge button {
     grid-column: 2;
-    justify-self: start;
+    justify-self: stretch;
+    width: 100%;
+    max-width: 11.5rem;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .challenge .name {
-    font-size: clamp(18px, 5.4vw, 24px);
+    font-size: clamp(17px, 5vw, 22px);
     line-height: 1.15;
   }
 
   .dv64-experience-demo {
-    margin-top: 40px;
+    margin-top: 24px;
+    padding-top: 18px;
+  }
+
+  .dv64-demo-intro {
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
 
   .dv64-demo-stage {
-    min-height: 380px;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    margin-top: 14px;
   }
 
   .dv64-overlay-frame {
-    right: 2%;
+    left: 3%;
+    right: 3%;
     bottom: 4%;
-    width: min(520px, 96%);
-    max-height: 46%;
+    width: auto;
+    max-height: none;
+    aspect-ratio: 960 / 280;
+  }
+
+  .dv64-game-scene > span {
+    font-size: clamp(28px, 8vw, 48px);
+    color: rgb(255 255 255 / 6%);
   }
 }
 
 @media (max-width: 560px) {
+  /* Apple / product-site mobile: short label, visual first, compact list. */
   .experience {
-    padding: 52px var(--page-gutter) 60px;
+    display: flex;
+    flex-direction: column;
+    padding: 28px var(--page-gutter) 24px;
+  }
+
+  .experience .experience-kicker {
+    display: block;
+    order: 1;
+    margin: 0 0 12px;
+    color: #a00070;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: center;
   }
 
   .experience > h2 {
-    font-size: clamp(32px, 12vw, 48px);
-    letter-spacing: -0.07em;
+    display: none;
+  }
+
+  .dv64-experience-demo {
+    order: 2;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .experience-challenges {
+    display: flex;
+    flex-direction: column;
+    order: 3;
+    margin-top: 16px;
+    border: 1px solid #2a2a30;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #141416;
   }
 
   .challenge {
-    padding: 18px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    align-items: center;
+    margin: 0;
+    padding: 14px 14px;
+    border-top: 1px solid #2a2a30;
+    background: transparent;
+  }
+
+  .challenge:first-child {
+    border-top: 0;
+  }
+
+  .challenge:hover,
+  .challenge.active {
+    padding-left: 14px;
+    background: color-mix(in srgb, #a00070 12%, #141416);
+  }
+
+  .challenge .num {
+    display: none;
+  }
+
+  .challenge .name {
+    grid-column: 1;
+    font-size: 14px;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
+  }
+
+  .challenge button {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    min-width: 4.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 1px solid #2f2f36;
+    border-radius: 999px;
+    background: #101012;
+    color: #cfcfd4;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .challenge.active button {
+    border-color: #a00070;
+    background: color-mix(in srgb, #a00070 18%, #141416);
+    color: #fff;
   }
 
   .dv64-demo-stage {
-    min-height: 300px;
-    border-radius: 10px;
+    border-radius: 12px;
+    /* Phone stream frame — taller so the overlay can sit cleanly at the bottom. */
+    aspect-ratio: 3 / 4;
+    margin-top: 0;
+    background:
+      radial-gradient(ellipse at 50% 18%, rgb(160 0 112 / 18%), transparent 42%),
+      linear-gradient(180deg, #1a141c 0%, #100e14 55%, #0b0a0e 100%);
   }
 
-  .dv64-stream-top {
-    top: 14px;
-    left: 14px;
-    right: 14px;
-    font-size: 9px;
+  .dv64-demo-stage::before {
+    content: 'LIVE';
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background: #a00070;
+    color: #fff;
+    font-family: var(--landing-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
   }
 
-  .dv64-demo-foot {
-    font-size: 11px;
+  .dv64-game-scene > span {
+    display: none;
+  }
+
+  .dv64-scene-grid {
+    opacity: 0.22;
+    inset: 12% -20% -20%;
+    background-size: 42px 42px;
   }
 
   .dv64-overlay-frame {
-    right: 2%;
-    bottom: 3%;
-    width: min(100%, 96%);
-    max-height: 44%;
+    display: none;
+  }
+
+  .dv64-overlay-mock {
+    display: grid;
+    gap: 0.55rem;
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 5%;
+    z-index: 3;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid color-mix(in srgb, #a00070 45%, #2a2a32);
+    border-radius: 14px;
+    background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%), #0f0f11;
+    box-shadow:
+      0 0 22px rgb(160 0 112 / 18%),
+      0 14px 28px rgb(0 0 0 / 35%);
+  }
+
+  .dv64-overlay-mock__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .dv64-overlay-mock__brand {
+    color: #fff;
+    font-family: var(--landing-brand);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .dv64-overlay-mock__time {
+    color: #e4a1cd;
+    font-family: var(--landing-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .dv64-overlay-mock__title {
+    margin: 0;
+    color: #fff;
+    font-family: var(--landing-brand);
+    font-size: clamp(0.95rem, 4.2vw, 1.15rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .dv64-overlay-mock__bar {
+    height: 0.45rem;
+    border-radius: 999px;
+    background: #241c26;
+    overflow: hidden;
+  }
+
+  .dv64-overlay-mock__bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #80005a, #a00070 55%, #c92294);
+  }
+
+  .dv64-overlay-mock__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: #cfc4d0;
+    font-family: var(--landing-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
   }
 }
 

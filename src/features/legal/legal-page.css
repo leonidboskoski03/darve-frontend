@@ -14,10 +14,10 @@
   --legal-bg: #0f0f11;
   --legal-panel: #16141a;
   --legal-border: #2d2830;
-  --legal-muted: #a1a1aa;
+  --legal-muted: #b4b4be;
   --legal-accent: #a00070;
-  --legal-font: 'Space Grotesk', Arial, sans-serif;
-  --legal-mono: 'DM Mono', ui-monospace, monospace;
+  --legal-font: 'Geist Variable', Arial, sans-serif;
+  --legal-mono: 'Geist Mono Variable', ui-monospace, monospace;
   min-height: 100svh;
   background: #080809;
   color: #fff;
@@ -47,7 +47,7 @@
 .legal-page__back {
   color: #e8e8ec;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -61,7 +61,7 @@
 .legal-page__crumb {
   margin: 0 0 22px;
   font-family: var(--legal-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--legal-muted);
   text-transform: uppercase;
@@ -97,9 +97,9 @@
   gap: 8px 20px;
   margin: 18px 0 0;
   font-family: var(--legal-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
-  color: #8b8490;
+  color: #b4b4be;
   text-transform: uppercase;
 }
 
@@ -161,7 +161,7 @@
   flex: none;
   color: #e8dce4;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -173,6 +173,7 @@
 
 .legal-page__panel-body {
   padding: 28px 22px 40px;
+  max-width: 70ch;
 }
 
 .legal-doc__title {
@@ -206,17 +207,17 @@
 
 .legal-doc__p {
   margin: 0 0 14px;
-  font-size: 14px;
-  line-height: 1.75;
-  color: #c9c2ca;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #d0c9d1;
 }
 
 .legal-doc__list {
   margin: 0 0 16px;
   padding-left: 1.2em;
-  color: #c9c2ca;
-  font-size: 14px;
-  line-height: 1.7;
+  color: #d0c9d1;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .legal-doc__list li {
@@ -262,7 +263,7 @@
   .legal-page__shell {
     width: 100%;
     margin: 0;
-    padding: 18px 18px 40px;
+    padding: 18px 18px calc(40px + env(safe-area-inset-bottom, 0px));
   }
 
   .legal-page__brand .brand--wordmark {
@@ -280,7 +281,7 @@
   }
 
   .legal-page__back {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
 
@@ -289,6 +290,23 @@
   }
 
   .legal-page__meta {
-    font-size: 9px;
+    font-size: 12px;
+  }
+
+  .legal-page__panel-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--legal-panel);
+  }
+
+  .legal-page__panel-body {
+    padding-bottom: 48px;
+  }
+
+  .legal-doc__p,
+  .legal-doc__list {
+    font-size: 15px;
+    line-height: 1.65;
   }
 }
