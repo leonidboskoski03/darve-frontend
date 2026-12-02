@@ -168,7 +168,11 @@ export function AcceptDialog({
                   onClick={() => {
                     setGoalCustom(false);
                     setDecimal(pick);
-                    setFieldErrors((current) => ({ ...current, goal: undefined }));
+                    setFieldErrors((current) => {
+                      const next = { ...current };
+                      delete next.goal;
+                      return next;
+                    });
                   }}
                 >
                   {symbol}
@@ -196,7 +200,11 @@ export function AcceptDialog({
                 onChange={(event) => {
                   setGoalCustom(true);
                   setDecimal(event.target.value);
-                  setFieldErrors((current) => ({ ...current, goal: undefined }));
+                  setFieldErrors((current) => {
+                    const next = { ...current };
+                    delete next.goal;
+                    return next;
+                  });
                 }}
                 placeholder="e.g. 25.50"
                 aria-required="true"
@@ -250,7 +258,11 @@ export function AcceptDialog({
                   onClick={() => {
                     setDurationCustom(false);
                     setMinutes(String(pick));
-                    setFieldErrors((current) => ({ ...current, duration: undefined }));
+                    setFieldErrors((current) => {
+                      const next = { ...current };
+                      delete next.duration;
+                      return next;
+                    });
                   }}
                 >
                   {pick} min
@@ -274,7 +286,11 @@ export function AcceptDialog({
                   value={minutes}
                   onChange={(event) => {
                     setMinutes(event.target.value);
-                    setFieldErrors((current) => ({ ...current, duration: undefined }));
+                    setFieldErrors((current) => {
+                      const next = { ...current };
+                      delete next.duration;
+                      return next;
+                    });
                   }}
                   placeholder="e.g. 12"
                   aria-required="true"

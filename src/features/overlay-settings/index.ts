@@ -1,2 +1,2 @@
 export { OverlaySettings } from './settings';
-export { DashboardOverlay, type OverlayLiveChallenge } from './dashboard-overlay';
+export { DashboardOverlay } from './dashboard-overlay';

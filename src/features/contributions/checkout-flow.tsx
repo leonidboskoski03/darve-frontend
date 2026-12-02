@@ -98,7 +98,11 @@ export function CheckoutFlow({
               autoComplete="off"
               onChange={(event) => {
                 setAmount(event.target.value);
-                setFieldErrors((current) => ({ ...current, amount: undefined }));
+                setFieldErrors((current) => {
+                  const next = { ...current };
+                  delete next.amount;
+                  return next;
+                });
               }}
               aria-required="true"
               aria-invalid={fieldErrors.amount ? true : undefined}
@@ -127,7 +131,11 @@ export function CheckoutFlow({
               ]}
               onChange={(next) => {
                 setProvider(next as 'stripe' | 'paypal' | '');
-                setFieldErrors((current) => ({ ...current, provider: undefined }));
+                setFieldErrors((current) => {
+                  const next = { ...current };
+                  delete next.provider;
+                  return next;
+                });
               }}
             />
             {fieldErrors.provider ? (
