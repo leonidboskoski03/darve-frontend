@@ -135,7 +135,7 @@ function createScenario(mode: DesignState) {
           available: true,
           renderer: {
             key: 'darve_compact',
-            hash: '725eca260a245ea7815b393e18d2b5271a62ab908a6b28a3f6e9c0d670641923',
+            hash: 'ac7d363c91ef0ce06f139136e38476aa5498d7f828745d4f11eb0c41a23ce085',
           },
         },
       };
@@ -856,7 +856,7 @@ export function designPreview(origin: string): Plugin {
       const renderers: Record<string, { key: string; hash: string }> = {
         darve_compact: {
           key: 'darve_compact',
-          hash: '725eca260a245ea7815b393e18d2b5271a62ab908a6b28a3f6e9c0d670641923',
+          hash: 'ac7d363c91ef0ce06f139136e38476aa5498d7f828745d4f11eb0c41a23ce085',
         },
         compact_twitch: {
           key: 'compact_twitch',
