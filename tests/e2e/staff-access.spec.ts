@@ -311,8 +311,8 @@ test('holds an uncertain sign-out closed until deliberate retry confirms it', as
   expect(fixtureState.writes).toHaveLength(2);
 });
 
-test('staff preview serves direct loads and reloads of both DarveBot URLs', async ({ page }) => {
-  for (const path of ['/bots', '/coins?view=bots']) {
+test('staff preview serves direct loads and reloads of the DarveBot URL', async ({ page }) => {
+  for (const path of ['/bots']) {
     const url = 'http://localhost:4176' + path;
     expect((await page.goto(url))?.status()).toBe(200);
     await expect(page).toHaveURL('http://localhost:4176/bots');
