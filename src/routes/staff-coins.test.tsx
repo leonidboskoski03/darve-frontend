@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { createStaffAccess } from '@/services/staff-access/index';
 import { StaffCoinsRoute } from './staff-coins';
 afterEach(cleanup);
-it('redirects the legacy bots view to its own route', async () => {
+it('no longer treats the removed ?view=bots address as the bots page', async () => {
   const access = createStaffAccess({ frontendOrigin: 'https://staff.example.test' });
   const router = createMemoryRouter(
     [
@@ -14,8 +14,9 @@ it('redirects the legacy bots view to its own route', async () => {
     { initialEntries: ['/coins?view=bots'] },
   );
   render(<RouterProvider router={router} />);
-  expect(await screen.findByRole('heading', { name: 'Dedicated bots route' })).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe('/bots');
+  await Promise.resolve();
+  expect(router.state.location.pathname).toBe('/coins');
+  expect(screen.queryByRole('heading', { name: 'Dedicated bots route' })).not.toBeInTheDocument();
 });
 
 it.each(['SUPPORT', 'OWNER_ADMIN'] as const)(

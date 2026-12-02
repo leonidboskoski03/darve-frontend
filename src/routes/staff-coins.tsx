@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { StaffAccessScreen } from '@/features/staff-access/index';
 import { StaffCoins, type CoinToolSelection } from '@/features/staff-coins/index';
 import { StaffBots } from '@/features/staff-bots/index';
@@ -26,7 +26,6 @@ export function StaffCoinsRoute({ access }: { access: StaffAccess }) {
         : 'Coin administration — Darve staff';
     wrapper.current?.querySelector<HTMLElement>('main')?.focus();
   }, [selection.view, selection.owner, selection.template]);
-  if (location.pathname === '/coins' && view === 'bots') return <Navigate to="/bots" replace />;
   if (snapshot.phase !== 'authenticated' || snapshot.error?.code === 'REAUTHENTICATION_REQUIRED')
     return <StaffAccessScreen access={access} />;
   if (
