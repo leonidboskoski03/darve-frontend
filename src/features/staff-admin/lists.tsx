@@ -158,6 +158,7 @@ export function AdminLists({
               ? data.items.map((row) => (
                   <li key={row.id + ':' + row.revision}>
                     <h2>
+                      {row.displayName ? row.displayName + ' · ' : ''}
                       {row.role === 'OWNER_ADMIN' ? 'Owner administrator' : 'Support'} ·{' '}
                       {row.active ? 'Active' : 'Inactive'}
                     </h2>

@@ -308,6 +308,11 @@ function StaffScreen({
                   Open inspection and review tools
                 </NavigationLink>
               ) : null}
+              {snapshot.role === 'OWNER_ADMIN' && snapshot.permissions.includes('staff.manage') ? (
+                <NavigationLink className={controlStyles('primary')} to="/reviews?view=staff">
+                  Manage staff members
+                </NavigationLink>
+              ) : null}
               <div className="staff-actions">
                 <Button
                   tone="secondary"

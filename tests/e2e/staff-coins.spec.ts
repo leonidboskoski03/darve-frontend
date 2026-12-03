@@ -122,8 +122,21 @@ async function scenario(page: Page, owner = true) {
       return send(problem('FORBIDDEN'), 403);
     }
     state.reads.push(path);
-    if (path === '/admin/v1/streamers/search' && url.searchParams.get('prefix') === 'Ada')
-      return send(envelope({ items: [{ id: ids.creator, displayName: 'Ada Creator' }] }));
+    if (path === '/admin/v1/coins/accounts')
+      return send(
+        envelope({
+          items: [
+            {
+              id: ids.creator,
+              displayName: 'Ada Creator',
+              lastActivityAt: '2026-11-05T00:00:00.000Z',
+              balance: state.account.balance,
+              state: state.account.state,
+            },
+          ],
+          nextCursor: null,
+        }),
+      );
     if (path === '/admin/v1/payments/creators/' + ids.creator + '/fee-agreements')
       return send(envelope({ ownerId: ids.creator, items: state.fees }));
     if (path === '/admin/v1/coins/configuration') return send(state.configuration);
@@ -149,6 +162,10 @@ async function scenario(page: Page, owner = true) {
               id: ids.ticket,
               revision: 1,
               delta: '9007199254740993',
+              amount: '9007199254740993',
+              reason: 'Initial adjustment',
+              actorRole: 'OWNER_ADMIN',
+              actorName: null,
               balance: state.account.balance,
               kind: 'adjustment',
               createdAt: '2026-11-05T00:00:00.000Z',
@@ -394,11 +411,11 @@ test('finds a creator by prefix and loads the selected coin account', async ({ p
   await page.goto(base);
   await page.getByRole('button', { name: 'Creator account', exact: true }).click();
   await page.getByLabel('Creator name or login').fill('Ada');
-  await page.getByRole('button', { name: 'Search creators' }).click();
+  await expect(page.getByRole('table', { name: 'Creator accounts' })).toBeVisible();
   await page.getByRole('button', { name: /^Ada Creator/ }).click();
   await expect(page).toHaveURL(new RegExp('view=account&owner=' + ids.creator));
   await expect(page.getByLabel('Creator account ID (required)', { exact: true })).toHaveValue(
     ids.creator,
   );
-  expect(state.reads).toContain('/admin/v1/streamers/search');
+  expect(state.reads).toContain('/admin/v1/coins/accounts');
 });

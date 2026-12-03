@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "1e1327ef41f9280d26fec42361bd03a13f52775f",
-  "status": "Includes scoped support list event streams, staff assignment roles, and an explicit pending email-code status.",
+  "sourceRevision": "a21ae0103fbe5b1febec7a4ed6dfec1bc8d05aef",
+  "status": "Includes the paged staff coin directory and enriched ledger, staff display names, and support context labels.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
@@ -1781,7 +1781,28 @@
         "file": "apps/admin-api/src/modules/coins/coins.routes.ts",
         "line": 7,
         "handler": "c.configuration",
-        "sha256": "30c33c6aa4f8954ae8a3ad7b05447965d302e66f0a9fdd831ab950c2b125fcc5"
+        "sha256": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2"
+      },
+      "frontend": "F09"
+    },
+    {
+      "id": "staff-api:GET /admin/v1/coins/accounts",
+      "origin": "staff-api",
+      "method": "GET",
+      "path": "/admin/v1/coins/accounts",
+      "authority": "staff",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none",
+      "request": "none; Owner/Admin only",
+      "query": "CoinCreatorListQuerySchema",
+      "response": "coinEnvelope(CoinCreatorListSchema)",
+      "successStatuses": [200],
+      "publicExports": ["coinEnvelope", "CoinCreatorListSchema", "CoinCreatorListQuerySchema"],
+      "source": {
+        "file": "apps/admin-api/src/modules/coins/coins.routes.ts",
+        "line": 8,
+        "handler": "c.creators",
+        "sha256": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2"
       },
       "frontend": "F09"
     },
@@ -1800,9 +1821,9 @@
       "publicExports": ["CoinAccountViewSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/coins/coins.routes.ts",
-        "line": 8,
+        "line": 9,
         "handler": "c.account",
-        "sha256": "30c33c6aa4f8954ae8a3ad7b05447965d302e66f0a9fdd831ab950c2b125fcc5"
+        "sha256": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2"
       },
       "frontend": "F09"
     },
@@ -1821,9 +1842,9 @@
       "publicExports": ["CoinConfigurationInputSchema", "CoinCommandResponseSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/coins/coins.routes.ts",
-        "line": 9,
+        "line": 10,
         "handler": "c.configure",
-        "sha256": "30c33c6aa4f8954ae8a3ad7b05447965d302e66f0a9fdd831ab950c2b125fcc5"
+        "sha256": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2"
       },
       "frontend": "F09"
     },
@@ -1842,9 +1863,9 @@
       "publicExports": ["CoinAdjustmentInputSchema", "CoinCommandResponseSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/coins/coins.routes.ts",
-        "line": 10,
+        "line": 11,
         "handler": "c.adjust",
-        "sha256": "30c33c6aa4f8954ae8a3ad7b05447965d302e66f0a9fdd831ab950c2b125fcc5"
+        "sha256": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2"
       },
       "frontend": "F09"
     },
@@ -1931,9 +1952,9 @@
       "idempotency": "none",
       "request": "none; UUID id",
       "query": "CoinHistoryQuerySchema",
-      "response": "coinPage(CoinLedgerItemSchema)",
+      "response": "coinPage(CoinStaffLedgerItemSchema)",
       "successStatuses": [200],
-      "publicExports": ["coinPage", "CoinLedgerItemSchema", "CoinHistoryQuerySchema"],
+      "publicExports": ["coinPage", "CoinStaffLedgerItemSchema", "CoinHistoryQuerySchema"],
       "source": {
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 11,
@@ -2110,7 +2131,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 5,
         "handler": "c.start",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2131,7 +2152,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 6,
         "handler": "c.stepUp",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2152,7 +2173,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 7,
         "handler": "c.callback",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2173,7 +2194,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 8,
         "handler": "c.emailCodeStatus",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2198,7 +2219,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 9,
         "handler": "c.verifyEmailCode",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2219,7 +2240,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 10,
         "handler": "c.resendEmailCode",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2240,7 +2261,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 11,
         "handler": "c.cancelEmailCode",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2261,7 +2282,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 12,
         "handler": "c.session",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2282,7 +2303,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 13,
         "handler": "c.accept",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2303,7 +2324,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 14,
         "handler": "c.logout",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2328,7 +2349,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 15,
         "handler": "c.members",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2353,7 +2374,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 16,
         "handler": "c.invite",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2374,7 +2395,7 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 17,
         "handler": "c.revokeInvitation",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2399,7 +2420,32 @@
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
         "line": 18,
         "handler": "c.changeMember('change_role')",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
+      },
+      "frontend": "F08"
+    },
+    {
+      "id": "staff-api:POST /admin/v1/staff/:id/display-name",
+      "origin": "staff-api",
+      "method": "POST",
+      "path": "/admin/v1/staff/:id/display-name",
+      "authority": "staff",
+      "csrf": "staff Origin + X-Staff-CSRF",
+      "idempotency": "required Idempotency-Key",
+      "request": "UUID id; Owner/Admin; StaffMemberChangeInputSchema (set_display_name)",
+      "query": "empty",
+      "response": "StaffMemberResponseSchema",
+      "successStatuses": [200],
+      "publicExports": [
+        "StaffMemberChangeInputSchema",
+        "StaffMemberResponseSchema",
+        "StaffDisplayNameSchema"
+      ],
+      "source": {
+        "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
+        "line": 19,
+        "handler": "c.changeMember('set_display_name')",
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2422,9 +2468,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 19,
+        "line": 20,
         "handler": "c.changeMember('revoke')",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2443,9 +2489,9 @@
       "publicExports": ["StaffAuditPageSchema", "StaffAuditResponseSchema", "StaffPageQuerySchema"],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 20,
+        "line": 21,
         "handler": "c.audit",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2468,9 +2514,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 21,
+        "line": 22,
         "handler": "c.challenges",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2489,9 +2535,9 @@
       "publicExports": ["StaffChallengeResponseSchema", "StaffChallengeSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 22,
+        "line": 23,
         "handler": "c.challenge",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -2510,9 +2556,9 @@
       "publicExports": ["StaffCreatorSearchResponseSchema", "StaffCreatorSearchQuerySchema"],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 23,
+        "line": 24,
         "handler": "c.searchCreators",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F09"
     },
@@ -2531,9 +2577,9 @@
       "publicExports": ["StaffStreamerResponseSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/staff/staff.routes.ts",
-        "line": 24,
+        "line": 25,
         "handler": "c.streamer",
-        "sha256": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27"
+        "sha256": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087"
       },
       "frontend": "F08"
     },
@@ -3351,16 +3397,16 @@
     "apps/admin-api/src/composition/runtime.ts": "22cc1809e6fa804c14be993c19a41588cb5566a28a9535f7082d748f35e49901",
     "apps/admin-api/src/config/environment.ts": "db3e0e0de903797cfb643e3f30306de4fc0466a0ca12aa8af2130eed9c56d678",
     "apps/admin-api/src/index.ts": "4fe2f02e11e40cbb97a98c5d77ed61f4c52654935defe56389f81b861ac32a4e",
-    "apps/admin-api/src/modules/coins/coins.controller.ts": "04038e2733ec4347bc1c15b41875ca0fa5c01b44c9447039a5da6e0724ce15af",
-    "apps/admin-api/src/modules/coins/coins.routes.ts": "30c33c6aa4f8954ae8a3ad7b05447965d302e66f0a9fdd831ab950c2b125fcc5",
+    "apps/admin-api/src/modules/coins/coins.controller.ts": "1ded68a8e42d2e4a5f1d6d2615dbdc8db00c267346160b83c878cf2cab52bdbf",
+    "apps/admin-api/src/modules/coins/coins.routes.ts": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2",
     "apps/admin-api/src/modules/coins/templates.controller.ts": "e1ee78e428bb46efc131f19d0c9c80f536906184f7da06d1dae2018749d72bdd",
-    "apps/admin-api/src/modules/coins/templates.mapper.ts": "94e47d05df52d8ad975374e571cc8f0da371e52b9f3a69f945241ca69acb9b35",
+    "apps/admin-api/src/modules/coins/templates.mapper.ts": "4ad6c0ede08ce947daf40302a267ff3a0a9d86d97daabf06f70751e2b4816741",
     "apps/admin-api/src/modules/coins/templates.routes.ts": "7b9ae531ee314a533f6810fabea3e6d613e0a45200196c9cafeb8a2d8a1b3101",
     "apps/admin-api/src/modules/moderation/moderation.controller.ts": "e07666d717af41d39a2164f9ff72e636c0daa2e7dd1411c0ea6db7c2007644e9",
     "apps/admin-api/src/modules/moderation/moderation.routes.ts": "1824320d21f65aa3b36ea2a4687cb530af407bd59ad6b444da582eb4b42b5486",
-    "apps/admin-api/src/modules/staff/staff.controller.ts": "3d50b4e19bf9dcf9865def06690c1fdf00fa7b321be5462ed627547b39b9ce5c",
+    "apps/admin-api/src/modules/staff/staff.controller.ts": "2740a55a6449ac2474b93622e3cdfc0bc7ff6cbd91e773b0603a0353e9e4de94",
     "apps/admin-api/src/modules/staff/staff.mapper.ts": "a3138fa9d762001d4d731e879b2b9b4ca08c92ff4cbb35c8d2da6eac8219d8cc",
-    "apps/admin-api/src/modules/staff/staff.routes.ts": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27",
+    "apps/admin-api/src/modules/staff/staff.routes.ts": "755f450e5eb5dd4361253f763f0295c7fa871f0493c47d9d557a1c151fa16087",
     "apps/admin-api/src/modules/support/recovery-context.controller.ts": "0d215134f2e2f5a87c7e94ecbba50a5ac821382ff9b6ab417d6f5fd1f85ea204",
     "apps/admin-api/src/modules/support/recovery-context.routes.ts": "b7ee72ef1d58c91bb14417c17ad3384a475bafff395c4c82a56849b877f40790",
     "apps/admin-api/src/modules/support/recovery.controller.ts": "bf10d87f0dc6499bdb586dfbcf1fa592f26cd511e429a3fc5c6a0ea6915052b1",

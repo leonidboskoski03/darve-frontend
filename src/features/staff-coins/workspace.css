@@ -127,3 +127,33 @@
     margin-left: 0;
   }
 }
+
+.staff-coins-creators {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-block: var(--space-4);
+}
+.staff-coins-creators th,
+.staff-coins-creators td {
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.staff-coins-creators tbody tr {
+  position: relative;
+}
+.staff-coins-creators tbody button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.staff-coins-creators tbody button:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.staff-coins-creators tbody button[aria-current='true'] {
+  font-weight: 700;
+}

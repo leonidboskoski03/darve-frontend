@@ -4,6 +4,9 @@ import { playSupportSound } from '@/services/support-sound/index';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { ContextRemoveButton } from '@/design-system/context-remove-button';
+import { supportContextLabel } from '@/shared/support-context-label';
+import { assignmentLabel } from './assignment';
 import { NavigationLink } from '@/design-system/navigation-link';
 import { controlStyles } from '@/design-system/control-styles';
 import {
@@ -184,18 +187,7 @@ export function StaffThread({
             {data.ticket.subject ? <span>{ticketCode(id)}</span> : null}
             <span>{data.ticket.category}</span>
             <strong>{data.ticket.status.replaceAll('_', ' ')}</strong>
-            <span>
-              Assignment:{' '}
-              {data.ticket.assigneeId === client.access.getSnapshot().staff?.id
-                ? 'You'
-                : !data.ticket.assigneeId
-                  ? 'Unassigned'
-                  : data.ticket.assigneeRole === 'OWNER_ADMIN'
-                    ? 'Owner'
-                    : data.ticket.assigneeRole === 'SUPPORT'
-                      ? 'Support'
-                      : 'Staff member'}
-            </span>
+            <span>Assignment: {assignmentLabel(data.ticket)}</span>
           </div>
           <div className="staff-work-columns">
             <section aria-labelledby="staff-thread-heading">
@@ -329,12 +321,28 @@ export function StaffThread({
                 <h2>Ticket context</h2>
                 <p>Only this ticket’s currently authorized context is listed.</p>
                 <ul>
-                  {data.ticket.contexts.map((context) => (
-                    <li key={context.kind + context.id}>
-                      {context.kind}
-                      <code>{context.id}</code>
-                    </li>
-                  ))}
+                  {data.ticket.contexts.map(({ kind, id, label }) => {
+                    const name = supportContextLabel({ kind, label });
+                    return (
+                      <li key={kind + id}>
+                        <span>{name}</span>
+                        {client.access.getSnapshot().role === 'OWNER_ADMIN' &&
+                        client.access
+                          .getSnapshot()
+                          .permissions.includes('tickets.context.write') ? (
+                          <ContextRemoveButton
+                            label={name}
+                            disabled={command.blocked}
+                            onRemove={(reason) =>
+                              command.run(() =>
+                                client.prepareContext(data.ticket, { kind, id }, reason, 'revoke'),
+                              )
+                            }
+                          />
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
                 {!data.ticket.contexts.length ? <p>No context attached.</p> : null}
                 {client.access.getSnapshot().role === 'OWNER_ADMIN' &&
