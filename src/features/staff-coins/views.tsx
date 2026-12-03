@@ -100,7 +100,7 @@ export function Account({
     !read.isError && read.data?.current.state === 'synchronization_pending',
     read.refetch,
   );
-  if (!owner) return <p>Enter the immutable creator ID to read its coin account.</p>;
+  if (!owner) return null;
   if (read.isError)
     return (
       <ReadFailure

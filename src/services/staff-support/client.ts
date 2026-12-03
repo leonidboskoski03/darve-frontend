@@ -178,12 +178,13 @@ export function createStaffSupportClient(access: StaffAccess) {
       ticket: StaffTicket,
       context: ReturnType<typeof SupportContextSchema.parse>,
       reason: string,
+      operation: 'add' | 'revoke' = 'add',
     ) {
       permit(permission.context);
       const result = SupportContextCommandSchema.safeParse({
         context,
         reason,
-        operation: 'add',
+        operation,
         expectedContextRevision: ticket.contextRevision,
       });
       if (!result.success) return invalid();

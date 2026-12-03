@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { StaffAdminClient, StaffMember } from '@/services/staff-admin/index';
+import { Button } from '@/design-system/button';
+import { StaffDisplayNameSchema } from '@/services/contracts/index';
 import { TextField } from '@/design-system/text-field';
 import type { AdminCommand } from './use-command';
 import { ReviewedAction } from './reviewed-action';
@@ -14,6 +16,10 @@ export function MemberActions({
 }) {
   return (
     <>
+      {client.access.getSnapshot().role === 'OWNER_ADMIN' &&
+      client.access.getSnapshot().permissions.includes('staff.manage') ? (
+        <EditDisplayName client={client} member={member} command={command} />
+      ) : null}
       {member.active ? (
         <>
           <ReviewedAction
@@ -57,6 +63,72 @@ export function MemberActions({
         <p>This membership is inactive.</p>
       )}
     </>
+  );
+}
+function EditDisplayName({
+  client,
+  member,
+  command,
+}: {
+  client: StaffAdminClient;
+  member: StaffMember;
+  command: AdminCommand;
+}) {
+  const original = member.displayName ?? '';
+  const [name, setName] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  if (name === null) {
+    return (
+      <Button tone="quiet" disabled={command.blocked} onClick={() => setName(original)}>
+        Edit display name
+      </Button>
+    );
+  }
+  const valid = StaffDisplayNameSchema.safeParse(name.trim() || null).success;
+  return (
+    <form
+      className="staff-admin-action"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!command.blocked && valid && reason.trim() && name.trim() !== original)
+          command.run(() => client.prepareDisplayName(member, name, reason));
+      }}
+    >
+      <TextField
+        label="Display name"
+        hint="Up to 80 characters. Leave blank to clear the name."
+        error={valid ? undefined : 'Use up to 80 characters without control characters.'}
+        value={name}
+        maxLength={160}
+        disabled={command.blocked}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <TextField
+        label="Reason for changing the display name"
+        required
+        maxLength={2000}
+        value={reason}
+        disabled={command.blocked}
+        onChange={(event) => setReason(event.target.value)}
+      />
+      <Button
+        type="submit"
+        tone="secondary"
+        disabled={command.blocked || !valid || !reason.trim() || name.trim() === original}
+      >
+        Save display name
+      </Button>
+      <Button
+        tone="quiet"
+        disabled={command.blocked}
+        onClick={() => {
+          setName(null);
+          setReason('');
+        }}
+      >
+        Cancel
+      </Button>
+    </form>
   );
 }
 export function InvitationActions({

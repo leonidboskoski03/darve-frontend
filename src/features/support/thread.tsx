@@ -4,6 +4,8 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Link2, RefreshCw } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { ContextRemoveButton } from '@/design-system/context-remove-button';
+import { supportContextLabel } from '@/shared/support-context-label';
 import { CreatorContextPicker } from './context-picker';
 import { TextField } from '@/design-system/text-field';
 import {
@@ -36,7 +38,6 @@ export function TicketThread({
   const [contextId, setContextId] = useState('');
   const [kind, setKind] = useState<SupportContext['kind']>('challenge');
   const [reason, setReason] = useState('');
-  const [operation, setOperation] = useState<'add' | 'revoke'>('add');
   const [phase, setPhase] = useState<SupportStreamPhase>('connecting');
   const [connection, setConnection] = useState(0);
   const [denied, setDenied] = useState(false);
@@ -56,7 +57,6 @@ export function TicketThread({
     setBody('');
     setContextId('');
     setReason('');
-    setOperation('add');
     setCursor(null);
     setPrevious([]);
     setEpoch((value) => value + 1);
@@ -123,7 +123,6 @@ export function TicketThread({
         setBody('');
         setContextId('');
         setReason('');
-        setOperation('add');
         void query.refetch();
       } else reset();
       void client.scope.queryClient.invalidateQueries({
@@ -312,30 +311,34 @@ export function TicketThread({
                   </p>
                   {data.ticket.contexts.length ? (
                     <ul>
-                      {data.ticket.contexts.map((context) => (
-                        <li key={context.kind + context.id}>
-                          {context.kind === 'broadcast' ? (
-                            <span>Broadcast</span>
-                          ) : (
-                            <Button tone="quiet" onClick={() => onContext(context)}>
-                              Open {context.kind === 'round' ? 'collection round' : 'challenge'}
-                            </Button>
-                          )}
-                          <code>{context.id}</code>
-                          <Button
-                            tone="quiet"
-                            disabled={command.blocked}
-                            onClick={() => {
-                              setKind(context.kind);
-                              setContextId(context.id);
-                              setOperation('revoke');
-                              setReason('');
-                            }}
-                          >
-                            Prepare removal
-                          </Button>
-                        </li>
-                      ))}
+                      {data.ticket.contexts.map(({ kind, id, label }) => {
+                        const name = supportContextLabel({ kind, label });
+                        return (
+                          <li key={kind + id}>
+                            {kind === 'broadcast' ? (
+                              <span>{name}</span>
+                            ) : (
+                              <Button tone="quiet" onClick={() => onContext({ kind, id })}>
+                                {name}
+                              </Button>
+                            )}
+                            <ContextRemoveButton
+                              label={name}
+                              disabled={command.blocked}
+                              onRemove={(reason) =>
+                                command.run(() =>
+                                  client.prepareContext(
+                                    data.ticket,
+                                    { kind, id },
+                                    'revoke',
+                                    reason,
+                                  ),
+                                )
+                              }
+                            />
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <p className="support-muted">No context attached.</p>
@@ -347,13 +350,13 @@ export function TicketThread({
                         client.prepareContext(
                           data.ticket,
                           { kind, id: contextId.trim() },
-                          operation,
+                          'add',
                           reason,
                         ),
                       );
                     }}
                   >
-                    <h3>{operation === 'add' ? 'Add owned context' : 'Remove context'}</h3>
+                    <h3>Add owned context</h3>
                     <div className="ds-field">
                       <label className="ds-field__label" htmlFor="support-context-kind">
                         Context type
@@ -361,7 +364,7 @@ export function TicketThread({
                       <select
                         id="support-context-kind"
                         className="ds-input"
-                        disabled={command.blocked || operation === 'revoke'}
+                        disabled={command.blocked}
                         value={kind}
                         onChange={(event) => {
                           setKind(event.target.value as SupportContext['kind']);
@@ -373,20 +376,17 @@ export function TicketThread({
                         <option value="broadcast">Broadcast</option>
                       </select>
                     </div>
-                    {operation === 'add' ? (
-                      <CreatorContextPicker
-                        key={kind}
-                        client={client}
-                        kind={kind}
-
-                        excluded={data.ticket.contexts
-                          .filter((item) => item.kind === kind)
-                          .map((item) => item.id)}
-                        value={contextId}
-                        onChange={setContextId}
-                        disabled={command.blocked}
-                      />
-                    ) : null}
+                    <CreatorContextPicker
+                      key={kind}
+                      client={client}
+                      kind={kind}
+                      excluded={data.ticket.contexts
+                        .filter((item) => item.kind === kind)
+                        .map((item) => item.id)}
+                      value={contextId}
+                      onChange={setContextId}
+                      disabled={command.blocked}
+                    />
                     <TextField
                       label="Reason for context change"
                       required
@@ -400,21 +400,8 @@ export function TicketThread({
                       tone="secondary"
                       disabled={command.blocked || !reason.trim() || !contextId.trim()}
                     >
-                      {operation === 'add' ? 'Add context' : 'Confirm context removal'}
+                      Add context
                     </Button>
-                    {operation === 'revoke' ? (
-                      <Button
-                        tone="quiet"
-                        disabled={command.blocked}
-                        onClick={() => {
-                          setOperation('add');
-                          setContextId('');
-                          setReason('');
-                        }}
-                      >
-                        Cancel removal
-                      </Button>
-                    ) : null}
                   </form>
                 </aside>
               </div>

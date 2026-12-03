@@ -46,11 +46,7 @@ export function ResourcePicker({
           <option value="">Choose a resource</option>
           {[...available.values()].map((item) => (
             <option key={item.id} value={item.id}>
-              {item.label} ·{' '}
-              {new Date(item.occurredAt).toLocaleString(undefined, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+              {item.label}
             </option>
           ))}
         </select>

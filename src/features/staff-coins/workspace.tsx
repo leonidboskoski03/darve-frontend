@@ -1,6 +1,6 @@
 import { NavigationLink } from '@/design-system/navigation-link';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
@@ -8,6 +8,7 @@ import { createStaffCoinClient, type StaffCoinClient } from '@/services/staff-co
 import type { StaffAccess } from '@/services/staff-access/index';
 import type { CoinToolSelection } from './model';
 import { Command } from './command';
+import { CreatorTable } from './creator-table';
 import { Configuration, Account, Prices, Fees } from './views';
 import './workspace.css';
 function Workspace({
@@ -21,16 +22,7 @@ function Workspace({
 }) {
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot),
     [epoch, setEpoch] = useState(0),
-    [ownerDraft, setOwnerDraft] = useState({ selection: selection.owner, value: selection.owner }),
-    [searchDraft, setSearchDraft] = useState(''),
-    [prefix, setPrefix] = useState('');
-  const search = useQuery({
-    queryKey: client.scope.key(['staff-coins', 'creator-search', prefix]),
-    queryFn: ({ signal }) => client.searchCreators(prefix, signal),
-    enabled: selection.view === 'account' && prefix.length >= 2 && searchDraft.trim() === prefix,
-    gcTime: 0,
-    retry: false,
-  });
+    [ownerDraft, setOwnerDraft] = useState({ selection: selection.owner, value: selection.owner });
   const refresh = useMemo(
     () => () => {
       void client.scope.queryClient.cancelQueries({ queryKey: client.scope.key(['staff-coins']) });
@@ -89,57 +81,16 @@ function Workspace({
         </nav>
         <Command client={client} refresh={refresh} />
         {selection.view === 'account' ? (
-          <section aria-labelledby="creator-search-heading">
-            <h2 id="creator-search-heading">Find a creator</h2>
-            <form
-              className="staff-coins-filter"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (searchDraft.trim() === prefix) void search.refetch();
-                else setPrefix(searchDraft.trim());
-              }}
-            >
-              <TextField
-                label="Creator name or login"
-                value={searchDraft}
-                minLength={2}
-                maxLength={100}
-                onChange={(event) => setSearchDraft(event.target.value)}
-                disabled={blocked}
-              />
-              <Button type="submit" disabled={blocked || searchDraft.trim().length < 2}>
-                Search creators
-              </Button>
-            </form>
-            {prefix && searchDraft.trim() === prefix ? (
-              search.isPending || search.isFetching ? (
-                <p role="status">Searching creators...</p>
-              ) : search.isError ? (
-                <p role="alert">Creator search is unavailable. Try again shortly.</p>
-              ) : search.data.length ? (
-                <ul>
-                  {search.data.map((creator) => (
-                    <li key={creator.id}>
-                      <Button
-                        tone="quiet"
-                        disabled={blocked}
-                        onClick={() => {
-                          setOwnerDraft({ selection: creator.id, value: creator.id });
-                          setPrefix('');
-                          setSearchDraft('');
-                          onSelect({ ...selection, owner: creator.id });
-                        }}
-                      >
-                        {creator.displayName || 'Unnamed creator'} · {creator.id.slice(0, 8)}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No creators match that prefix.</p>
-              )
-            ) : null}
-          </section>
+          <CreatorTable
+            client={client}
+            epoch={epoch}
+            selected={selection.owner}
+            disabled={blocked}
+            onSelect={(owner) => {
+              setOwnerDraft({ selection: owner, value: owner });
+              onSelect({ ...selection, owner });
+            }}
+          />
         ) : null}
         {selection.view === 'account' || selection.view === 'fees' ? (
           <form

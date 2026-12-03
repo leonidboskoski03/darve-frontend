@@ -323,6 +323,17 @@ export function createStaffAdminClient(access: StaffAccess, frontendOrigin: stri
       if (!parsed.success) return invalid();
       return prepare('member', member.id, parsed.data);
     },
+    prepareDisplayName(member: StaffMember, name: string, reason: string) {
+      permit(permissions.member);
+      const parsed = StaffMemberChangeInputSchema.safeParse({
+        action: 'set_display_name',
+        displayName: name.trim() || null,
+        reason,
+        expectedVersion: member.revision,
+      });
+      if (!parsed.success) return invalid();
+      return prepare('member', member.id, parsed.data);
+    },
     async execute(attempt: AdminAttempt): Promise<StaffInvitation | null> {
       active();
       if (!attempts.has(attempt)) return invalid();
@@ -377,14 +388,19 @@ export function createStaffAdminClient(access: StaffAccess, frontendOrigin: stri
               path:
                 '/admin/v1/staff/' +
                 uuid(id ?? '') +
-                (body.action === 'revoke' ? '/revocations' : '/role-changes'),
+                (body.action === 'set_display_name'
+                  ? '/display-name'
+                  : body.action === 'revoke'
+                    ? '/revocations'
+                    : '/role-changes'),
               schema: StaffMemberResponseSchema,
             })
           ).data;
           if (
             value.id !== id ||
             value.revision !== Number(body.expectedVersion) + 1 ||
-            (body.action === 'revoke' ? value.active : !value.active || value.role !== body.role)
+            (body.action === 'revoke' && value.active) ||
+            (body.action === 'change_role' && (!value.active || value.role !== body.role))
           )
             mismatch();
         } else if (attempt.kind === 'restriction') {

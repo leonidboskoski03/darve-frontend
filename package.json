@@ -48,7 +48,7 @@
     "local:creator": "node tools/local-creator-session.mjs"
   },
   "dependencies": {
-    "@darve/contracts": "file:vendor/contracts/darve-contracts-1e1327ef41f9280d26fec42361bd03a13f52775f.tgz",
+    "@darve/contracts": "file:vendor/contracts/darve-contracts-a21ae0103fbe5b1febec7a4ed6dfec1bc8d05aef.tgz",
     "@gsap/react": "2.1.2",
     "@tanstack/react-query": "5.104.5",
     "framer-motion": "14.6.0",

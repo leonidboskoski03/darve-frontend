@@ -499,7 +499,10 @@ test('updates the live conversation list in place and plays the incoming sound',
 test('shows the assignee role without exposing another staff member’s ID', async ({ page }) => {
   const state = await scenario(page, { owner: true });
   state.current.assigneeRole = 'SUPPORT';
+  state.current.assigneeName = 'Support Operator';
   await open(page);
-  await expect(page.getByText('Assignment: Support', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Assignment: Support Operator (Support)', { exact: true }),
+  ).toBeVisible();
   await expect(page.locator('.staff-work-ticket-meta')).not.toContainText(ids.agent);
 });

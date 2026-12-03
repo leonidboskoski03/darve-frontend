@@ -10,11 +10,11 @@ import {
   CoinPriceItemSchema,
   CoinPriceDataSchema,
   CoinCatalogueDataSchema,
-  CoinLedgerItemSchema,
+  CoinStaffLedgerItemSchema,
+  CoinCreatorListQuerySchema,
+  CoinCreatorListSchema,
   CoinHistoryQuerySchema,
   SupportContextSchema,
-  StaffCreatorSearchQuerySchema,
-  StaffCreatorSearchResponseSchema,
   FeeAgreementInputSchema,
   FeeAgreementHistoryResponseSchema,
   FeeAgreementSetResponseSchema,
@@ -159,16 +159,26 @@ function build(access: StaffAccess) {
     },
     getSnapshot: () => state,
     retryDelay: () => Math.max(0, retryAt - Date.now()),
-    async searchCreators(prefix: string, signal: AbortSignal) {
-      const query = StaffCreatorSearchQuerySchema.safeParse({ prefix });
+    async creators(prefix: string, cursor: string | null, signal: AbortSignal) {
+      const query = CoinCreatorListQuerySchema.safeParse({ prefix, cursor: cursor ?? undefined });
       if (!query.success) return reject();
+      const params = new URLSearchParams({
+        prefix: query.data.prefix,
+        limit: String(query.data.limit),
+      });
+      if (query.data.cursor) params.set('cursor', query.data.cursor);
       const { data } = await request({
-        path: '/admin/v1/streamers/search?' + new URLSearchParams(query.data).toString(),
-        schema: StaffCreatorSearchResponseSchema,
+        path: '/admin/v1/coins/accounts?' + params.toString(),
+        schema: coinEnvelope(CoinCreatorListSchema),
         success: [200],
         signal,
       });
-      return data.items;
+      if (
+        (cursor !== null && data.nextCursor === cursor) ||
+        new Set(data.items.map((item) => item.id)).size !== data.items.length
+      )
+        return mismatch();
+      return data;
     },
     async configuration(signal: AbortSignal) {
       const value = await request({
@@ -231,9 +241,9 @@ function build(access: StaffAccess) {
         signal,
       ),
     ledger: (id: string, cursor: string | null, signal: AbortSignal) =>
-      page<ReturnType<typeof CoinLedgerItemSchema.parse>>(
+      page<ReturnType<typeof CoinStaffLedgerItemSchema.parse>>(
         '/admin/v1/coins/accounts/' + uuid(id) + '/ledger',
-        CoinLedgerItemSchema,
+        CoinStaffLedgerItemSchema,
         cursor,
         signal,
       ),

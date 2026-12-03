@@ -285,3 +285,26 @@ it('serializes staff mutations and fences a late response after authority dispos
   complete?.(response(envelope({ ...restriction(), banned: true, revision: 1 })));
   await rejection;
 });
+
+it('sends owner-only audited display name changes to the display name command', async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(response(envelope({ ...member(), revision: 2 })));
+  const { client } = await setup(send);
+  await client.execute(
+    client.prepareDisplayName(member(), ' Ada Staff ', 'Correct staff directory'),
+  );
+  expect(send).toHaveBeenCalledWith(
+    expect.stringContaining('/staff/' + member().id + '/display-name'),
+    expect.objectContaining({
+      body: JSON.stringify({
+        action: 'set_display_name',
+        displayName: 'Ada Staff',
+        expectedVersion: 1,
+        reason: 'Correct staff directory',
+      }),
+    }),
+  );
+  const support = await setup(vi.fn<typeof fetch>(), false);
+  expect(() => support.client.prepareDisplayName(member(), '', 'Clear')).toThrow(StaffAdminError);
+});

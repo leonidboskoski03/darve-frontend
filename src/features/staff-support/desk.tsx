@@ -18,6 +18,7 @@ import {
 } from '@/services/staff-support/index';
 import { useStaffCommand } from './use-command';
 import { CommandResult } from './command';
+import { assignmentLabel } from './assignment';
 import { staffError } from './error';
 const categoryLabels = { account: 'Account', challenge: 'Challenge', stream: 'Stream' };
 function relativeActivity(value: string) {
@@ -228,6 +229,9 @@ export function StaffDesk({
                     {item.messageCount === 1 ? 'message' : 'messages'} ·{' '}
                     {item.status.replaceAll('_', ' ')}
                   </small>
+                  {'assigneeId' in item && client.access.getSnapshot().role === 'OWNER_ADMIN' ? (
+                    <p>Assignment: {assignmentLabel(item)}</p>
+                  ) : null}
                   {item.messagePreview ? <p>{item.messagePreview}</p> : null}
                 </div>
                 {view === 'queue' ? (

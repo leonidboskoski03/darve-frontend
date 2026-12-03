@@ -1,5 +1,5 @@
 import { Button } from '@/design-system/button';
-import { coinAmount } from '@/services/coins/index';
+import { coinAmount, coinTime } from '@/services/coins/index';
 import { StaffCoinError } from '@/services/staff-coins/index';
 import { missions, missionNames, staffCoinMessage } from './model';
 type HistoryRow = {
@@ -8,9 +8,18 @@ type HistoryRow = {
   amount?: string;
   delta?: string;
   balance?: string;
+  reason?: string;
+  actorName?: string | null;
+  actorRole?: keyof typeof actorRoles;
   active?: boolean;
   kind?: string;
   rewards?: Record<string, string>;
+};
+const actorRoles = {
+  OWNER_ADMIN: 'Owner/Admin',
+  SUPPORT: 'Support',
+  SYSTEM: 'System',
+  CREATOR: 'Creator',
 };
 export function History({
   items,
@@ -32,13 +41,23 @@ export function History({
         {items.map((row) => (
           <li key={row.revision}>
             <strong>Revision {row.revision}</strong> ·{' '}
-            <time dateTime={row.createdAt}>{row.createdAt}</time>
-            {row.amount !== undefined ? <p>Price: {coinAmount(row.amount)} coins</p> : null}
+            <time dateTime={row.createdAt}>{coinTime(row.createdAt)}</time>
+            {row.amount !== undefined && row.delta === undefined ? (
+              <p>Price: {coinAmount(row.amount)} coins</p>
+            ) : null}
             {row.delta !== undefined ? (
               <p>
-                {row.kind}: {row.delta} coins · Balance: {coinAmount(row.balance!)} coins
+                <strong>
+                  {coinAmount(row.amount ?? row.delta, true)}{' '}
+                  {['1', '-1'].includes(row.amount ?? row.delta) ? 'coin' : 'coins'}
+                </strong>
+                {row.reason ? ' · ' + row.reason : null}
+                {row.actorName || row.actorRole
+                  ? ' · by ' + (row.actorName || (row.actorRole ? actorRoles[row.actorRole] : ''))
+                  : null}
               </p>
             ) : null}
+            {row.balance !== undefined ? <p>Balance: {coinAmount(row.balance)}</p> : null}
             {row.active !== undefined ? (
               <p>Future earning {row.active ? 'enabled' : 'disabled'}</p>
             ) : null}

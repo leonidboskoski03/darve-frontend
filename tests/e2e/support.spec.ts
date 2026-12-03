@@ -209,7 +209,9 @@ async function scenario(
       result = { ticketId: ids.ticket, sequence: Number(input.sequence) };
     } else if (url.pathname.endsWith('/context-links')) {
       if (input.operation === 'add')
-        state.current.contexts = [{ kind: 'challenge', id: ids.context }];
+        state.current.contexts = [
+          { kind: 'challenge', id: ids.context, label: 'Synthetic challenge' },
+        ];
       else state.current.contexts = [];
       state.current.contextRevision++;
       state.current.revision++;
@@ -333,14 +335,16 @@ test('adds and explicitly confirms removal of owned context with a reason/revisi
     .getByLabel('Reason for context change (required)', { exact: true })
     .fill('Synthetic related challenge');
   await page.getByRole('button', { name: 'Add context', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Open challenge', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Synthetic challenge', exact: true }),
+  ).toBeVisible();
   expect(state.posts[0]?.body.expectedContextRevision).toBe(0);
-  await page.getByRole('button', { name: 'Prepare removal', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Synthetic challenge', exact: true }).click();
   expect(state.posts).toHaveLength(1);
   await page
-    .getByLabel('Reason for context change (required)', { exact: true })
+    .getByLabel('Reason for removal (required)', { exact: true })
     .fill('No longer relevant');
-  await page.getByRole('button', { name: 'Confirm context removal', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm removal', exact: true }).click();
   await expect(page.getByText('No context attached.', { exact: true })).toBeVisible();
   expect(state.posts[1]?.body).toMatchObject({
     operation: 'revoke',
