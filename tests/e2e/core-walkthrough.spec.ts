@@ -321,7 +321,8 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     if (label === 'Setup guide') await page.goBack();
   }
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Connect your stream to Darve' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);
@@ -577,12 +578,13 @@ test('a provider chosen in the landing menu starts its sign-in once and leaves t
     providerVisits += 1;
     await route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Twitch</title>' });
   });
+  await page.goto('about:blank');
   await page.goto(fixture.replace('view=terms', 'view=authorize&provider=twitch'));
   await expect(page).toHaveTitle('Twitch');
   expect(providerVisits).toBe(1);
+  // The sign-in page was replaced by the provider's, so Back returns to the page before it.
   await page.goBack();
-  await expect(page).toHaveURL(/\/authorize$/);
-  await expect(page.getByRole('button', { name: 'Continue with Twitch' })).toBeVisible();
+  await expect(page).toHaveURL('about:blank');
   expect(providerVisits).toBe(1);
 });
 

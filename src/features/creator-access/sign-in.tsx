@@ -23,12 +23,12 @@ export function SignIn({
   onStartProvider?: (() => void) | undefined;
 }) {
   const authorization = useMutation({
-    mutationFn: (provider: Provider) =>
-      client!.authorize(provider, {
-        intent: 'sign_in',
-        returnPath: '/',
-        connectionId: null,
-      }),
+    mutationFn: ({ provider, replace }: { provider: Provider; replace: boolean }) =>
+      client!.authorize(
+        provider,
+        { intent: 'sign_in', returnPath: '/', connectionId: null },
+        { replace },
+      ),
     retry: false,
   });
   const { reset } = authorization;
@@ -51,7 +51,8 @@ export function SignIn({
     started.current = true;
     beforeSignIn?.();
     onStartProvider?.();
-    authorization.mutate(startProvider);
+    // Replace this page so Back from the provider returns to where the menu was opened.
+    authorization.mutate({ provider: startProvider, replace: true });
   }, [authorization, beforeSignIn, client, onStartProvider, startProvider]);
   // The provider was already chosen in the landing menu: show only a short handoff
   // instead of flashing the chooser. The chooser comes back if the start fails.
@@ -74,12 +75,12 @@ export function SignIn({
             tone="secondary"
             className="creator-provider"
             disabled={!client || authorization.isPending || authorization.isSuccess}
-            busy={authorization.isPending && authorization.variables === provider.id}
+            busy={authorization.isPending && authorization.variables?.provider === provider.id}
             aria-disabled={!client || authorization.isPending || authorization.isSuccess}
             onClick={() => {
               if (!authorization.isPending) {
                 beforeSignIn?.();
-                authorization.mutate(provider.id);
+                authorization.mutate({ provider: provider.id, replace: false });
               }
             }}
           >

@@ -62,21 +62,24 @@ describe('creator API and authorization boundary', () => {
         json({ authorizationUrl: url, expiresAt: '2030-01-01T00:00:00.000Z' }),
       );
       expect(await client.authorize(provider, signIn)).toBe('redirecting');
-      expect(navigate).toHaveBeenCalledWith(url);
+      expect(navigate).toHaveBeenCalledWith(url, { replace: false });
       expect(send.mock.calls[1]?.[0]).toBe(`${origin}/api/auth/${provider}/start`);
       expect(JSON.parse(send.mock.calls[1]?.[1]?.body as string)).toEqual(signIn);
       expect(new Headers(send.mock.calls[1]?.[1]?.headers).has('X-CSRF-Token')).toBe(false);
     },
   );
   it('includes current creator CSRF even for sign-in when a session already exists', async () => {
-    const { client, send } = await setup();
+    const { client, send, navigate } = await setup();
     send.mockResolvedValueOnce(
       json({
         authorizationUrl: 'https://id.twitch.tv/oauth2/authorize?state=synthetic',
         expiresAt: '2030-01-01T00:00:00.000Z',
       }),
     );
-    await client.authorize('twitch', signIn);
+    await client.authorize('twitch', signIn, { replace: true });
+    expect(navigate).toHaveBeenCalledWith('https://id.twitch.tv/oauth2/authorize?state=synthetic', {
+      replace: true,
+    });
     expect(new Headers(send.mock.calls[1]?.[1]?.headers).get('X-CSRF-Token')).toBe(
       signedIn.csrfToken,
     );
