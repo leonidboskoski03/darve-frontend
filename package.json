@@ -45,7 +45,8 @@
     "test:contribution:local": "node tools/local-contribution-acceptance.mjs",
     "test:checkout:local": "node tools/local-checkout-acceptance.mjs",
     "templates:check": "node tools/template-assets.mjs && node --test tools/template-assets.test.mjs",
-    "local:creator": "node tools/local-creator-session.mjs"
+    "local:creator": "node tools/local-creator-session.mjs",
+    "dev:design": "vite --config vite.design.config.ts --mode design --configLoader bundle"
   },
   "dependencies": {
     "@darve/contracts": "file:vendor/contracts/darve-contracts-0275fb6b41d8478c56481c925307eead95143019.tgz",

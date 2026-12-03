@@ -1,0 +1,60 @@
+import { ids as collectionIds } from '../../src/services/collection/fixture.test-helper';
+import { contributionIds } from '../../src/services/contributions/fixture.test-helper';
+import { displayId } from '../../src/services/realtime/fixtures.test-support';
+import { ids as supportIds } from '../../src/services/support/fixture.test-helper';
+
+/** Sample closed round so Collected challenges can render ideas in design preview. */
+const demoRound = collectionIds.round;
+const pastChallengeId = 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9';
+
+/** Menu order is insertion order — keep this list intentional. */
+export const states = {
+  landing: ['Landing', '/welcome'],
+  legalTerms: ['Legal · Terms', '/legal/terms'],
+  privacy: ['Legal · Privacy', '/privacy'],
+  safety: ['Legal · Safety', '/safety'],
+  wizardWelcome: ['Wizard · Welcome', '/wizard?step=0'],
+  wizardOverlay: ['Wizard · Overlay', '/wizard?step=1'],
+  wizardPayouts: ['Wizard · Payouts', '/wizard?step=2'],
+  wizardLegal: ['Wizard · Legal', '/wizard?step=3'],
+  wizardFinished: ['Wizard · Finished', '/wizard?step=4'],
+  dashboard: ['Dashboard', '/dashboard'],
+  dashboardGoalNotReached: ['Dashboard · goal not reached', '/dashboard'],
+  dashboardGoalReached: ['Dashboard · goal reached', '/dashboard'],
+  dashboardRecentFull: ['Dashboard · Recent Activity full', '/dashboard?round=' + demoRound],
+  collection: ['Collection', '/collection'],
+  collectionIdeas: ['Collection · ideas ready', '/collection?round=' + demoRound],
+  history: ['Past Challenges', '/challenges'],
+  historyFilled: ['Past Challenges · with examples', '/challenges'],
+  challenge: [
+    'Past Challenge details',
+    '/challenges/' + pastChallengeId + '?from=challenges&view=past',
+  ],
+  overlay: ['Overlay', '/obs?displayId=' + displayId],
+  shop: ['Shop', '/shop'],
+  coins: ['Coins', '/coins'],
+  account: ['My account', '/account'],
+  connections: ['Connections', '/integrations'],
+  payouts: ['Payout settings', '/account/payments'],
+  support: ['Support', '/support'],
+  supportTicket: ['Support conversation', '/support/' + supportIds.ticket],
+  contribution: ['Public contribution page', '/contribute/' + contributionIds.public],
+  receiptPending: ['Receipt · pending', '/receipts/' + contributionIds.checkout],
+  receiptSucceeded: ['Receipt · succeeded', '/receipts/' + contributionIds.payment],
+} as const;
+
+export type DesignState = keyof typeof states;
+
+export function isDesignState(value: string): value is DesignState {
+  return Object.hasOwn(states, value);
+}
+
+/** Design modes that show sample collected ideas (AI-ranked chat suggestions). */
+export function showsCollectedIdeas(mode: DesignState) {
+  return mode === 'dashboardRecentFull' || mode === 'collectionIdeas';
+}
+
+/** Design modes that show sample past challenges in History. */
+export function showsHistoryExamples(mode: DesignState) {
+  return mode === 'historyFilled' || mode === 'challenge';
+}
