@@ -34,7 +34,7 @@ const path =
       : ['account', 'payouts'].includes(view ?? '')
         ? view === 'account'
           ? '/account'
-          : '/account/payments'
+          : '/account/payments' + window.location.hash
         : view === 'templates'
           ? '/templates'
           : view === 'coins'

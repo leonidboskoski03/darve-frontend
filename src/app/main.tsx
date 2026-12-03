@@ -7,6 +7,12 @@ import { sanitizePaymentReturn } from '@/services/contributions/index';
 import { AppProviders } from './providers';
 import '@/design-system/styles.css';
 
+// Reasons the API gives when a Stripe account link returns unfinished.
+const stripeReturnHashes = new Set([
+  '#stripe-account-ineligible',
+  '#stripe-account-in-use',
+  '#stripe-link-failed',
+]);
 const root = document.getElementById('root');
 if (!root) throw new Error('Application root is missing.');
 const cleanReturn = sanitizeOAuthReturn(window.location.href);
@@ -29,7 +35,7 @@ if (
     null,
     '',
     '/account/payments' +
-      (window.location.hash === '#stripe-account-ineligible' ? '#stripe-account-ineligible' : ''),
+      (stripeReturnHashes.has(window.location.hash) ? window.location.hash : ''),
   );
 const router = createAppRouter();
 
