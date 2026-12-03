@@ -27,7 +27,7 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 | 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                      |
 | 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                         |
 | 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                |
-| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes (`npm run templates:check`)          |
+| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes; also the landing desktop OBS demo   |
 | 12  | Coins and Shop                                            | ⏳                   | Founder Shop uses hard-coded sample products; real data is a later technical task       |
 | 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                 |
 | —   | Staff portal                                              | Later                | Separate plan                                                                           |
@@ -52,5 +52,5 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Ported the founder’s landing and public legal pages. The compressed showcase video went from 72.8 MB to 8.7 MB. Added Lenis 1.3.27 and preserved the reduced-motion experience.
 - Terms, Privacy and Safety keep the founder’s texts and dates unchanged: they match the documents already published on darve.gg (effective March 24, 2026). A draft notice was added first and removed after checking darve.gg. Labelled the streamer carousel “Illustrative examples.”
 - Checked the Twitch, YouTube and Kick links against dev. All three enter through `/authorize`, which offers the existing provider flows. Dev’s signed-in and OAuth return routes stay in place.
-- The landing’s interactive OBS sample uses the founder’s responsive card markup at every width so it also works in production builds, where test fixtures are excluded.
+- The landing’s interactive OBS sample: on phones it matches the founder (his small card). On desktop the founder iframes `/tests/fixtures/showcase.html`, which shows the real Darve Compact overlay but does not exist in a production build (it would be a broken frame on darve.gg). For now the small card is used at every width. **Open for batch 11:** render the real Darve Compact overlay inline on the landing at desktop widths (no test-fixture iframe), using the founder's overlay look ported in that batch.
 - Raised the “How it works” heading and timeline text contrast to pass the existing landing accessibility check.
