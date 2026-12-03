@@ -20,6 +20,7 @@ import {
   type Receiving,
 } from './model';
 import { SetupReview } from './setup';
+import { stripeReturnNotice } from './stripe-return';
 import './workspace.css';
 
 type Setup = {
@@ -364,18 +365,11 @@ export function PayoutSettings({
     refetchStripe,
     refetchPayPal,
   ]);
-  const stripeState = stripe.data?.status.state;
-  const stripeIneligible =
-    window.location.hash === '#stripe-account-ineligible' &&
-    stripeState === 'reconciliation_required';
+  // Why a Stripe link came back unfinished, read once from the return address.
+  const [linkNotice] = useState(() => stripeReturnNotice(window.location.hash));
   useEffect(() => {
-    if (
-      stripeState &&
-      stripeState !== 'reconciliation_required' &&
-      window.location.hash === '#stripe-account-ineligible'
-    )
-      window.history.replaceState(window.history.state, '', window.location.pathname);
-  }, [stripeState]);
+    if (linkNotice) window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [linkNotice]);
   const current = setup && (flowProvider(setup.flow) === 'stripe' ? stripe : paypal);
   const allowed =
     !!current &&
@@ -407,12 +401,7 @@ export function PayoutSettings({
           </span>
         </header>
       )}
-      {stripeIneligible && (
-        <p role="status">
-          This Stripe account can't accept payments yet. Finish setup in Stripe or connect another
-          account.
-        </p>
-      )}
+      {linkNotice && !setup && <p role="status">{linkNotice}</p>}
       <div className="payout-grid">
         <ProviderCard
           provider="stripe"

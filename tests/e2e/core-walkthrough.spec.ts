@@ -541,6 +541,14 @@ test('pending PayPal setup conflict keeps the creator authenticated', async ({ p
   );
   await expect(page.getByText(/Your session expired/)).toHaveCount(0);
 });
+test('a Stripe link returning with an account in use explains it once', async ({ page }) => {
+  await scenario(page, true);
+  await page.goto(fixture.replace('view=terms', 'view=payouts') + '#stripe-account-in-use');
+  await expect(
+    page.getByRole('status').filter({ hasText: /already linked to another Darve account/ }),
+  ).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+});
 for (const [view, path] of [
   ['collection', '/collection'],
   ['account', '/account'],
