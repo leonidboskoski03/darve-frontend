@@ -93,6 +93,37 @@ export function WizardPayouts({
     window.addEventListener('pageshow', restore);
     return () => window.removeEventListener('pageshow', restore);
   });
+  // The provider last opened in a new tab; its result is checked when this tab is back
+  // in front. PayPal does not send the creator back, so it is asked directly.
+  const [handedOff, setHandedOff] = useState<Provider | null>(null);
+  const awaiting = useRef<Provider | null>(null);
+  const checking = useRef(false);
+  useEffect(() => {
+    const check = async () => {
+      const provider = awaiting.current;
+      if (!provider || document.hidden || checking.current) return;
+      checking.current = true;
+      try {
+        if (provider === 'paypal' && queries.paypal.data?.status.state === 'pending')
+          await client.refreshPayPal().catch(() => undefined);
+        if (client.scope.signal.aborted) return;
+        const reading = (await queries[provider].refetch()).data;
+        if (action(provider, reading).kind === 'connected') {
+          awaiting.current = null;
+          setHandedOff(null);
+        }
+      } finally {
+        checking.current = false;
+      }
+    };
+    const onFocus = () => void check();
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  });
   const connected = (['stripe', 'paypal'] as const).some(
     (provider) => action(provider, queries[provider].data).kind === 'connected',
   );
@@ -101,7 +132,12 @@ export function WizardPayouts({
     if (working) return;
     setWorking(provider);
     setProblem(null);
+    setHandedOff(null);
     let leaving = false;
+    // The provider opens in a new tab so the wizard stays here. The tab is opened during
+    // the click, before any request, so the browser does not block it; it is pointed at
+    // the provider once Darve has prepared the link, or closed if nothing comes of it.
+    let tab: Window | null = window.open('', '_blank');
     try {
       const before = action(provider, queries[provider].data);
       if (before.kind === 'check') {
@@ -144,6 +180,15 @@ export function WizardPayouts({
       if (client.scope.signal.aborted) return;
       delete retry.current[provider];
       if (result.kind === 'redirect') {
+        if (tab && !tab.closed) {
+          tab.opener = null;
+          tab.location.href = result.url;
+          tab = null;
+          awaiting.current = provider;
+          setHandedOff(provider);
+          return;
+        }
+        // No new tab allowed: continue in this one and come back to the wizard.
         leaving = true;
         onProviderHandoff();
         window.location.assign(result.url);
@@ -156,6 +201,7 @@ export function WizardPayouts({
       setProblem({ provider, text: receivingMessage(error, true) });
       if (!receivingUncertain(error)) await queries[provider].refetch();
     } finally {
+      tab?.close();
       if (!leaving && !client.scope.signal.aborted) setWorking(null);
     }
   }
@@ -181,6 +227,7 @@ export function WizardPayouts({
               >
                 {marks[provider]}
                 {name} connected
+                {query.data?.status.accountLabel ? ' · ' + query.data.status.accountLabel : ''}
                 <Check size={16} aria-hidden="true" />
               </button>
             );
@@ -239,6 +286,12 @@ export function WizardPayouts({
                     Continue to PayPal
                   </button>
                 </div>
+              ) : null}
+              {handedOff === provider && !problem ? (
+                <p className="wizard__overlay-status" role="status">
+                  {name} opened in a new tab. Finish there, then come back here: this page checks
+                  the result by itself.
+                </p>
               ) : null}
               {provider === 'stripe' && linkNotice && !problem ? (
                 <p className="wizard__overlay-status" role="status">

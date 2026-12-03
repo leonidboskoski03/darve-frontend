@@ -721,17 +721,16 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
   }
 });
 
-test('wizard links PayPal with one consent and no country, then returns to the wizard', async ({
+test('wizard links PayPal in a new tab with one consent, then checks it on return', async ({
   page,
 }) => {
   const state = await scenario(page, true);
   state.wizardHandoff = true;
-  await page.route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) =>
-    route.fulfill({
-      status: 302,
-      headers: { location: fixture.replace('view=terms', 'view=payouts') },
-    }),
-  );
+  await page
+    .context()
+    .route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<title>PayPal</title>' }),
+    );
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
   // The label stays the same for an unfinished link; consent appears only after choosing PayPal.
   await expect(page.getByRole('checkbox', { name: /I consent/ })).toHaveCount(0);
@@ -739,11 +738,20 @@ test('wizard links PayPal with one consent and no country, then returns to the w
   const proceed = page.getByRole('button', { name: 'Continue to PayPal' });
   await expect(proceed).toBeDisabled();
   await page.getByRole('checkbox', { name: /I consent/ }).check();
+  const popup = page.waitForEvent('popup');
   await proceed.click();
-  // Returning from the provider lands back in the wizard, not payout settings.
-  await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
-  await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
-  expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/onboarding']);
+  // PayPal opens in its own tab; the wizard stays put and says so.
+  await expect(await popup).toHaveTitle('PayPal');
+  await expect(page).toHaveURL(/step=payouts/);
+  await expect(page.getByRole('status').filter({ hasText: /opened in a new tab/ })).toBeVisible();
+  // Coming back to the wizard asks PayPal for the result; no return page is needed.
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button', { name: /PayPal connected/ })).toBeVisible();
+  expect(state.mutations).toEqual([
+    'POST /api/payment-accounts/paypal/onboarding',
+    'POST /api/payment-accounts/paypal/refresh',
+  ]);
 });
 
 test('a Stripe link started in the wizard returns there with its reason', async ({ page }) => {
@@ -761,15 +769,22 @@ test('wizard restarts a PayPal setup begun in an earlier sign-in, then links', a
   state.wizardHandoff = true;
   state.paypalConflict = true;
   let paypalVisits = 0;
-  await page.route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) => {
-    paypalVisits += 1;
-    return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>PayPal</title>' });
-  });
+  await page
+    .context()
+    .route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) => {
+      paypalVisits += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<title>PayPal</title>',
+      });
+    });
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
   await page.getByRole('button', { name: 'Link PayPal account' }).click();
   await page.getByRole('checkbox', { name: /I consent/ }).check();
+  const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Continue to PayPal' }).click();
-  await expect(page).toHaveTitle('PayPal');
+  await expect(await popup).toHaveTitle('PayPal');
   expect(paypalVisits).toBe(1);
   expect(state.mutations).toEqual([
     'POST /api/payment-accounts/paypal/onboarding',
@@ -784,15 +799,17 @@ test('wizard links an existing Stripe account in one click without asking for a 
   const state = await scenario(page, true);
   state.stripeLink = true;
   let stripeVisits = 0;
-  await page.route('https://connect.stripe.com/oauth/authorize?*', async (route) => {
+  await page.context().route('https://connect.stripe.com/oauth/authorize?*', async (route) => {
     stripeVisits += 1;
     await route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe</title>' });
   });
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
   await expect(page.getByText(/Already have Stripe or PayPal\? Link it here\./)).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
+  const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Link Stripe account' }).click();
-  await expect(page).toHaveTitle('Stripe');
+  await expect(await popup).toHaveTitle('Stripe');
+  await expect(page).toHaveURL(/step=payouts/);
   expect(stripeVisits).toBe(1);
   expect(state.mutations).toEqual(['POST /api/payment-accounts/stripe/oauth/start']);
 });
@@ -801,13 +818,16 @@ test('wizard checks a stuck Stripe link under the same label, then links', async
   const state = await scenario(page, true);
   state.stripeLink = true;
   state.stripeStuck = true;
-  await page.route('https://connect.stripe.com/oauth/authorize?*', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe</title>' }),
-  );
+  await page
+    .context()
+    .route('https://connect.stripe.com/oauth/authorize?*', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe</title>' }),
+    );
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
   await expect(page.getByRole('link', { name: /payout settings/i })).toHaveCount(0);
+  const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Link Stripe account' }).click();
-  await expect(page).toHaveTitle('Stripe');
+  await expect(await popup).toHaveTitle('Stripe');
   expect(state.mutations).toEqual([
     'POST /api/payment-accounts/stripe/reconcile',
     'POST /api/payment-accounts/stripe/oauth/start',
