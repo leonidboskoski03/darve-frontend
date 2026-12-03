@@ -34,6 +34,7 @@ export function SetupReview({
   onClose,
   recheck,
   onProviderHandoff,
+  closeLabel = 'Back to settings',
 }: {
   client: Client;
   flow: Flow;
@@ -43,6 +44,7 @@ export function SetupReview({
   onClose: (retain: boolean) => void;
   recheck: () => Promise<unknown>;
   onProviderHandoff?: (() => void) | undefined;
+  closeLabel?: string;
 }) {
   const [country, setCountry] = useState(existingCountry ?? '');
   const [confirmed, setConfirmed] = useState(false);
@@ -204,7 +206,7 @@ export function SetupReview({
             </Button>
           ) : null}
           <Button tone="quiet" disabled={busy} onClick={close}>
-            Back to settings
+            {closeLabel}
           </Button>
         </div>
       </form>

@@ -62,3 +62,11 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Reused Stripe and PayPal receiving setup and status. For provider returns, the browser keeps a tab-scoped setup marker and the payouts page offers **Continue setup**. The return uses the configured provider destination and the marker carries no provider data.
 - The sign-in card already matched the founder branch. Removed the Alpha badge from its shared header to match the founder’s sign-in page. Kept the permission note, provider starts, and notices. Signed-in entry now resolves to setup, the dashboard, or a safe requested route. The session supplies the creator display name, and the OAuth return can identify the provider.
 - Added named wizard states to the design preview. The Ready step uses current streaming connection status and links to Connections.
+- Review fixes (2026-12-03): every step now uses the founder's screen and copy, with only the behaviour made real.
+  - Welcome has no status notices or extra buttons.
+  - The progress line is clipped to the card's rounded corners.
+  - Terms is one checkbox plus **Continue**. Continue records acceptance of the exact server document; the link opens that document (`/terms`) and names its version.
+  - Overlay always offers **Create overlay URL**, which issues a new private link even when a display exists, as OBS settings does.
+  - Payouts shows the two founder buttons. Each starts the real Stripe or PayPal setup review, or shows _connected_; states that need more than a start or resume link to payout settings. **Skip for now** becomes **Continue** once an account is connected.
+  - The fee line says "A platform fee" instead of "10%" while the fee stays configurable.
+  - Ready keeps the founder's tips. Its mobile panel says "dashboard" instead of the "Live tab" until the workspace frame (batch 3) lands. A chat-reading notice appears only when no connection can read chat.

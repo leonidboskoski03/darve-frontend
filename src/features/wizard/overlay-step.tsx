@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavigationLink } from '@/design-system/navigation-link';
 import { Button } from '@/design-system/button';
-import { LoadingState } from '@/design-system/loading-state';
 import {
   canRetryOverlayIssue,
   copyOverlayAccessLink,
@@ -13,12 +11,10 @@ import type { CreatorSnapshot } from '@/services/creator-session/index';
 export function OverlayStep({
   client,
   scope,
-  status,
   onRefresh,
 }: {
   client: ReturnType<typeof createOverlayOwner>;
   scope: CreatorSnapshot['scope'];
-  status: 'loading' | 'unavailable' | 'existing' | 'new';
   onRefresh: () => void;
 }) {
   const [link, setLink] = useState<string | null>(null);
@@ -37,7 +33,7 @@ export function OverlayStep({
   }, [copied]);
 
   async function createOverlayUrl() {
-    if (busy || issueLocked || status !== 'new') return;
+    if (busy || issueLocked) return;
     setBusy(true);
     setIssueFailure(null);
     try {
@@ -112,25 +108,6 @@ export function OverlayStep({
               </p>
             ) : null}
           </div>
-        ) : status === 'loading' ? (
-          <LoadingState label="Checking OBS display" />
-        ) : status === 'unavailable' ? (
-          <>
-            <p role="status">OBS display status is unavailable.</p>
-            <Button tone="secondary" onClick={onRefresh}>
-              Check OBS status again
-            </Button>
-          </>
-        ) : status === 'existing' ? (
-          <>
-            <p>
-              An OBS display already exists. Manage its private browser-source access in OBS
-              settings.
-            </p>
-            <NavigationLink className="wizard__btn wizard__btn--secondary" to="/obs">
-              Open OBS settings
-            </NavigationLink>
-          </>
         ) : (
           <div className="wizard__overlay-create">
             {issueFailure ? (
@@ -148,7 +125,7 @@ export function OverlayStep({
               </Button>
               {issueLocked ? (
                 <p className="obs-actions__hint" role="status">
-                  This create attempt is finished. Open OBS settings to check private access.
+                  This create attempt is finished. Check OBS settings before creating another link.
                 </p>
               ) : null}
             </div>

@@ -149,6 +149,27 @@
   transition: width 0.25s ease;
 }
 
+/* Clips the progress line to the card's rounded top corners. */
+.wizard__track {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 17px 17px 0 0;
+  pointer-events: none;
+}
+
+.wizard__btn.is-connected:disabled {
+  opacity: 1;
+  border-color: #2f5a46;
+  color: #d8f5e6;
+  cursor: default;
+}
+
+.wizard__chat-notice p {
+  margin: 0 0 8px;
+}
+
 .wizard__head {
   display: flex;
   align-items: center;
@@ -722,6 +743,10 @@
     border-radius: 0;
     background: #0f0f11;
     box-shadow: none;
+  }
+
+  .wizard__track {
+    display: contents;
   }
 
   .wizard__progress {

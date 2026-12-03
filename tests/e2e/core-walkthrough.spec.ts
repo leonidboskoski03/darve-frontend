@@ -406,7 +406,7 @@ test('synthetic cross-screen session uncertainty removes private setup and canno
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=welcome'));
   await expect(page.getByRole('heading', { name: 'Welcome to Darve' })).toBeVisible();
   state.sessionUnavailable = true;
-  await page.getByRole('button', { name: 'Check setup status' }).click();
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=welcome'));
   await expect(
     page.getByRole('heading', { name: 'Your session could not be checked' }),
   ).toBeVisible();
@@ -568,7 +568,7 @@ test('wizard redirects signed-out visitors and resumes the requested step after 
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/wizard?step=welcome');
   await page.getByRole('button', { name: 'Continue with Twitch' }).click();
   await expect(page).toHaveURL(/\/wizard\?step=welcome/);
-  await expect(page.getByText('Signed in as Synthetic reporting creator.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to Darve' })).toBeVisible();
 });
 
 test('wizard gates terms, issues one overlay, skips payouts and audits every step', async ({
@@ -594,14 +594,15 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
     await page.getByRole('button', { name: 'Begin setup' }).click();
     const next = page.getByRole('button', { name: 'Continue', exact: true });
     await expect(next).toBeDisabled();
-    await expect(page.getByRole('region', { name: 'Current account terms' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Terms of Service/ })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
     await audit(page);
-    await page.getByRole('checkbox', { name: /I have read and accept/ }).check();
-    await page.getByRole('button', { name: 'Accept account terms' }).click();
+    await page.getByRole('checkbox', { name: /I.ve read the Terms of Service/ }).check();
+    await next.click();
     await expect(next).toBeDisabled();
     accept();
-    await expect(page.getByText('Accepted, version v1')).toBeVisible();
-    await next.click();
 
     const issue = page.getByRole('button', { name: 'Create overlay URL' });
     await expect(issue).toBeEnabled();
@@ -613,22 +614,13 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
 
     await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Open OBS settings' })).toBeVisible();
-    await expect(issue).toHaveCount(0);
+    await expect(issue).toBeVisible();
     await next.click();
-    await expect(
-      page
-        .getByRole('region', { name: 'PayPal', exact: true })
-        .getByText('Setup pending', { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue PayPal setup' })).toBeVisible();
     await audit(page);
     await page.getByRole('button', { name: 'Skip for now' }).click();
 
     await expect(page.getByRole('heading', { name: 'You’re ready' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Manage streaming connections' })).toHaveAttribute(
-      'href',
-      '/integrations',
-    );
     const dashboard = page.getByRole('link', { name: 'Open dashboard' });
     await expect(dashboard).toHaveAttribute('href', '/dashboard');
     await audit(page);
