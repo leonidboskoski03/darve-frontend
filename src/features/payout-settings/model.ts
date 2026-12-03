@@ -66,7 +66,7 @@ export function useExpired(deadline: number | null) {
   return deadline !== null && deadline === elapsed;
 }
 
-export function useReceivingStatus(client: Client, provider: Provider) {
+export function useReceivingStatus(client: Client, provider: Provider, enabled = true) {
   const { scope } = client;
   return useQuery(
     {
@@ -85,6 +85,7 @@ export function useReceivingStatus(client: Client, provider: Provider) {
         };
       },
       retry: false,
+      enabled,
     },
     scope.queryClient,
   );

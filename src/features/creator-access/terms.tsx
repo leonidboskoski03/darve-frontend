@@ -54,8 +54,8 @@ function Confirmation({
           You have accepted this version.
         </p>
         <ActionLink href="/integrations">Continue to your connections</ActionLink>
-        <ActionLink href="/onboarding" tone="quiet">
-          Return to setup guide
+        <ActionLink href="/wizard" tone="quiet">
+          Return to setup
         </ActionLink>
       </div>
     );

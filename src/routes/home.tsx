@@ -8,6 +8,7 @@ import {
   rememberCreatorReturn,
   storedCreatorReturn,
 } from '@/services/identity-navigation/index';
+import { creatorEntry } from './creator-entry';
 
 export function PublicHome() {
   useEffect(() => {
@@ -28,10 +29,18 @@ function SignedInEntry() {
   useEffect(() => {
     if (willResume) rememberCreatorReturn(null);
   }, [willResume]);
-  if (willResume) return <Navigate replace to={returnTo} />;
   if (snapshot.phase === 'loading') return <LoadingState label="Checking your session" />;
   if (snapshot.phase === 'authenticated')
-    return <Navigate replace to={{ pathname: '/onboarding', search: callback }} />;
+    return (
+      <Navigate
+        replace
+        to={creatorEntry(
+          snapshot.user?.termsStatus.status === 'accepted',
+          callback,
+          willResume ? returnTo : null,
+        )}
+      />
+    );
   if (callback) {
     const query = new URLSearchParams(callback);
     if (returnTo) query.set('returnTo', returnTo);

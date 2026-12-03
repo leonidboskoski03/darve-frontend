@@ -8,6 +8,7 @@ import {
   rememberCreatorReturn,
   safeCreatorReturn,
 } from '@/services/identity-navigation/index';
+import { creatorEntry } from './creator-entry';
 
 function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: string }) {
   const { controller: session, snapshot } = useCreatorSession();
@@ -20,7 +21,11 @@ function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: strin
     return (
       <Navigate
         replace
-        to={returnTo ?? { pathname: '/onboarding', search: oauthReturnSearch(search) }}
+        to={creatorEntry(
+          snapshot.user?.termsStatus.status === 'accepted',
+          oauthReturnSearch(search),
+          returnTo,
+        )}
       />
     );
   return (

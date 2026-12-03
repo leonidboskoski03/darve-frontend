@@ -48,10 +48,11 @@ export const createAppRouter = ({
         { path: '/safety', lazy: () => import('./legal') },
         { path: '/legal/terms', lazy: () => import('./legal') },
         { path: '/authorize', lazy: () => import('./creator-connection') },
+        { path: '/onboarding', lazy: () => import('./onboarding') },
         {
           lazy: async () => ({ Component: (await import('./creator-guard')).CreatorGuard }),
           children: [
-            { path: '/onboarding', lazy: () => import('./onboarding') },
+            { path: '/wizard', lazy: () => import('./wizard') },
             { path: '/integrations', lazy: () => import('./creator-connection') },
             { path: '/terms', lazy: () => import('./creator-connection') },
             { path: '/collection', lazy: () => import('./collection') },

@@ -298,7 +298,15 @@ function ProviderCard({
   );
 }
 
-export function PayoutSettings({ session }: { session: CreatorSession }) {
+export function PayoutSettings({
+  session,
+  compact = false,
+  onProviderHandoff,
+}: {
+  session: CreatorSession;
+  compact?: boolean;
+  onProviderHandoff?: (() => void) | undefined;
+}) {
   const [client] = useState(() => createReceivingClient(session));
   const [setup, setSetup] = useState<Setup | null>(null);
   const [open, setOpen] = useState(false);
@@ -382,21 +390,23 @@ export function PayoutSettings({ session }: { session: CreatorSession }) {
   };
 
   return (
-    <div className="payout-page">
-      <header className="payout-title">
-        <div>
-          <p className="workspace-eyebrow">
-            <Wallet size={16} aria-hidden="true" /> Creator account
-          </p>
-          <h1 ref={heading} tabIndex={-1}>
-            Payout settings
-          </h1>
-          <p>Connect and verify the accounts that receive viewer contributions.</p>
-        </div>
-        <span className="payout-environment">
-          <FlaskConical size={16} aria-hidden="true" /> Test environment
-        </span>
-      </header>
+    <div className={compact ? 'payout-page payout-page--compact' : 'payout-page'}>
+      {!compact && (
+        <header className="payout-title">
+          <div>
+            <p className="workspace-eyebrow">
+              <Wallet size={16} aria-hidden="true" /> Creator account
+            </p>
+            <h1 ref={heading} tabIndex={-1}>
+              Payout settings
+            </h1>
+            <p>Connect and verify the accounts that receive viewer contributions.</p>
+          </div>
+          <span className="payout-environment">
+            <FlaskConical size={16} aria-hidden="true" /> Test environment
+          </span>
+        </header>
+      )}
       {stripeIneligible && (
         <p role="status">
           This Stripe account can't accept payments yet. Finish setup in Stripe or connect another
@@ -419,13 +429,15 @@ export function PayoutSettings({ session }: { session: CreatorSession }) {
           onSetup={showSetup}
         />
       </div>
-      <aside className="payout-guide">
-        <h2>After connecting</h2>
-        <p>
-          Return here and verify receiving. Darve uses the current provider status to determine
-          whether contributions are available.
-        </p>
-      </aside>
+      {!compact && (
+        <aside className="payout-guide">
+          <h2>After connecting</h2>
+          <p>
+            Return here and verify receiving. Darve uses the current provider status to determine
+            whether contributions are available.
+          </p>
+        </aside>
+      )}
       {setup && !open ? (
         <Button ref={resume} tone="secondary" onClick={() => setOpen(true)}>
           Resume reviewed setup
@@ -453,6 +465,7 @@ export function PayoutSettings({ session }: { session: CreatorSession }) {
             });
           }}
           recheck={() => current.refetch()}
+          onProviderHandoff={onProviderHandoff}
         />
       ) : null}
     </div>
