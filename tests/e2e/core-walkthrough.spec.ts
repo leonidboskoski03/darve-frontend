@@ -444,11 +444,7 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
   await expect(paypal.getByText('Receiving verified', { exact: true })).toBeVisible();
   await navigate(page, 'Setup guide', 'Overlay (OBS / Streamlabs)');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(
-    page
-      .getByRole('region', { name: 'PayPal', exact: true })
-      .getByText('Receiving verified', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'PayPal connected' })).toBeDisabled();
   state.paypal = 'revoked';
   await page.goto(fixture.replace('view=terms', 'view=payouts'));
   await expect(paypal.getByText('Disconnected', { exact: true })).toBeVisible();
