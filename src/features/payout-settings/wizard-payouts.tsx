@@ -4,6 +4,7 @@ import { NavigationLink } from '@/design-system/navigation-link';
 import type { CreatorSession } from '@/services/creator-session/index';
 import {
   createReceivingClient,
+  ReceivingError,
   receivingUncertain,
   type ReceivingAttempt,
 } from '@/services/receiving/index';
@@ -98,16 +99,37 @@ export function WizardPayouts({
         const after = action(provider, (await queries[provider].refetch()).data);
         if (client.scope.signal.aborted || after.kind !== 'link') return;
       }
-      const attempt =
-        retry.current[provider] ??
-        (provider === 'stripe'
-          ? client.prepareStripeExisting()
-          : client.preparePayPal(null, consent));
-      retry.current[provider] = attempt;
-      const result =
-        attempt.flow === 'stripeExisting'
-          ? await client.connectExistingStripe(attempt)
-          : await client.onboardPayPal(attempt);
+      const start = () => {
+        const attempt =
+          retry.current[provider] ??
+          (provider === 'stripe'
+            ? client.prepareStripeExisting()
+            : client.preparePayPal(null, consent));
+        retry.current[provider] = attempt;
+        return attempt.flow === 'stripeExisting'
+          ? client.connectExistingStripe(attempt)
+          : client.onboardPayPal(attempt);
+      };
+      let result;
+      try {
+        result = await start();
+      } catch (error) {
+        // A PayPal setup begun in an earlier sign-in is checked and restarted once,
+        // as Start over PayPal does in payout settings.
+        if (
+          provider !== 'paypal' ||
+          !(error instanceof ReceivingError) ||
+          error.problem.code !== 'SETUP_SESSION_MISMATCH'
+        )
+          throw error;
+        delete retry.current.paypal;
+        const version = (await queries.paypal.refetch()).data?.status.version;
+        if (version == null) throw error;
+        await client.revokePayPal(version, true);
+        await queries.paypal.refetch();
+        if (client.scope.signal.aborted) return;
+        result = await start();
+      }
       if (client.scope.signal.aborted) return;
       delete retry.current[provider];
       if (result.kind === 'redirect') {

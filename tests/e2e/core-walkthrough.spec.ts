@@ -118,6 +118,25 @@ async function scenario(page: Page, accepted = false) {
       });
     if (
       state.wizardHandoff &&
+      state.paypalConflict &&
+      method === 'POST' &&
+      path === '/api/payment-accounts/paypal/onboarding'
+    ) {
+      const body = failure();
+      body.error.code = 'SETUP_SESSION_MISMATCH';
+      return reply(route, body, 409);
+    }
+    if (
+      state.paypalConflict &&
+      method === 'POST' &&
+      path === '/api/payment-accounts/paypal/reconcile'
+    ) {
+      expect(request.postDataJSON()).toEqual({ expectedVersion: 1 });
+      state.paypalConflict = false;
+      state.paypal = 'revoked';
+    }
+    if (
+      state.wizardHandoff &&
       path === '/api/payment-accounts/paypal/onboarding' &&
       method === 'POST'
     ) {
@@ -234,6 +253,7 @@ async function scenario(page: Page, accepted = false) {
         '/api/payment-accounts/stripe',
         '/api/payment-accounts/paypal',
         '/api/payment-accounts/paypal/refresh',
+        '/api/payment-accounts/paypal/reconcile',
       ].includes(path)
     ) {
       if (state.receivingGate) await state.receivingGate;
@@ -564,7 +584,7 @@ test('a Stripe link returning with an account in use explains it once', async ({
   await scenario(page, true);
   await page.goto(fixture.replace('view=terms', 'view=payouts') + '#stripe-account-in-use');
   await expect(
-    page.getByRole('status').filter({ hasText: /already linked to another Darve account/ }),
+    page.getByRole('status').filter({ hasText: /belongs to another Darve account/ }),
   ).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 });
@@ -725,6 +745,28 @@ test('wizard links PayPal with one consent and no country, then offers Continue 
   await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
   await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
   expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/onboarding']);
+});
+
+test('wizard restarts a PayPal setup begun in an earlier sign-in, then links', async ({ page }) => {
+  const state = await scenario(page, true);
+  state.wizardHandoff = true;
+  state.paypalConflict = true;
+  let paypalVisits = 0;
+  await page.route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) => {
+    paypalVisits += 1;
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>PayPal</title>' });
+  });
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await page.getByRole('button', { name: 'Link PayPal account' }).click();
+  await page.getByRole('checkbox', { name: /I consent/ }).check();
+  await page.getByRole('button', { name: 'Continue to PayPal' }).click();
+  await expect(page).toHaveTitle('PayPal');
+  expect(paypalVisits).toBe(1);
+  expect(state.mutations).toEqual([
+    'POST /api/payment-accounts/paypal/onboarding',
+    'POST /api/payment-accounts/paypal/reconcile',
+    'POST /api/payment-accounts/paypal/onboarding',
+  ]);
 });
 
 test('wizard links an existing Stripe account in one click without asking for a country', async ({
