@@ -14,23 +14,23 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 ## Batches
 
-| #   | Screen                                                    | Status  | Notes                                                                                     |
-| --- | --------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| 0   | Design preview tool on `dev`                              | ✅ Done | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)   |
-| 1   | Foundation: tokens, fonts, spacing, logo, base components | ⏳      | Decide outer/card colours here (warmer card, darker outside)                              |
-| 2   | Landing and legal pages                                   | ⏳      | 73 MB showcase video must not go into git; legal texts stay drafts until legally approved |
-| 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳      | Includes the new phone-remote QR dialog                                                   |
-| 4   | Sign-in, account, connections                             | ⏳      |                                                                                           |
-| 5   | Wizard (new 5-step onboarding)                            | ⏳      | Decide whether it replaces the current onboarding                                         |
-| 6   | Payout settings                                           | ⏳      |                                                                                           |
-| 7   | Viewer contribution page and receipts                     | ⏳      | Most important for the pilot                                                              |
-| 8   | Collection (start and run a round)                        | ⏳      | Conflict: keep newer round changes                                                        |
-| 9   | Review ideas and accept dialog                            | ⏳      |                                                                                           |
-| 10  | Dashboard, reporting, past challenges                     | ⏳      | Conflict: reporting period (backlog B43)                                                  |
-| 11  | OBS settings, OBS display, templates                      | ⏳      | Overlay CSS changes need refreshed template hashes (`npm run templates:check`)            |
-| 12  | Coins and Shop                                            | ⏳      | Founder Shop uses hard-coded sample products; real data is a later technical task         |
-| 13  | Creator support                                           | ⏳      | Conflict: keep Related context, paging and live updates                                   |
-| —   | Staff portal                                              | Later   | Separate plan                                                                             |
+| #   | Screen                                                    | Status               | Notes                                                                                     |
+| --- | --------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)   |
+| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces       |
+| 2   | Landing and legal pages                                   | ⏳                   | 73 MB showcase video must not go into git; legal texts stay drafts until legally approved |
+| 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                   |
+| 4   | Sign-in, account, connections                             | ⏳                   |                                                                                           |
+| 5   | Wizard (new 5-step onboarding)                            | ⏳                   | Decide whether it replaces the current onboarding                                         |
+| 6   | Payout settings                                           | ⏳                   |                                                                                           |
+| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                              |
+| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                        |
+| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                           |
+| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                  |
+| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes (`npm run templates:check`)            |
+| 12  | Coins and Shop                                            | ⏳                   | Founder Shop uses hard-coded sample products; real data is a later technical task         |
+| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                   |
+| —   | Staff portal                                              | Later                | Separate plan                                                                             |
 
 ## Decision log
 
@@ -39,3 +39,10 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Ported the founder's preview tool unchanged, except that its port can be set with `DARVE_DESIGN_PORT` so both previews run at once.
 - The normal `vite.config.ts` now refuses `--mode design`, as on the founder branch, so the sample-data server can only start through `npm run dev:design`.
 - No screen, style or runtime behaviour changed.
+
+### Batch 1 — design foundation (2026-12-03)
+
+- Ported the founder’s tokens, shared styles and controls, brand marks and favicon, PageIntro, MenuSelect, ConnectionLoading and moneyDisplay. Both creator Suspense boundaries use the new fallback. The staff portal’s look changes too because it uses the shared styles.
+- Kept the founder’s compatibility aliases. `--color-brand-readable` and `--color-brand-heading` resolve to `--color-brand-text`. `--font-size-small`, `--font-size-body`, `--font-size-title` and `--font-size-page` resolve to `--font-size-sm`, `--font-size-base`, `--font-size-lg` and `--font-size-2xl`, respectively. The quiet control class shares its rules with ghost.
+- The shared font stack now uses Geist and Geist Mono at 5.3.0 and Syne at 5.2.6. The Inter files stay in place. The overlay still uses the Latin subset, and the extended subset has no runtime references.
+- Screen ports and Lenis remain for later batches. Newer dev components stay in place. Template asset hashes verified without regeneration.

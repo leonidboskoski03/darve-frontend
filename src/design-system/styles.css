@@ -2,17 +2,23 @@
 @import './tokens.css';
 @import './fonts.css';
 @import './primitives.css';
+@import './menu-select.css';
+@import './page-intro.css';
 
 @theme inline {
   --color-canvas: var(--color-background);
   --color-foreground: var(--color-text);
-  --color-brand: var(--color-brand-readable);
+  --color-brand: var(--color-brand-text);
   --font-sans: var(--font-body);
 }
 
 * {
   box-sizing: border-box;
 }
+html {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--color-background);
@@ -20,6 +26,9 @@ body {
   font-family: var(--font-body);
   line-height: var(--line-height-body);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  min-height: 100dvh;
+  min-height: 100svh;
 }
 a {
   color: inherit;
@@ -31,11 +40,19 @@ select {
   font: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 5px;
+  outline: 2px solid color-mix(in srgb, var(--color-focus) 80%, transparent);
+  outline-offset: 2px;
 }
 main:focus {
   outline: none;
+}
+/* Form fields: magenta focus ring via .ds-input rules in primitives. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-brand-text) 70%, var(--color-control-border));
+  box-shadow: 0 0 0 3px var(--color-brand-subtle);
 }
 .site-shell {
   min-height: 100svh;
@@ -62,11 +79,12 @@ main:focus {
 .alpha-label {
   border: 1px solid var(--color-border);
   background: var(--color-raised);
-  padding: 0.1rem 0.35rem;
+  padding: 0.2rem 0.5rem;
   border-radius: var(--radius-pill);
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
+  color: var(--color-muted);
 }
 .site-header__actions {
   display: flex;
@@ -108,23 +126,59 @@ main:focus {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  font-family: var(--font-brand);
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.04em;
 }
 .brand-mark {
   display: block;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-small);
+  border-radius: 0;
   object-fit: contain;
+}
+.brand-mark--filled {
+  border-radius: 0.35rem;
+  object-fit: cover;
+  background: var(--color-brand);
+}
+.brand-mark--filled {
+  border-radius: 0.35rem;
+  object-fit: cover;
+  background: var(--color-brand);
+}
+/* Landing / legal public wordmark — Syne 20px / 700 / uppercase + 31×31 mark. */
+.brand.brand--wordmark {
+  gap: 9px;
+  font-family: 'Syne', 'Geist Variable', Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+.brand.brand--wordmark > span:last-child {
+  font-family: 'Syne', 'Geist Variable', Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+.brand.brand--wordmark .brand-mark {
+  width: 31px;
+  height: 31px;
+  border-radius: 0;
 }
 .environment-label,
 .eyebrow {
-  color: var(--color-muted);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
+  font-family: var(--font-mono);
+  color: var(--color-brand-text);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-eyebrow);
   font-weight: 600;
+  text-transform: uppercase;
 }
 .site-footer {
   display: flex;
@@ -134,7 +188,7 @@ main:focus {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
   color: var(--color-muted);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
 }
 .site-footer p {
   margin: 0;
@@ -182,16 +236,23 @@ main:focus {
   margin-bottom: var(--space-6);
 }
 .text-link {
-  text-underline-offset: 0.3em;
-  color: var(--color-brand-readable);
+  color: var(--color-brand-text);
+  text-decoration: none;
 }
-@media (max-width: 40rem) {
-  .environment-label {
-    font-size: 0.5625rem;
-  }
+.text-link:hover {
+  color: #fff;
+  text-decoration: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
