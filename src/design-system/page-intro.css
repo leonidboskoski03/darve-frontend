@@ -1,0 +1,43 @@
+.page-intro {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-top: 0;
+}
+
+.page-intro__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.page-intro__copy {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.page-intro__title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-brand);
+  /* Sit under the workspace topbar title (1.25rem / 20px). */
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.page-intro__lede {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.page-intro__copy > .page-intro__title + .page-intro__lede {
+  margin-top: 0.2rem;
+}
