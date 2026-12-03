@@ -10,27 +10,27 @@ The founder's `design/founder` branch is the visual template for the creator app
 | 5179 | Current `dev` with the same sample data        | `$env:DARVE_DESIGN_PORT='5179'; npm run dev:design` (PowerShell) |
 | 5173 | Live app against the local stack (real data)   | `npm run dev`                                                    |
 
-Both previews need no backend. Pick a screen or situation in **Design states** (bottom right). Routes that exist only on the founder branch (legal pages, wizard, shop) show "Page not found" on 5179 until their batch is ported.
+Both previews need no backend. Pick a screen or situation in **Design states** (bottom right). Routes that exist only on the founder branch (wizard, shop) show "Page not found" on 5179 until their batch is ported.
 
 ## Batches
 
-| #   | Screen                                                    | Status               | Notes                                                                                     |
-| --- | --------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
-| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)   |
-| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces       |
-| 2   | Landing and legal pages                                   | ⏳                   | 73 MB showcase video must not go into git; legal texts stay drafts until legally approved |
-| 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                   |
-| 4   | Sign-in, account, connections                             | ⏳                   |                                                                                           |
-| 5   | Wizard (new 5-step onboarding)                            | ⏳                   | Decide whether it replaces the current onboarding                                         |
-| 6   | Payout settings                                           | ⏳                   |                                                                                           |
-| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                              |
-| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                        |
-| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                           |
-| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                  |
-| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes (`npm run templates:check`)            |
-| 12  | Coins and Shop                                            | ⏳                   | Founder Shop uses hard-coded sample products; real data is a later technical task         |
-| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                   |
-| —   | Staff portal                                              | Later                | Separate plan                                                                             |
+| #   | Screen                                                    | Status               | Notes                                                                                   |
+| --- | --------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178) |
+| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces     |
+| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg    |
+| 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                 |
+| 4   | Sign-in, account, connections                             | ⏳                   |                                                                                         |
+| 5   | Wizard (new 5-step onboarding)                            | ⏳                   | Decide whether it replaces the current onboarding                                       |
+| 6   | Payout settings                                           | ⏳                   |                                                                                         |
+| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                            |
+| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                      |
+| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                         |
+| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                |
+| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes; also the landing desktop OBS demo   |
+| 12  | Coins and Shop                                            | ⏳                   | Founder Shop uses hard-coded sample products; real data is a later technical task       |
+| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                 |
+| —   | Staff portal                                              | Later                | Separate plan                                                                           |
 
 ## Decision log
 
@@ -46,3 +46,11 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Kept the founder’s compatibility aliases. `--color-brand-readable` and `--color-brand-heading` resolve to `--color-brand-text`. `--font-size-small`, `--font-size-body`, `--font-size-title` and `--font-size-page` resolve to `--font-size-sm`, `--font-size-base`, `--font-size-lg` and `--font-size-2xl`, respectively. The quiet control class shares its rules with ghost.
 - The shared font stack now uses Geist and Geist Mono at 5.3.0 and Syne at 5.2.6. The Inter files stay in place. The overlay still uses the Latin subset, and the extended subset has no runtime references.
 - Screen ports and Lenis remain for later batches. Newer dev components stay in place. Template asset hashes verified without regeneration.
+
+### Batch 2 — landing and legal (2026-12-03)
+
+- Ported the founder’s landing and public legal pages. The compressed showcase video went from 72.8 MB to 8.7 MB. Added Lenis 1.3.27 and preserved the reduced-motion experience.
+- Terms, Privacy and Safety keep the founder’s texts and dates unchanged: they match the documents already published on darve.gg (effective March 24, 2026). A draft notice was added first and removed after checking darve.gg. Labelled the streamer carousel “Illustrative examples.”
+- Checked the Twitch, YouTube and Kick links against dev. All three enter through `/authorize`, which offers the existing provider flows. Dev’s signed-in and OAuth return routes stay in place.
+- The landing’s interactive OBS sample: on phones it matches the founder (his small card). On desktop the founder iframes `/tests/fixtures/showcase.html`, which shows the real Darve Compact overlay but does not exist in a production build (it would be a broken frame on darve.gg). For now the small card is used at every width. **Open for batch 11:** render the real Darve Compact overlay inline on the landing at desktop widths (no test-fixture iframe), using the founder's overlay look ported in that batch.
+- Raised the “How it works” heading and timeline text contrast to pass the existing landing accessibility check.
