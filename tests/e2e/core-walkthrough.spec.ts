@@ -721,7 +721,7 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
   }
 });
 
-test('wizard links PayPal with one consent and no country, then offers Continue setup on return', async ({
+test('wizard links PayPal with one consent and no country, then returns to the wizard', async ({
   page,
 }) => {
   const state = await scenario(page, true);
@@ -740,11 +740,20 @@ test('wizard links PayPal with one consent and no country, then offers Continue 
   await expect(proceed).toBeDisabled();
   await page.getByRole('checkbox', { name: /I consent/ }).check();
   await proceed.click();
-  await expect(page).toHaveURL(/\/account\/payments$/);
-  await page.getByRole('link', { name: 'Continue setup' }).click();
+  // Returning from the provider lands back in the wizard, not payout settings.
   await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
   await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
   expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/onboarding']);
+});
+
+test('a Stripe link started in the wizard returns there with its reason', async ({ page }) => {
+  await scenario(page, true);
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('darve-wizard-payout-return', '1'));
+  await page.goto(fixture.replace('view=terms', 'view=payouts') + '#stripe-link-failed');
+  await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
+  await expect(page.getByRole('status').filter({ hasText: /didn't finish/ })).toBeVisible();
 });
 
 test('wizard restarts a PayPal setup begun in an earlier sign-in, then links', async ({ page }) => {

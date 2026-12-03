@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { CreatorAccess } from '@/features/creator-access/index';
 import { PayoutSettings } from '@/features/payout-settings/index';
@@ -15,16 +15,11 @@ function Configured() {
         mode="connect"
       />
     );
-  return (
-    <>
-      {hasSetupPayoutReturn() && (
-        <Link className="ds-control ds-control--secondary" to={setupPayoutPath}>
-          Continue setup
-        </Link>
-      )}
-      <PayoutSettings key={snapshot.scope.id} session={controller} />
-    </>
-  );
+  // A provider link started in the setup wizard returns to the wizard, keeping the
+  // reason a link came back unfinished.
+  if (hasSetupPayoutReturn())
+    return <Navigate to={setupPayoutPath + window.location.hash} replace />;
+  return <PayoutSettings key={snapshot.scope.id} session={controller} />;
 }
 
 export function Component() {

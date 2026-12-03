@@ -15,6 +15,7 @@ import {
   type Provider,
   type Reading,
 } from './model';
+import { stripeReturnNotice } from './stripe-return';
 
 type Attempt = ReceivingAttempt<'stripeExisting'> | ReceivingAttempt<'paypal'>;
 
@@ -63,6 +64,16 @@ export function WizardPayouts({
     stripe: useReceivingStatus(client, 'stripe'),
     paypal: useReceivingStatus(client, 'paypal'),
   };
+  // Why a Stripe link came back unfinished, read once from the return address.
+  const [linkNotice] = useState(() => stripeReturnNotice(window.location.hash));
+  useEffect(() => {
+    if (linkNotice)
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search,
+      );
+  }, [linkNotice]);
   const [consent, setConsent] = useState(false);
   // PayPal asks for consent only once the creator chooses to link it.
   const [asking, setAsking] = useState(false);
@@ -228,6 +239,11 @@ export function WizardPayouts({
                     Continue to PayPal
                   </button>
                 </div>
+              ) : null}
+              {provider === 'stripe' && linkNotice && !problem ? (
+                <p className="wizard__overlay-status" role="status">
+                  {linkNotice}
+                </p>
               ) : null}
               {problem?.provider === provider ? (
                 <p className="wizard__overlay-status" role="alert">
