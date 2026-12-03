@@ -1,0 +1,999 @@
+import { randomUUID } from 'node:crypto';
+import { basename } from 'node:path';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Plugin } from 'vite';
+import * as c from '@darve/contracts';
+import {
+  connectionFixture,
+  discoveryFixture,
+  ids,
+  syntheticSession,
+} from '../../src/services/collection/fixture.test-helper';
+import { contributionIds } from '../../src/services/contributions/fixture.test-helper';
+import {
+  makeEvent,
+  wireEvent,
+  displayId,
+  grantId,
+} from '../../src/services/realtime/fixtures.test-support';
+import { wire } from '../../src/services/realtime/analysis-live.test-support';
+import {
+  analyticsFixture,
+  dashboardFixture,
+  declarationFixture,
+  reportingChallenge,
+  reportingIds,
+} from '../../src/services/reporting/fixture.test-helper';
+import {
+  acceptancePolicyFixture,
+  acceptedFixture,
+  challengeFixture,
+  reviewIds,
+} from '../../src/services/suggestions/fixture.test-helper';
+import * as support from '../../src/services/support/fixture.test-helper';
+import {
+  analysisEvents,
+  defaultOverlay,
+  emptyReview,
+  envelope,
+  overlay,
+  page,
+  publicChallenge,
+  receipt,
+  review,
+  round,
+  streamer,
+  time,
+  titles,
+} from './fixtures';
+import {
+  isDesignState,
+  showsCollectedIdeas,
+  showsHistoryExamples,
+  states,
+  type DesignState,
+} from './states';
+
+type Schema<T = unknown> = { parse(input: unknown): T };
+const stateCookie = 'darve_design_state';
+const supportTicket = support.ticket();
+const session = { ...syntheticSession, user: { ...syntheticSession.user, displayName: streamer } };
+const signedOut = { authenticated: false, user: null, expiresAt: null, csrfToken: null };
+const baseTerms = session.user.termsStatus;
+const payoutSchemas = {
+  stripe: c.StripeReceivingResponseSchema,
+  paypal: c.PayPalReceivingResponseSchema,
+};
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  let raw = '';
+  for await (const part of request) {
+    raw += String(part);
+    if (raw.length > 16_384) throw new Error('Design request exceeds size limit.');
+  }
+  return JSON.parse(raw);
+}
+
+function stream(response: ServerResponse, frames: string) {
+  response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+  response.write(frames || ': connected\n\n');
+  const timer = setInterval(() => response.write(': heartbeat\n\n'), 5_000);
+  response.once('close', () => clearInterval(timer));
+}
+
+function liveChallenge(mode: DesignState) {
+  if (mode !== 'dashboardGoalNotReached' && mode !== 'dashboardGoalReached') return null;
+  const challenge = reportingChallenge();
+  challenge.id = reportingIds.challenge;
+  challenge.terms.text = 'Design a postcard from a fictional city';
+  challenge.terms.goal = { amountMinor: '1000', currency: 'EUR' };
+  challenge.terms.fundingClosesAt = time(1_800_000);
+  challenge.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
+  if (mode === 'dashboardGoalReached') {
+    challenge.funding.state = 'funded';
+    challenge.funding.confirmedGross = '1000';
+    challenge.funding.eligibleGross = '1000';
+    challenge.funding.remainingContributions = '0';
+    challenge.funding.goalReachedAt = time(-60_000);
+    challenge.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+    challenge.performance.state = 'awaiting_performance';
+  } else {
+    challenge.funding.state = 'pending';
+    challenge.funding.confirmedGross = '0';
+    challenge.funding.eligibleGross = '0';
+    challenge.funding.remainingContributions = '1000';
+    challenge.funding.goalReachedAt = null;
+    challenge.funding.checkoutAvailability = { available: true };
+    challenge.performance.state = 'awaiting_funding';
+  }
+  return challenge;
+}
+
+function createScenario(mode: DesignState) {
+  return {
+    mode,
+    termsAccepted: true,
+    loggedOut: false,
+    activeRound: null as 'collecting' | 'closed' | null,
+    ideas: showsCollectedIdeas(mode) ? review() : emptyReview(),
+    liveChallenge: liveChallenge(mode),
+    completedChallenges: [] as ReturnType<typeof reportingChallenge>[],
+    preferences: (() => {
+      const preferences = defaultOverlay().preferences;
+      if (!('template' in preferences)) return preferences;
+      return {
+        ...preferences,
+        styles: {
+          ...preferences.styles,
+          marginX: 0,
+          marginY: 0,
+        },
+        template: {
+          ...preferences.template,
+          templateId: 'darve_compact',
+          assetVersion: 1,
+          available: true,
+          renderer: {
+            key: 'darve_compact',
+            hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
+          },
+        },
+      };
+    })(),
+    selection: {
+      displayId,
+      version: 1,
+      roundId: ids.round as string | null,
+      challengeId: null as string | null,
+    },
+    startedReceipt: null as ReturnType<typeof c.CheckoutResponseSchema.parse>['data'] | null,
+    embeddedPaid: false,
+  };
+}
+
+export function designPreview(origin: string): Plugin {
+  const scenarios = new Map<string, ReturnType<typeof createScenario>>();
+
+  async function handle(request: IncomingMessage, response: ServerResponse, next: () => void) {
+    const url = new URL(request.url ?? '/', origin);
+    const { pathname: path } = url;
+    const method = request.method ?? 'GET';
+    const cookie = request.headers.cookie
+      ?.split('; ')
+      .find((part) => part.startsWith(stateCookie + '='));
+    const browserId = cookie?.slice(stateCookie.length + 1) ?? randomUUID();
+    const existing = scenarios.get(browserId);
+    const preview = existing ?? createScenario('dashboard');
+    const mode = preview.mode;
+    if (!existing && request.headers.accept?.includes('text/html')) {
+      scenarios.set(browserId, preview);
+      response.setHeader(
+        'Set-Cookie',
+        stateCookie + '=' + browserId + '; Path=/; HttpOnly; SameSite=Strict',
+      );
+    }
+
+    const send = (schema: Schema, data: unknown, status = 200) => {
+      const wireData = schema.parse(data);
+      response.writeHead(status, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      });
+      response.end(JSON.stringify(wireData));
+    };
+    const reply = (schema: Schema, data: unknown, status = 200) =>
+      send(schema, envelope(data), status);
+    const empty = () => {
+      response.writeHead(204);
+      response.end();
+    };
+    const failure = (code: string, status: number) =>
+      send(
+        c.ErrorResponseSchema,
+        {
+          schemaVersion: 1,
+          serverTime: time(),
+          error: {
+            code,
+            message: 'This action is unavailable in the local design preview.',
+            requestId: 'design-preview',
+            retryable: false,
+            retryAfterSeconds: null,
+            issues: [],
+            refetch: null,
+          },
+        },
+        status,
+      );
+
+    if (path === '/__design/menu' && method === 'GET') {
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return response.end(JSON.stringify({ current: mode, states }));
+    }
+    if (path.startsWith('/__design/state/') && method === 'POST') {
+      const value = path.slice('/__design/state/'.length);
+      if (!isDesignState(value) || request.headers.origin !== origin)
+        return failure('NOT_FOUND', 404);
+      scenarios.set(browserId, createScenario(value));
+      response.setHeader(
+        'Set-Cookie',
+        stateCookie + '=' + browserId + '; Path=/; HttpOnly; SameSite=Strict',
+      );
+      return empty();
+    }
+    if (path === '/__design/embedded-paid' && method === 'POST') {
+      preview.embeddedPaid = true;
+      scenarios.set(browserId, preview);
+      return empty();
+    }
+    if (!path.startsWith('/api/')) return next();
+
+    const termsStatus = preview.termsAccepted
+      ? baseTerms
+      : { ...baseTerms, status: 'required', acceptedVersion: null, acceptedAt: null };
+    if (path === '/api/session' && method === 'GET')
+      return send(
+        c.SessionResponseSchema,
+        preview.loggedOut ? signedOut : { ...session, user: { ...session.user, termsStatus } },
+      );
+    if (path === '/api/session/logout' && method === 'POST') {
+      preview.loggedOut = true;
+      return empty();
+    }
+    if (path === '/api/terms/current' && method === 'GET')
+      return reply(c.TermsDocumentResponseSchema, {
+        documentId: baseTerms.documentId,
+        version: baseTerms.requiredVersion,
+        classification: baseTerms.classification,
+        contentHash: baseTerms.contentHash,
+        content:
+          'These sample terms show how Darve presents creator setup. This preview uses fictional accounts and payments.',
+      });
+    if (path === '/api/terms/acceptance' && method === 'POST') {
+      c.TermsAcceptanceInputSchema.parse(await readBody(request));
+      preview.termsAccepted = true;
+      return reply(c.TermsAcceptanceResponseSchema, baseTerms);
+    }
+    if (path === '/api/connections' && method === 'GET') {
+      const available = { available: true, reasonCode: null };
+      const linked = (provider: 'twitch' | 'kick' | 'youtube', id: string) => {
+        const connection = connectionFixture(provider);
+        connection.id = id;
+        const channel = connection.channels[0];
+        if (channel) {
+          channel.displayName = streamer;
+          channel.providerChannelId = 'synthetic-' + provider;
+        }
+        return {
+          ...connection,
+          capabilities: {
+            ...connection.capabilities,
+            chatRead: available,
+            liveContext: available,
+          },
+        };
+      };
+      // Design preview: one linked platform (Twitch) — streamers connect a single account.
+      return reply(c.ConnectionsResponseSchema, page([linked('twitch', ids.connection)]));
+    }
+    if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET')
+      return send(c.BroadcastsResponseSchema, discoveryFixture());
+
+    const payoutMatch = /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh))?$/.exec(path);
+    if (payoutMatch && (method === 'GET' || (method === 'POST' && payoutMatch[2]))) {
+      const provider = payoutMatch[1] as keyof typeof payoutSchemas;
+      const payoutState = 'ready' as const;
+      const ready = true;
+      return reply(payoutSchemas[provider], {
+        environment: 'test',
+        state: payoutState,
+        version: 2,
+        country: 'PL',
+        currencies: ready ? ['EUR', 'USD'] : [],
+        observedAt: time(),
+        validUntil: time(600_000),
+        ...(ready
+          ? {
+              accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q',
+            }
+          : {}),
+        ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
+      });
+    }
+
+    const roundPath = '/api/rounds/' + ids.round;
+    if (['/api/rounds/current', '/api/rounds/start-result'].includes(path) && method === 'GET')
+      return reply(
+        c.RoundRecoveryResponseSchema,
+        // Only a live round blocks / resumes Collection. Closed rounds are reviewable elsewhere.
+        preview.activeRound === 'collecting' ? { roundId: ids.round } : null,
+      );
+    if (path === '/api/rounds' && method === 'POST') {
+      const input = c.StartRoundInputSchema.parse(await readBody(request));
+      preview.activeRound = 'collecting';
+      return send(
+        c.RoundResponseSchema,
+        round(preview.activeRound, input.collectionDurationSeconds),
+        202,
+      );
+    }
+    if (path === roundPath && method === 'GET')
+      return send(c.RoundResponseSchema, round(preview.activeRound ?? 'closed'));
+    if (path === roundPath + '/collection/stop' && method === 'POST') {
+      c.StopRoundInputSchema.parse(await readBody(request));
+      preview.activeRound = 'closed';
+      return send(c.RoundResponseSchema, round(preview.activeRound, 60, true), 202);
+    }
+    if (path === roundPath + '/analysis/events' && method === 'GET')
+      return stream(
+        response,
+        analysisEvents(preview.activeRound === 'collecting')
+          .map((event) => wire(c.AnalysisLiveEventSchema.parse(event)))
+          .join(''),
+      );
+    if (path === roundPath + '/chat' && method === 'GET')
+      return send(c.CollectionChatResponseSchema, {
+        data: { roundId: ids.round, selection: null, notices: [] },
+      });
+    if (path === roundPath + '/suggestions' && method === 'GET')
+      return reply(c.SuggestionPageResponseSchema, preview.ideas);
+    // One sample "needs your call" idea for the uncertain-review design.
+    if (path === roundPath + '/uncertain-ideas' && method === 'GET')
+      return reply(c.UncertainIdeaPageResponseSchema, {
+        roundId: reviewIds.round,
+        resultVersion: reviewIds.result,
+        items: [
+          {
+            id: reviewIds.result + '.g11',
+            version: 1,
+            roundId: reviewIds.round,
+            resultVersion: reviewIds.result,
+            analysisRunId: reviewIds.run,
+            snapshotVersion: 3,
+            text: 'Draw the next scene with your eyes closed',
+            supporterCount: 4,
+            reasonCode: 'policy_review_required',
+            reasonLabel: 'Might break platform rules. Your call',
+            state: 'pending',
+            selectedChallengeId: null,
+          },
+        ],
+      });
+    if (path === '/api/rounds/acceptance-policy' && method === 'GET')
+      return reply(c.ChallengeAcceptancePolicyResponseSchema, {
+        policy: acceptancePolicyFixture(),
+      });
+    const ideaMatch =
+      path.startsWith(roundPath + '/suggestions/') &&
+      preview.ideas.items.find((item) =>
+        path.startsWith(roundPath + '/suggestions/' + item.id + '/'),
+      );
+    if (ideaMatch && path.endsWith('/disposition') && method === 'PATCH') {
+      const input = c.SuggestionDispositionInputSchema.parse(await readBody(request));
+      Object.assign(ideaMatch, {
+        pinned: input.pinned,
+        dismissed: input.dismissed,
+        version: ideaMatch.version + 1,
+      });
+      return reply(c.SuggestionResponseSchema, ideaMatch);
+    }
+    if (ideaMatch && path.endsWith('/accept') && method === 'POST') {
+      const input = c.AcceptSuggestionInputSchema.parse(await readBody(request));
+      ideaMatch.selectedChallengeId = reviewIds.challenge;
+      return reply(
+        c.AcceptSuggestionResponseSchema,
+        {
+          ...acceptedFixture(),
+          suggestionId: ideaMatch.id,
+          goal: input.goal,
+          fundingDurationSeconds: input.fundingDurationSeconds,
+          acceptedAt: time(),
+          fundingDeadlineAt: time(input.fundingDurationSeconds * 1000),
+        },
+        201,
+      );
+    }
+
+    const pastChallenge = (
+      id: string,
+      input: {
+        text: string;
+        author: string;
+        amountMinor: string;
+        currency?: string;
+        acceptedAt: string;
+        kind: 'complete' | 'funded' | 'missed';
+        declarationId?: string;
+      },
+    ) => {
+      const row = reportingChallenge();
+      row.id = id;
+      row.terms.text = input.text;
+      row.terms.goal = { amountMinor: input.amountMinor, currency: input.currency ?? 'EUR' };
+      row.authors = [{ provider: 'twitch', displayName: input.author }];
+      row.acceptedAt = input.acceptedAt;
+      if (input.kind === 'missed') {
+        row.funding.state = 'unsuccessful';
+        row.funding.confirmedGross = '250';
+        row.funding.eligibleGross = '250';
+        row.funding.goalReachedAt = null;
+        row.funding.remainingContributions = '0';
+        row.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+        row.performance.state = 'awaiting_funding';
+        return row;
+      }
+      row.funding.state = 'funded';
+      row.funding.confirmedGross = input.amountMinor;
+      row.funding.eligibleGross = input.amountMinor;
+      // Demo: goal hit a few minutes after accept so “Reached in” is meaningful.
+      row.funding.goalReachedAt = new Date(Date.parse(input.acceptedAt) + 4 * 60_000).toISOString();
+      row.funding.remainingContributions = '0';
+      row.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
+      if (input.kind === 'complete' && input.declarationId) {
+        row.performance.state = 'declared_complete';
+        row.performance.revision = 2;
+        row.performance.declarationId = input.declarationId;
+        row.performance.declaredAt = new Date(
+          Date.parse(input.acceptedAt) + 12 * 60_000,
+        ).toISOString();
+        row.performance.streamContextStatus = 'confirmed_original_broadcast';
+      } else {
+        row.performance.state = 'awaiting_performance';
+      }
+      return row;
+    };
+    // Always build demo past rows so detail URLs work even if the list state is empty.
+    const demoPastChallenges = [
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9', {
+        text: 'Play a match with eyes closed challenge',
+        author: 'NextLevelTV',
+        amountMinor: '1000',
+        acceptedAt: time(-86_400_000),
+        kind: 'complete',
+        declarationId: contributionIds.other,
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee8', {
+        text: 'Speedrun the tutorial with a controller upside down',
+        author: 'pixelotter',
+        amountMinor: '2500',
+        acceptedAt: time(-172_800_000),
+        kind: 'funded',
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee7', {
+        text: 'Draw your chat’s worst idea in 60 seconds',
+        author: 'mossandink',
+        amountMinor: '1850',
+        acceptedAt: time(-259_200_000),
+        kind: 'complete',
+        declarationId: contributionIds.payment,
+      }),
+      pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee6', {
+        text: 'Sing the donation message on stream',
+        author: 'Avery Draws',
+        amountMinor: '5000',
+        acceptedAt: time(-345_600_000),
+        kind: 'missed',
+      }),
+    ];
+    const historyItems = showsHistoryExamples(mode) ? demoPastChallenges : [];
+    const history = demoPastChallenges[0];
+    const challenge = challengeFixture();
+    challenge.data.terms.text = titles[0]!;
+    const accepted = preview.ideas.items.some((item) => item.selectedChallengeId);
+    if (path === '/api/challenges' && method === 'GET')
+      return reply(
+        c.ChallengePageResponseSchema,
+        page([
+          ...preview.completedChallenges,
+          ...historyItems,
+          ...(accepted ? [challenge.data] : []),
+        ]),
+      );
+    const pastMatch = demoPastChallenges.find((item) => path === '/api/challenges/' + item.id);
+    if (pastMatch && method === 'GET') return reply(c.ChallengeResponseSchema, pastMatch);
+    const queued = reportingChallenge();
+    queued.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1';
+    queued.acceptedAt = new Date().toISOString();
+    queued.terms.text = 'Play a match with eyes closed challenge';
+    queued.authors = [{ provider: 'twitch', displayName: 'NextLevelTV' }];
+    queued.funding.state = 'pending';
+    queued.performance.state = 'awaiting_funding';
+    const queuedTwo = reportingChallenge();
+    queuedTwo.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2';
+    queuedTwo.acceptedAt = new Date().toISOString();
+    queuedTwo.terms.text = 'Speedrun the tutorial with a controller upside down';
+    queuedTwo.authors = [{ provider: 'twitch', displayName: 'pixelotter' }];
+    queuedTwo.funding.state = 'pending';
+    queuedTwo.performance.state = 'awaiting_funding';
+    const queuedThree = reportingChallenge();
+    queuedThree.id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee3';
+    queuedThree.acceptedAt = new Date().toISOString();
+    queuedThree.terms.text = 'Draw your chat’s worst idea in 60 seconds';
+    queuedThree.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
+    queuedThree.funding.state = 'pending';
+    queuedThree.performance.state = 'awaiting_funding';
+    if (path === '/api/challenges/current' && method === 'GET') {
+      const live = preview.liveChallenge;
+      return reply(
+        c.ChallengePageResponseSchema,
+        page(live ? [live] : accepted ? [challenge.data] : []),
+      );
+    }
+    if (
+      path === '/api/challenges/' + reportingIds.challenge + '/completion-declarations' &&
+      method === 'POST'
+    ) {
+      const live = preview.liveChallenge;
+      if (!live || live.id !== reportingIds.challenge) return failure('NOT_FOUND', 404);
+      live.performance.state = 'declared_complete';
+      live.performance.declaredAt = time();
+      live.performance.revision = 2;
+      live.performance.declarationId = contributionIds.other;
+      live.performance.streamContextStatus = 'confirmed_original_broadcast';
+      preview.completedChallenges = [live, ...preview.completedChallenges];
+      preview.liveChallenge = null;
+      const declared = declarationFixture();
+      declared.data.id = contributionIds.other;
+      declared.data.challengeId = live.id;
+      declared.data.termsVersion = live.terms.version;
+      declared.data.broadcastId = live.stream.broadcastId;
+      declared.data.declaredAt = live.performance.declaredAt;
+      declared.serverTime = time();
+      return send(c.CompletionResponseSchema, declared);
+    }
+    if (path === '/api/challenges/' + reportingIds.challenge && method === 'GET') {
+      const detail =
+        preview.liveChallenge?.id === reportingIds.challenge
+          ? preview.liveChallenge
+          : (preview.completedChallenges.find((item) => item.id === reportingIds.challenge) ??
+            (history ? { ...history, id: reportingIds.challenge } : null));
+      if (!detail) return failure('NOT_FOUND', 404);
+      return reply(c.ChallengeResponseSchema, detail);
+    }
+    if (path === '/api/challenges/' + queued.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queued);
+    if (path === '/api/challenges/' + queuedTwo.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queuedTwo);
+    if (path === '/api/challenges/' + queuedThree.id && method === 'GET')
+      return reply(c.ChallengeResponseSchema, queuedThree);
+    if (path === '/api/challenges/' + reviewIds.challenge && method === 'GET')
+      return reply(c.ChallengeResponseSchema, challenge.data);
+    if (path === '/api/rounds/' + reportingIds.round + '/analytics' && method === 'GET')
+      return reply(c.RoundAnalyticsResponseSchema, analyticsFixture());
+    if (path === '/api/dashboard/summary' && method === 'GET') {
+      const summary = dashboardFixture();
+      summary.period.timeZone = url.searchParams.get('timeZone') ?? 'UTC';
+      // Design preview: human-scale tip totals (minor units → exactly 2 decimals).
+      summary.history.contributionsByCurrency = [
+        {
+          currency: 'EUR',
+          paymentCount: 12,
+          grossContributions: '953',
+          deadlineEligibleGross: '900',
+          lateGross: '50',
+          timingUnclassifiedGross: '3',
+          refundedGross: '0',
+          reversedGross: '0',
+          adjustedGross: null,
+          remainingContributions: null,
+          adjustmentReviewRequired: false,
+          adjustmentInconsistent: false,
+        },
+        {
+          currency: 'USD',
+          paymentCount: 8,
+          grossContributions: '4525',
+          deadlineEligibleGross: '4300',
+          lateGross: '200',
+          timingUnclassifiedGross: '25',
+          refundedGross: '0',
+          reversedGross: '0',
+          adjustedGross: null,
+          remainingContributions: null,
+          adjustmentReviewRequired: false,
+          adjustmentInconsistent: false,
+        },
+      ];
+      return reply(c.DashboardResponseSchema, summary);
+    }
+
+    if (path === '/api/overlay-preferences' && ['GET', 'PATCH'].includes(method)) {
+      if (method === 'PATCH') {
+        const input = c.OverlayPreferencesV2InputSchema.parse(await readBody(request));
+        preview.preferences = {
+          ...preview.preferences,
+          styles: input.styles,
+          streamDelaySeconds:
+            input.streamDelaySeconds ??
+            ('streamDelaySeconds' in preview.preferences
+              ? preview.preferences.streamDelaySeconds
+              : 0),
+          version: preview.preferences.version + 1,
+        };
+      }
+      return send(c.OverlayPreferencesV2ResponseSchema, {
+        schemaVersion: 2,
+        serverTime: time(),
+        data: preview.preferences,
+      });
+    }
+    if (path === '/api/overlay-grants' && method === 'POST')
+      return reply(
+        c.OverlayGrantIssuedResponseSchema,
+        {
+          id: grantId,
+          displayId,
+          selection: preview.selection,
+          expiresAt: null,
+          presentationUrl: origin + '/overlay/' + displayId + '#grant=' + 'd'.repeat(43),
+        },
+        201,
+      );
+    if (path === '/api/overlay-grants/' + grantId && method === 'DELETE') return empty();
+    if (path === '/api/overlay-displays/current' && method === 'GET')
+      return reply(c.CurrentOverlaySelectionResponseSchema, {
+        ...preview.selection,
+        viewerUrl: origin + '/s/avery-draws',
+      });
+    const display = '/api/overlay-displays/' + displayId;
+    if (path === display && method === 'GET')
+      return reply(c.OverlaySelectionResponseSchema, preview.selection);
+    if (path === display + '/selection' && method === 'PUT') {
+      const input = c.OverlaySelectionInputSchema.parse(await readBody(request));
+      preview.selection = {
+        displayId,
+        roundId: input.roundId,
+        challengeId: input.challengeId,
+        version: preview.selection.version + 1,
+      };
+      return reply(c.OverlaySelectionResponseSchema, preview.selection);
+    }
+    const overlayPath = '/api/overlays/' + displayId;
+    if (path === overlayPath + '/session' && method === 'POST') {
+      c.OverlayBootstrapInputSchema.parse(await readBody(request));
+      return reply(c.OverlayBootstrapResponseSchema, { displayId, grantId });
+    }
+    if (path === overlayPath + '/snapshot' && method === 'GET')
+      return send(
+        c.OverlaySnapshotV2ResponseSchema,
+        overlay(origin, 'funding', preview.preferences),
+      );
+    if (path === overlayPath + '/events' && method === 'GET') {
+      const frame = overlay(origin, 'funding', preview.preferences);
+      const initial = c.OverlayEventV2Schema.parse(makeEvent(frame, 'resync_required'));
+      return stream(response, wireEvent(initial));
+    }
+
+    const publicPath = '/api/public/challenges/' + contributionIds.public;
+    if (path === publicPath && method === 'GET')
+      return reply(c.PublicChallengeResponseSchema, publicChallenge(origin, 'contribution'));
+    const quoteAmount = () =>
+      new URL(request.url ?? '', origin).searchParams.get('amountMinor') ?? '1000';
+    if (path === publicPath + '/stripe-embedded/quote' && method === 'GET') {
+      quoteAmount();
+      return send(c.StripeEmbeddedQuoteResponseSchema, {
+        publishableKey: 'pk_test_designembedded01',
+        connectedAccountId: 'acct_design_embedded',
+        agreementId: contributionIds.other,
+        currency: 'EUR',
+        feeMinor: '70',
+      });
+    }
+    if (path === publicPath + '/paypal-quick/quote' && method === 'GET') {
+      quoteAmount();
+      return send(c.PayPalQuickQuoteResponseSchema, {
+        clientId: 'design_paypal_client',
+        merchantId: 'SELLER0000001',
+        attributionId: 'Design_BN',
+        agreementId: contributionIds.other,
+        currency: 'EUR',
+        feeMinor: '70',
+      });
+    }
+    if (path === publicPath + '/stripe-embedded/sessions' && method === 'POST') {
+      const input = c.StripeEmbeddedSessionInputSchema.parse(await readBody(request));
+      preview.embeddedPaid = false;
+      const started = receipt(contributionIds.checkout, {
+        amountMinor: input.amountMinor,
+        paymentProvider: 'stripe',
+      });
+      started.darveFee = { ...started.darveFee, amountMinor: input.feeMinor };
+      started.termsVersion = input.termsVersion;
+      started.nextAction = null;
+      preview.startedReceipt = c.CheckoutResponseSchema.parse(envelope(started)).data;
+      return send(
+        c.StripeEmbeddedSessionResponseSchema,
+        {
+          checkoutId: contributionIds.checkout,
+          mount: {
+            connectedAccountId: 'acct_design_embedded',
+            clientSecret: 'cs_test_design_embedded_secret',
+          },
+        },
+        201,
+      );
+    }
+    if (path === publicPath + '/paypal-quick/orders' && method === 'POST') {
+      c.PayPalQuickOrderInputSchema.parse(await readBody(request));
+      return send(c.PayPalQuickOrderResponseSchema, { orderId: 'DESIGNPAYPALORDER01' }, 201);
+    }
+    if (path === '/api/paypal-quick/orders/DESIGNPAYPALORDER01/complete' && method === 'POST') {
+      preview.startedReceipt = c.CheckoutResponseSchema.parse(
+        envelope(
+          receipt(contributionIds.payment, {
+            amountMinor: '1000',
+            paymentProvider: 'paypal',
+          }),
+        ),
+      ).data;
+      return reply(c.CheckoutResponseSchema, preview.startedReceipt);
+    }
+    if (path === '/api/stripe-embedded/checkouts/' + contributionIds.checkout && method === 'GET') {
+      const value = preview.startedReceipt
+        ? structuredClone(preview.startedReceipt)
+        : receipt(contributionIds.checkout, {
+            amountMinor: '1000',
+            paymentProvider: 'stripe',
+          });
+      if (preview.embeddedPaid) {
+        value.state = 'succeeded';
+        value.nextAction = null;
+        value.payments = [
+          {
+            id: contributionIds.payment,
+            amountMinor: value.amount.amountMinor ?? '1000',
+            paidAt: time(-5_000),
+            eligibilityReferenceAt: time(-5_000),
+            eligibilityTimeBasis: 'stripe_success_event',
+            eligibility: 'eligible',
+          },
+        ];
+      }
+      return reply(c.CheckoutResponseSchema, value);
+    }
+    if (path === publicPath + '/checkouts' && method === 'POST') {
+      const input = c.CheckoutInputSchema.parse(await readBody(request));
+      preview.startedReceipt = c.CheckoutResponseSchema.parse(
+        envelope(receipt(contributionIds.checkout, input)),
+      ).data;
+      return reply(c.CheckoutResponseSchema, preview.startedReceipt, 201);
+    }
+    for (const checkout of [contributionIds.checkout, contributionIds.payment]) {
+      if (
+        (path === '/api/checkouts/' + checkout && method === 'GET') ||
+        (path === '/api/checkouts/' + checkout + '/resume' && method === 'POST')
+      )
+        return reply(
+          c.CheckoutResponseSchema,
+          checkout === contributionIds.checkout && preview.startedReceipt
+            ? preview.startedReceipt
+            : receipt(checkout),
+        );
+    }
+
+    if (path === '/api/coins/account' && method === 'GET')
+      return reply(c.coinEnvelope(c.CoinCreatorAccountDataSchema), {
+        balance: '180',
+        spendableBalance: '180',
+        revision: 2,
+        state: 'synchronized',
+        redemptionAllowed: true,
+      });
+    if (path === '/api/coins/missions' && method === 'GET')
+      return reply(c.coinEnvelope(c.CoinMissionsDataSchema), {
+        progress: 11,
+        progressCap: 1000,
+        missions: c.CoinMissionSchema.options.map((id, index) => {
+          const completed = index < 2 || id === 'suggestions.10';
+          return {
+            id,
+            completed,
+            earned: completed
+              ? id === 'suggestions.10'
+                ? '40'
+                : index === 0
+                  ? '60'
+                  : '120'
+              : null,
+            completedAt: completed ? time(-86_400_000) : null,
+            currentReward: ['60', '120', '20', '40', '100', '500'][index],
+          };
+        }),
+      });
+    if (path === '/api/coins/ledger' && method === 'GET')
+      return reply(
+        c.coinPage(c.CoinLedgerItemSchema),
+        page(
+          [2, 1].map((revision) => ({
+            id: '0000000' + revision + '-1234-4234-8234-112233445566',
+            revision,
+            delta: revision === 2 ? '120' : '60',
+            balance: revision === 2 ? '180' : '60',
+            kind: 'mission',
+            createdAt: time(-revision * 30_000),
+          })),
+        ),
+      );
+    if (['/api/templates', '/api/template-entitlements'].includes(path) && method === 'GET') {
+      const row = (id: string, displayName: string, owned: boolean, amount: string) => ({
+        id,
+        displayName,
+        assetVersion: 1,
+        priceRevision: 1,
+        amount,
+        available: true,
+        owned,
+        ownershipState: owned ? ('owned' as const) : ('not_owned' as const),
+      });
+      // Shop families: Compact owned (all colours), Glass/Starwars locked.
+      const compactOwned = [
+        row('darve_compact', 'Compact', true, '0'),
+        row('compact_twitch', 'Compact · Twitch', true, '0'),
+        row('compact_youtube', 'Compact · YouTube', true, '0'),
+        row('compact_kick', 'Compact · Kick', true, '0'),
+        row('compact_darve', 'Compact · Darve', true, '0'),
+      ];
+      const glassLocked = [
+        row('minimal_glass', 'Glass', false, '120'),
+        row('glass_twitch', 'Glass · Twitch', false, '120'),
+        row('glass_youtube', 'Glass · YouTube', false, '120'),
+        row('glass_kick', 'Glass · Kick', false, '120'),
+        row('glass_darve', 'Glass · Darve', false, '120'),
+      ];
+      const skyLocked = [
+        row('drift', 'Starwars', false, '120'),
+        row('drift_twitch', 'Starwars · Twitch', false, '120'),
+        row('drift_youtube', 'Starwars · YouTube', false, '120'),
+        row('drift_kick', 'Starwars · Kick', false, '120'),
+        row('drift_darve', 'Starwars · Darve', false, '120'),
+      ];
+      const catalogue = [...compactOwned, ...glassLocked, ...skyLocked];
+      return reply(c.coinEnvelope(c.CoinCatalogueDataSchema), {
+        templates: path.endsWith('/templates') ? catalogue : compactOwned,
+      });
+    }
+    if (path === '/api/template-preferences' && method === 'GET')
+      return reply(c.coinEnvelope(c.TemplateSelectionSchema), preview.preferences.template);
+    if (path === '/api/template-preferences' && method === 'POST') {
+      const input = c.TemplateSelectionInputSchema.parse(await readBody(request));
+      const renderers: Record<string, { key: string; hash: string }> = {
+        darve_compact: {
+          key: 'darve_compact',
+          hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
+        },
+        compact_twitch: {
+          key: 'compact_twitch',
+          hash: 'f1b44f9102d9eddb269500b5252aed4486a1d841153f919d9500385bb05bc5dd',
+        },
+        compact_youtube: {
+          key: 'compact_youtube',
+          hash: 'b834dd40986926a70b07d4f161516becf5686143beaf23a3e5fbcb70aa2b67eb',
+        },
+        compact_kick: {
+          key: 'compact_kick',
+          hash: '660dc392ca2d820b516565de738dc9b5876adebacd65cf8850d1d9877d58c2f1',
+        },
+        compact_darve: {
+          key: 'compact_darve',
+          hash: 'b734551c012b29934f9a68841abde11a992d78abbaa94eea6ee71b8ddabcbcd9',
+        },
+        minimal_glass: {
+          key: 'minimal_glass',
+          hash: '93f51f5cf2b78ac51ebf3d0c288ba0a4861c7d706c51448af484ea10fc2e737e',
+        },
+        glass_twitch: {
+          key: 'glass_twitch',
+          hash: 'b4ec0165977cdd0e2af352cffe286a88a3556fd5caa073cc3b253e5d1d1bc34e',
+        },
+        glass_youtube: {
+          key: 'glass_youtube',
+          hash: '48488cddcf00857eb1cf68fd0ac63a55f795e2e49cfe19214788d2b03ce5d299',
+        },
+        glass_kick: {
+          key: 'glass_kick',
+          hash: '926d23128c660da0fc4ba40ad1d46b0b597bcbcf75dbc4f4f1b91a01f1e6fde0',
+        },
+        glass_darve: {
+          key: 'glass_darve',
+          hash: 'f26096ed427da0d691102e4a74cf042b68102749fcaa32ec23d959a002dab797',
+        },
+        drift: {
+          key: 'drift',
+          hash: 'caf85fe7b57c008d035a50eb6d202517abbe788005548a92d0601e770b7f6c72',
+        },
+        drift_twitch: {
+          key: 'drift_twitch',
+          hash: 'e1fdc3e52f9deef412d483b3442bdd97f842b5e3ab0b8cfededb60d61bb5a3da',
+        },
+        drift_youtube: {
+          key: 'drift_youtube',
+          hash: 'bde67e8b7a1a618ffce5fda0587c0848ac250642ef416adcfa0271fca7e26a75',
+        },
+        drift_kick: {
+          key: 'drift_kick',
+          hash: '4362ad7ace67ace015b84f377761e732f11e860d2d9fed9b1b34bbd047f411b5',
+        },
+        drift_darve: {
+          key: 'drift_darve',
+          hash: 'bacb25ef5d70337e64eda0f7f97fa64bc64ea8a2648f1efdaef2f4ac5d5ca3e4',
+        },
+      };
+      const renderer = renderers[input.templateId];
+      if (!renderer) return failure('unsupported', 400);
+      if (!('template' in preview.preferences)) return failure('unsupported', 400);
+      const next = {
+        revision: preview.preferences.template.revision + 1,
+        templateId: input.templateId,
+        assetVersion: 1,
+        available: true,
+        renderer,
+      };
+      preview.preferences = {
+        ...preview.preferences,
+        template: next,
+        version: preview.preferences.version + 1,
+      };
+      return reply(c.coinEnvelope(c.TemplateSelectionSchema), next);
+    }
+
+    if (path === '/api/support/tickets' && method === 'GET')
+      return reply(c.SupportTicketPageResponseSchema, page([supportTicket]));
+    const ticketPath = '/api/support/tickets/' + supportTicket.id;
+    if (path === ticketPath && method === 'GET')
+      return reply(c.SupportTicketResponseSchema, supportTicket);
+    if (path === ticketPath + '/events' && method === 'GET') return stream(response, '');
+    if (path === ticketPath + '/messages' && method === 'GET')
+      return reply(
+        c.SupportMessagePageResponseSchema,
+        page([
+          {
+            ...support.message(1),
+            body: 'How can I change the corner where my challenge appears?',
+          },
+          {
+            ...support.message(2),
+            body: 'Open OBS settings and pick a position under Display appearance. You can preview it before going live.',
+          },
+        ]),
+      );
+    if (path === ticketPath + '/read' && method === 'POST') {
+      supportTicket.unread = 0;
+      supportTicket.readSequence = 2;
+      return reply(c.SupportMutationResponseSchema, {
+        ticketId: supportTicket.id,
+        sequence: 2,
+      });
+    }
+    return failure('NOT_FOUND', 404);
+  }
+
+  return {
+    name: 'darve-design-preview',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        void handle(request, response, next).catch((error: unknown) => {
+          const issues =
+            error instanceof Error && 'issues' in error && Array.isArray(error.issues)
+              ? error.issues
+                  .map((issue: { path: PropertyKey[] }) => issue.path.join('.'))
+                  .join(', ')
+              : 'request handling';
+          server.config.logger.error('Design fixture failed validation (' + issues + ').');
+          if (!response.headersSent) response.writeHead(500);
+          response.end();
+        });
+      });
+    },
+    transformIndexHtml(_html, context) {
+      if (!['index.html', 'overlay.html'].includes(basename(context.filename))) return [];
+      return [
+        {
+          tag: 'script',
+          attrs: { type: 'module', src: '/tools/design/switcher.ts' },
+          injectTo: 'body',
+        },
+      ];
+    },
+  };
+}
