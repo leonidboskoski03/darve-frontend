@@ -167,3 +167,66 @@ select.ds-menu-select-native option {
   background: #0b0b0c;
   color: #fff;
 }
+
+/* SearchSelect: the list opens in the page flow, so it works inside dialogs. */
+.ds-search-select__panel {
+  margin-top: 0.4rem;
+  padding: 0.45rem;
+  border: 1px solid #2a2a2f;
+  border-radius: 0.85rem;
+  background: #0b0b0c;
+}
+
+.ds-search-select__search {
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2a2a2f;
+  border-radius: 0.6rem;
+  background: #0f0f11;
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.ds-search-select__search:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, #e4a1cd 70%, #2a2a2f);
+  box-shadow: 0 0 0 3px var(--color-brand-subtle);
+}
+
+.ds-search-select__list {
+  display: grid;
+  gap: 0.15rem;
+  max-height: min(14rem, 40vh);
+  margin: 0.4rem 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ds-search-select__list [role='option'] {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  color: #cfcfd4;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ds-search-select__list [role='option']:hover,
+.ds-search-select__list [role='option'].is-active {
+  background: #161618;
+  color: #fff;
+}
+
+.ds-search-select__list [role='option'].is-selected {
+  background: rgb(160 0 112 / 18%);
+  color: #fff;
+}
+
+.ds-search-select__empty {
+  padding: 0.55rem 0.75rem;
+  color: #b4b4be;
+  font-size: 0.875rem;
+}
