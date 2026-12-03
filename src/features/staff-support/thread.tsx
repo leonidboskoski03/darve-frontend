@@ -321,8 +321,8 @@ export function StaffThread({
                 <h2>Ticket context</h2>
                 <p>Only this ticket’s currently authorized context is listed.</p>
                 <ul>
-                  {data.ticket.contexts.map(({ kind, id, label }) => {
-                    const name = supportContextLabel({ kind, label });
+                  {data.ticket.contexts.map(({ kind, id, label, occurredAt }) => {
+                    const name = supportContextLabel({ kind, label, occurredAt });
                     return (
                       <li key={kind + id}>
                         <span>{name}</span>

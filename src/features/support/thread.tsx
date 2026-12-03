@@ -311,8 +311,8 @@ export function TicketThread({
                   </p>
                   {data.ticket.contexts.length ? (
                     <ul>
-                      {data.ticket.contexts.map(({ kind, id, label }) => {
-                        const name = supportContextLabel({ kind, label });
+                      {data.ticket.contexts.map(({ kind, id, label, occurredAt }) => {
+                        const name = supportContextLabel({ kind, label, occurredAt });
                         return (
                           <li key={kind + id}>
                             {kind === 'broadcast' ? (

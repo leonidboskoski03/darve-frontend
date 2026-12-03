@@ -19,5 +19,5 @@ export function CreatorContextPicker({
     (offset, signal) => client.contextOptions(kind, offset, signal),
     true,
   );
-  return <ResourcePicker {...options} {...props} />;
+  return <ResourcePicker {...options} {...props} contextKind={kind} />;
 }

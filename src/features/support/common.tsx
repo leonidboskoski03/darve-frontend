@@ -33,7 +33,7 @@ export function CommandFeedback({ command }: { command: ReturnType<typeof useSup
           <p>
             {held
               ? 'The result is unconfirmed. Keep this conversation open. Retry only this same request; a fresh request could repeat the change.'
-              : errorCopy(error)}
+              : errorCopy(error, command.contextAdd)}
           </p>
           {held ? (
             <Button
