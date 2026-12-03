@@ -1,7 +1,9 @@
 import { useContext, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { CreatorAccess } from '@/features/creator-access/index';
 import { PayoutSettings } from '@/features/payout-settings/index';
+import { hasSetupPayoutReturn, setupPayoutPath } from '@/services/identity-navigation/index';
 
 function Configured() {
   const { controller, snapshot } = useCreatorSession();
@@ -13,7 +15,16 @@ function Configured() {
         mode="connect"
       />
     );
-  return <PayoutSettings key={snapshot.scope.id} session={controller} />;
+  return (
+    <>
+      {hasSetupPayoutReturn() && (
+        <Link className="ds-control ds-control--secondary" to={setupPayoutPath}>
+          Continue setup
+        </Link>
+      )}
+      <PayoutSettings key={snapshot.scope.id} session={controller} />
+    </>
+  );
 }
 
 export function Component() {

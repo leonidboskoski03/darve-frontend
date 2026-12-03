@@ -12,6 +12,7 @@ import {
 import { createReportingClient } from '@/services/reporting/index';
 import { OverlayParamsSchema, OverlayPreferencesV2InputSchema } from '@/services/contracts/index';
 import type { CreatorSession } from '@/services/creator-session/index';
+import { useOverlaySelection } from './selection-query';
 import './settings.css';
 
 export function OverlaySettings({ session }: { session: CreatorSession }) {
@@ -42,14 +43,7 @@ export function OverlaySettings({ session }: { session: CreatorSession }) {
     [roundId, setRoundId] = useState('');
   const [cursor, setCursor] = useState<string | undefined>(),
     scope = session.getSnapshot().scope;
-  const selection = useQuery(
-    {
-      queryKey: scope.key(['overlay-selection']),
-      queryFn: ({ signal }) => client.currentSelection(signal),
-      retry: false,
-    },
-    scope.queryClient,
-  );
+  const selection = useOverlaySelection(client, scope);
   const preferences = useQuery(
     {
       queryKey: scope.key(['overlay-preferences']),

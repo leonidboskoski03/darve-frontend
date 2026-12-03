@@ -14,6 +14,7 @@ import {
   type HistoryFilter,
 } from '@/features/reporting/index';
 import { defaultReportingZone, reportingParameters } from '@/services/reporting/index';
+import { oauthReturnNotice } from '@/services/identity-navigation/index';
 function Configured() {
   const { controller, snapshot } = useCreatorSession(),
     { pathname } = useLocation(),
@@ -56,8 +57,10 @@ function Configured() {
     ...(search.has('throughDate') ? { throughDate: search.get('throughDate')! } : {}),
     ...(search.has('broadcastId') ? { broadcastId: search.get('broadcastId')! } : {}),
   };
+  const notice = oauthReturnNotice(search.toString(), true);
   return (
     <>
+      {notice && <p role="status">{notice}</p>}
       <DashboardHome
         session={controller}
         scope={snapshot.scope}

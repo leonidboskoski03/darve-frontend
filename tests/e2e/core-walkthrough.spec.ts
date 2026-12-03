@@ -6,7 +6,7 @@ import {
   dashboardFixture,
   syntheticReportingSession,
 } from '../../src/services/reporting/fixture.test-helper';
-import { makeFrame } from '../../src/services/realtime/fixtures.test-support';
+import { displayId, grantId, makeFrame } from '../../src/services/realtime/fixtures.test-support';
 
 // These cases exercise real routes with synthetic HTTP. They do not qualify OAuth,
 // seller consent, connected SQL, native OBS or the final F01-05 walkthrough.
@@ -41,6 +41,9 @@ async function scenario(page: Page, accepted = false) {
     paypalPreviousDeadline: new Date(Date.now() - 1_000).toISOString(),
     paypalRateLimit: false,
     stripeOnboarding: false,
+    overlayExists: false,
+    acceptGate: null as Promise<void> | null,
+    wizardHandoff: false,
     mutations: [] as string[],
     unexpected: [] as string[],
     errors: [] as string[],
@@ -98,6 +101,7 @@ async function scenario(page: Page, accepted = false) {
         contentHash: terms.contentHash,
         accepted: true,
       });
+      await state.acceptGate;
       state.accepted = true;
       return reply(route, envelope(syntheticReportingSession.user.termsStatus));
     }
@@ -110,6 +114,30 @@ async function scenario(page: Page, accepted = false) {
         authorizationUrl: 'https://id.twitch.tv/oauth2/authorize?fixture=1',
         expiresAt: new Date(Date.now() + 60000).toISOString(),
       });
+    if (
+      state.wizardHandoff &&
+      path === '/api/payment-accounts/paypal/onboarding' &&
+      method === 'POST'
+    ) {
+      expect(request.postDataJSON()).toEqual({ country: 'US', shareDataConsent: true });
+      return reply(
+        route,
+        envelope({
+          status: {
+            environment: 'test',
+            state: 'pending',
+            version: 1,
+            country: 'US',
+            currencies: [],
+            walletActive: false,
+            cardsActive: false,
+            observedAt: null,
+            validUntil: null,
+          },
+          url: 'https://www.sandbox.paypal.com/bizsignup/partner/entry?fixture=1',
+        }),
+      );
+    }
     if (!state.signedIn) return reply(route, failure(), 401);
     if (
       state.paypalConflict &&
@@ -128,8 +156,25 @@ async function scenario(page: Page, accepted = false) {
       path === '/api/challenges/current'
     )
       return reply(route, envelope({ items: [], nextCursor: null }));
-    if (path === '/api/rounds/current' || path === '/api/overlay-displays/current')
-      return reply(route, envelope(null));
+    const selection = { displayId, version: 1, roundId: null, challengeId: null };
+    if (path === '/api/overlay-displays/current')
+      return reply(route, envelope(state.overlayExists ? selection : null));
+    if (path === '/api/overlay-grants' && method === 'POST') {
+      state.overlayExists = true;
+      return reply(
+        route,
+        envelope({
+          id: grantId,
+          displayId,
+          selection,
+          expiresAt: null,
+          presentationUrl:
+            'http://127.0.0.1:4175/overlay/' + displayId + '#grant=' + 'd'.repeat(43),
+        }),
+        201,
+      );
+    }
+    if (path === '/api/rounds/current') return reply(route, envelope(null));
     if (path === '/api/dashboard/summary') {
       const summary = dashboardFixture();
       summary.period.timeZone = new URL(request.url()).searchParams.get('timeZone')!;
@@ -219,8 +264,11 @@ async function navigate(page: Page, label: string, heading: string) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('main')).toBeFocused();
   const title = await page.getByRole('heading', { name: heading, exact: true }).boundingBox();
-  const header = await page.locator('.workspace-topbar').boundingBox();
-  expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  const header = page.locator('.workspace-topbar');
+  if (await header.count()) {
+    const box = (await header.boundingBox())!;
+    expect(title!.y).toBeGreaterThanOrEqual(box.y + box.height);
+  }
 }
 
 async function audit(page: Page) {
@@ -256,7 +304,7 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   await accept.click();
   await expect(page.getByText('You have accepted this version.')).toBeVisible();
   for (const [label, heading] of [
-    ['Setup guide', 'Set up your stream'],
+    ['Setup guide', 'Overlay (OBS / Streamlabs)'],
     ['Account', 'Account settings'],
     ['Connections', 'Your streaming accounts'],
     ['Payout settings', 'Payout settings'],
@@ -270,6 +318,7 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     if (label === 'OBS display')
       await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
+    if (label === 'Setup guide') await page.goBack();
   }
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Connect your stream to Darve' })).toBeVisible();
@@ -354,13 +403,14 @@ test('synthetic cross-screen session uncertainty removes private setup and canno
 }) => {
   const state = await scenario(page, true);
   await page.goto(fixture);
-  await navigate(page, 'Setup guide', 'Set up your stream');
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=welcome'));
+  await expect(page.getByRole('heading', { name: 'Welcome to Darve' })).toBeVisible();
   state.sessionUnavailable = true;
   await page.getByRole('button', { name: 'Check setup status' }).click();
   await expect(
     page.getByRole('heading', { name: 'Your session could not be checked' }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Set up your stream' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Welcome to Darve' })).toHaveCount(0);
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await page
@@ -392,12 +442,15 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
   await expect(paypal.getByText('Receiving verified', { exact: true })).toHaveCount(0);
   await paypal.getByRole('button', { name: 'Verify PayPal receiving' }).click();
   await expect(paypal.getByText('Receiving verified', { exact: true })).toBeVisible();
-  await navigate(page, 'Setup guide', 'Set up your stream');
+  await navigate(page, 'Setup guide', 'Overlay (OBS / Streamlabs)');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
-    page.getByRole('list', { name: 'Test receiving status' }).getByText('Receiving verified'),
+    page
+      .getByRole('region', { name: 'PayPal', exact: true })
+      .getByText('Receiving verified', { exact: true }),
   ).toBeVisible();
   state.paypal = 'revoked';
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await page.goto(fixture.replace('view=terms', 'view=payouts'));
   await expect(paypal.getByText('Disconnected', { exact: true })).toBeVisible();
   await expect(paypal.getByRole('button', { name: 'Connect PayPal', exact: true })).toBeVisible();
   state.receivingUnavailable = true;
@@ -497,3 +550,116 @@ for (const [view, path] of [
     },
   );
 }
+
+test('wizard redirects signed-out visitors and resumes the requested step after OAuth', async ({
+  page,
+}) => {
+  const state = await scenario(page, true);
+  state.signedIn = false;
+  await page.route('https://id.twitch.tv/oauth2/authorize?*', async (route) => {
+    state.signedIn = true;
+    await route.fulfill({
+      status: 302,
+      headers: { location: fixture.replace('view=terms', 'view=oauth-return') },
+    });
+  });
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=welcome'));
+  await expect(page).toHaveURL(/\/authorize\?/);
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/wizard?step=welcome');
+  await page.getByRole('button', { name: 'Continue with Twitch' }).click();
+  await expect(page).toHaveURL(/\/wizard\?step=welcome/);
+  await expect(page.getByText('Signed in as Synthetic reporting creator.')).toBeVisible();
+});
+
+test('wizard gates terms, issues one overlay, skips payouts and audits every step', async ({
+  page,
+}, info) => {
+  const mobile = info.project.name.startsWith('mobile');
+  await page.setViewportSize({ width: mobile ? 375 : 1280, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await scenario(page);
+  let accept!: () => void;
+  state.acceptGate = new Promise<void>((resolve) => {
+    accept = resolve;
+  });
+  try {
+    await page.goto(
+      fixture.replace('view=terms', 'view=onboarding&step=payouts&oauth_result=success'),
+    );
+    await expect(page).toHaveURL(/\/wizard\?step=terms&oauth_result=success/);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome to Darve' })).toBeVisible();
+    await audit(page);
+
+    await page.getByRole('button', { name: 'Begin setup' }).click();
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(next).toBeDisabled();
+    await expect(page.getByRole('region', { name: 'Current account terms' })).toBeVisible();
+    await audit(page);
+    await page.getByRole('checkbox', { name: /I have read and accept/ }).check();
+    await page.getByRole('button', { name: 'Accept account terms' }).click();
+    await expect(next).toBeDisabled();
+    accept();
+    await expect(page.getByText('Accepted, version v1')).toBeVisible();
+    await next.click();
+
+    const issue = page.getByRole('button', { name: 'Create overlay URL' });
+    await expect(issue).toBeEnabled();
+    await audit(page);
+    await issue.click();
+    await expect(page.getByRole('button', { name: 'Show URL' })).toBeVisible();
+    await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
+    await next.click();
+
+    await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Open OBS settings' })).toBeVisible();
+    await expect(issue).toHaveCount(0);
+    await next.click();
+    await expect(
+      page
+        .getByRole('region', { name: 'PayPal', exact: true })
+        .getByText('Setup pending', { exact: true }),
+    ).toBeVisible();
+    await audit(page);
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+
+    await expect(page.getByRole('heading', { name: 'You’re ready' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Manage streaming connections' })).toHaveAttribute(
+      'href',
+      '/integrations',
+    );
+    const dashboard = page.getByRole('link', { name: 'Open dashboard' });
+    await expect(dashboard).toHaveAttribute('href', '/dashboard');
+    await audit(page);
+    await dashboard.click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/overlay-grants']);
+    expect(state.errors).toEqual([]);
+  } finally {
+    accept();
+  }
+});
+
+test('wizard reuses reviewed PayPal onboarding and offers Continue setup on return', async ({
+  page,
+}) => {
+  const state = await scenario(page, true);
+  state.wizardHandoff = true;
+  await page.route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) =>
+    route.fulfill({
+      status: 302,
+      headers: { location: fixture.replace('view=terms', 'view=payouts') },
+    }),
+  );
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await page.getByRole('button', { name: 'Continue PayPal setup' }).click();
+  await page.getByRole('checkbox', { name: /I consent/ }).check();
+  await page.getByRole('button', { name: 'Confirm setup' }).click();
+  await page.getByRole('link', { name: /Continue to PayPal/ }).click();
+  await expect(page).toHaveURL(/\/account\/payments$/);
+  await page.getByRole('link', { name: 'Continue setup' }).click();
+  await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
+  await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
+  expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/onboarding']);
+});

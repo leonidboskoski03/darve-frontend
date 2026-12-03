@@ -112,7 +112,8 @@ function liveChallenge(mode: DesignState) {
 function createScenario(mode: DesignState) {
   return {
     mode,
-    termsAccepted: true,
+    termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
+    overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay'].includes(mode),
     loggedOut: false,
     activeRound: null as 'collecting' | 'closed' | null,
     ideas: showsCollectedIdeas(mode) ? review() : emptyReview(),
@@ -282,16 +283,15 @@ export function designPreview(origin: string): Plugin {
     const payoutMatch = /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh))?$/.exec(path);
     if (payoutMatch && (method === 'GET' || (method === 'POST' && payoutMatch[2]))) {
       const provider = payoutMatch[1] as keyof typeof payoutSchemas;
-      const payoutState = 'ready' as const;
-      const ready = true;
+      const ready = !mode.startsWith('wizard') || mode === 'wizardReady';
       return reply(payoutSchemas[provider], {
         environment: 'test',
-        state: payoutState,
-        version: 2,
-        country: 'PL',
+        state: ready ? 'ready' : 'not_connected',
+        version: ready ? 2 : null,
+        country: ready ? 'PL' : null,
         currencies: ready ? ['EUR', 'USD'] : [],
-        observedAt: time(),
-        validUntil: time(600_000),
+        observedAt: ready ? time() : null,
+        validUntil: ready ? time(600_000) : null,
         ...(ready
           ? {
               accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q',
@@ -617,7 +617,8 @@ export function designPreview(origin: string): Plugin {
         data: preview.preferences,
       });
     }
-    if (path === '/api/overlay-grants' && method === 'POST')
+    if (path === '/api/overlay-grants' && method === 'POST') {
+      preview.overlayIssued = true;
       return reply(
         c.OverlayGrantIssuedResponseSchema,
         {
@@ -629,12 +630,18 @@ export function designPreview(origin: string): Plugin {
         },
         201,
       );
+    }
     if (path === '/api/overlay-grants/' + grantId && method === 'DELETE') return empty();
     if (path === '/api/overlay-displays/current' && method === 'GET')
-      return reply(c.CurrentOverlaySelectionResponseSchema, {
-        ...preview.selection,
-        viewerUrl: origin + '/s/avery-draws',
-      });
+      return reply(
+        c.CurrentOverlaySelectionResponseSchema,
+        preview.overlayIssued
+          ? {
+              ...preview.selection,
+              viewerUrl: origin + '/s/avery-draws',
+            }
+          : null,
+      );
     const display = '/api/overlay-displays/' + displayId;
     if (path === display && method === 'GET')
       return reply(c.OverlaySelectionResponseSchema, preview.selection);

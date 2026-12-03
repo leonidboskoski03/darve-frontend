@@ -24,7 +24,7 @@ export function RootLayout() {
 
 function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean }) {
   const { pathname } = useLocation();
-  const setupRoute = useMatch('/onboarding');
+  const signInRoute = useMatch('/authorize');
   const termsRoute = useMatch('/terms');
   const connectionsRoute = useMatch('/integrations');
   const main = useRef<HTMLElement>(null);
@@ -38,8 +38,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
   }, [pathname]);
   if (
     signedIn &&
-    (setupRoute ||
-      termsRoute ||
+    (termsRoute ||
       connectionsRoute ||
       pathname === '/dashboard' ||
       pathname === '/account' ||
@@ -67,7 +66,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       <header className="site-header">
         <Link to="/" className="brand-link" aria-label="Darve home">
           <Brand />
-          <span className="alpha-label">ALPHA</span>
+          {!signInRoute && <span className="alpha-label">ALPHA</span>}
         </Link>
         <div className="site-header__actions">
           {connected ? <SessionStatus /> : null}

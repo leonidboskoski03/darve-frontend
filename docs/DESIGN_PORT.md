@@ -10,7 +10,7 @@ The founder's `design/founder` branch is the visual template for the creator app
 | 5179 | Current `dev` with the same sample data        | `$env:DARVE_DESIGN_PORT='5179'; npm run dev:design` (PowerShell) |
 | 5173 | Live app against the local stack (real data)   | `npm run dev`                                                    |
 
-Both previews need no backend. Pick a screen or situation in **Design states** (bottom right). Routes that exist only on the founder branch (wizard, shop) show "Page not found" on 5179 until their batch is ported.
+Both previews need no backend. Pick a screen or situation in **Design states** (bottom right). The shop route shows "Page not found" on 5179 until its batch is ported.
 
 ## Batches
 
@@ -20,8 +20,8 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 | 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces     |
 | 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg    |
 | 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                 |
-| 4   | Sign-in, account, connections                             | ⏳                   |                                                                                         |
-| 5   | Wizard (new 5-step onboarding)                            | ⏳                   | Decide whether it replaces the current onboarding                                       |
+| 4   | Sign-in, account, connections                             | Sign-in reviewed     | Account and Connections redesigns remain open                                           |
+| 5   | Wizard (new 5-step onboarding)                            | ✅ Done, review next | Replaces the setup guide with the real creator wizard                                   |
 | 6   | Payout settings                                           | ⏳                   |                                                                                         |
 | 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                            |
 | 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                      |
@@ -54,3 +54,11 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Checked the Twitch, YouTube and Kick links against dev. All three enter through `/authorize`, which offers the existing provider flows. Dev’s signed-in and OAuth return routes stay in place.
 - The landing’s interactive OBS sample: on phones it matches the founder (his small card). On desktop the founder iframes `/tests/fixtures/showcase.html`, which shows the real Darve Compact overlay but does not exist in a production build (it would be a broken frame on darve.gg). For now the small card is used at every width. **Open for batch 11:** render the real Darve Compact overlay inline on the landing at desktop widths (no test-fixture iframe), using the founder's overlay look ported in that batch.
 - Raised the “How it works” heading and timeline text contrast to pass the existing landing accessibility check.
+
+### Batch 4+5 — sign-in and setup wizard
+
+- Kept the founder’s five-step layout with a CSS backdrop. The signed-in wizard replaces the setup guide. Account terms use the exact server document and precede both optional setup steps.
+- Reused the OBS display lookup and private link issue flow. For an existing display, the wizard links to OBS settings. The current API does not expose active grant status or return an existing private link.
+- Reused Stripe and PayPal receiving setup and status. For provider returns, the browser keeps a tab-scoped setup marker and the payouts page offers **Continue setup**. The return uses the configured provider destination and the marker carries no provider data.
+- The sign-in card already matched the founder branch. Removed the Alpha badge from its shared header to match the founder’s sign-in page. Kept the permission note, provider starts, and notices. Signed-in entry now resolves to setup, the dashboard, or a safe requested route. The session supplies the creator display name, and the OAuth return can identify the provider.
+- Added named wizard states to the design preview. The Ready step uses current streaming connection status and links to Connections.
