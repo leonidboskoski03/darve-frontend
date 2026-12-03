@@ -123,6 +123,12 @@ for (const [provider, label, target] of [
     await page
       .getByRole('heading', { name: 'Connect your stream to Darve', exact: true })
       .waitFor({ state: 'visible' });
+    await expect(
+      page.getByText(
+        "Signing in also lets Darve read your chat, so viewers' #darve ideas reach you. Account terms and DarveBot posting are asked separately.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     for (const name of ['Twitch', 'YouTube', 'Kick'])
       await expect(page.getByRole('button', { name: 'Continue with ' + name })).toBeEnabled();
     await page.getByRole('button', { name: 'Continue with ' + label }).click();

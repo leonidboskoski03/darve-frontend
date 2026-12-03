@@ -55,7 +55,7 @@ export function isProviderAuthorizationUrl(provider: Provider, input: string) {
 export function createCreatorAccessClient(options: {
   origin: string;
   session: CreatorSession;
-  navigate?: (url: string) => void;
+  navigate?: (url: string, how: { replace: boolean }) => void;
   fetcher?: typeof fetch;
   now?: () => number;
 }) {
@@ -64,7 +64,15 @@ export function createCreatorAccessClient(options: {
     throw new CreatorAccessError(failure('configuration', 'INVALID_CREATOR_ORIGIN'));
   let authorizing = false;
   return {
-    async authorize(provider: Provider, input: OAuthStartInput): Promise<'redirecting'> {
+    /**
+     * `replace` swaps the current page for the provider's, so Back from the provider
+     * skips this page (used when the provider was already chosen on the previous page).
+     */
+    async authorize(
+      provider: Provider,
+      input: OAuthStartInput,
+      { replace = false }: { replace?: boolean } = {},
+    ): Promise<'redirecting'> {
       const providerValue = OAuthProviderSchema.safeParse(provider),
         body = OAuthStartInputSchema.safeParse(input);
       if (
@@ -110,7 +118,10 @@ export function createCreatorAccessClient(options: {
           Date.parse(data.expiresAt) <= (options.now ?? Date.now)()
         )
           throw new CreatorAccessError(failure('protocol', 'INVALID_AUTHORIZATION_RESPONSE'));
-        (options.navigate ?? ((url) => window.location.assign(url)))(data.authorizationUrl);
+        (
+          options.navigate ??
+          ((url, how) => (how.replace ? window.location.replace(url) : window.location.assign(url)))
+        )(data.authorizationUrl, { replace });
         redirected = true;
         return 'redirecting';
       } finally {

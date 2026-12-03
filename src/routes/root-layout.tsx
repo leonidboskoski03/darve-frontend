@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useMatch } from 'react-router-dom';
+import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { Brand } from '@/design-system/brand';
@@ -30,6 +30,9 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  // A confirmed sign-out leaves private pages for the landing instead of their sign-in gate.
+  const status = <SessionStatus onSignedOut={() => void navigate('/', { replace: true })} />;
   useEffect(() => {
     if (previous.current !== pathname) {
       main.current?.focus();
@@ -54,7 +57,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       pathname.startsWith('/collection/'))
   )
     return (
-      <Workspace session={connected ? <SessionStatus /> : <span>Server not connected</span>}>
+      <Workspace session={connected ? status : <span>Server not connected</span>}>
         <Outlet />
       </Workspace>
     );
@@ -69,7 +72,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
           {!signInRoute && <span className="alpha-label">ALPHA</span>}
         </Link>
         <div className="site-header__actions">
-          {connected ? <SessionStatus /> : null}
+          {connected ? status : null}
           <Button
             tone="quiet"
             className="site-menu-button"

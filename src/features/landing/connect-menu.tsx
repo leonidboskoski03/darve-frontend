@@ -22,7 +22,7 @@ const CONNECT_OPTIONS = [
   },
 ] as const;
 
-/** Creator providers enter the existing sign-in page through the same route. */
+/** Each option opens the sign-in page with its provider chosen, so that provider's sign-in starts at once. */
 export function ConnectMenu({ connectHref }: { connectHref: string }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -96,7 +96,7 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
           <a
             key={option.id}
             className="landing-connect__item"
-            href={connectHref}
+            href={`${connectHref}?provider=${option.id}`}
             onClick={() => setOpen(false)}
           >
             <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">

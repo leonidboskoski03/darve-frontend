@@ -3,8 +3,17 @@ import './session-status.css';
 import { Button } from '@/design-system/button';
 
 /** Minimal connection status for the transport foundation; actual onboarding remains F03. */
-export function SessionStatus() {
+export function SessionStatus({
+  onSignedOut,
+}: {
+  /** Called once sign-out is confirmed, so the route can leave the private page. */
+  onSignedOut?: (() => void) | undefined;
+} = {}) {
   const { controller, snapshot } = useCreatorSession();
+  const signOut = async () => {
+    await controller.logout();
+    if (controller.getSnapshot().phase === 'signed_out') onSignedOut?.();
+  };
   if (snapshot.phase === 'unconfigured') return null;
   return (
     <div className="session-status">
@@ -37,7 +46,7 @@ export function SessionStatus() {
         <Button
           tone="secondary"
           onClick={() => {
-            void controller.logout();
+            void signOut();
           }}
         >
           Sign out
@@ -57,7 +66,7 @@ export function SessionStatus() {
         <Button
           tone="secondary"
           onClick={() => {
-            void controller.logout();
+            void signOut();
           }}
         >
           Retry sign out

@@ -76,7 +76,10 @@ const path =
                         ? '/integrations'
                         : view === 'terms'
                           ? '/terms'
-                          : '/authorize';
+                          : '/authorize' +
+                            (query.has('provider')
+                              ? '?provider=' + encodeURIComponent(query.get('provider')!)
+                              : '');
 window.history.replaceState(window.history.state, '', path);
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing creator acceptance root.');
