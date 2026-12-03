@@ -17,7 +17,7 @@ async function setup(owner = false) {
   const send = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(json(envelope(staffSession(owner))))
-    .mockResolvedValueOnce(json(errorBody(), 401));
+    .mockResolvedValueOnce(json(envelope({ state: 'none_pending' })));
   const access = createStaffAccess({
     origin: 'https://staff.example.test',
     frontendOrigin: 'https://staff.example.test',

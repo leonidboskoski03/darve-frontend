@@ -173,6 +173,7 @@ export {
   SupportAvailabilitySchema,
   SupportMessagePageResponseSchema,
   SupportLiveEventSchema,
+  SupportListLiveEventSchema,
   StaffSupportLiveEventSchema,
   RestrictionCommandSchema,
   ReviewFlagSchema,

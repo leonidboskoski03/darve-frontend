@@ -32,10 +32,12 @@ async function scenario(
     lostReply?: boolean;
     denied?: boolean;
     stalePage?: boolean;
+    listGate?: Promise<void>;
   } = {},
 ) {
   const state = {
     current: ticket(),
+    extra: [] as ReturnType<typeof ticket>[],
     messages: Array.from({ length: options.messages ?? 2 }, (_, n) => message(n + 1)),
     created: !options.empty,
     readMarks: [] as Record<string, unknown>[],
@@ -89,6 +91,17 @@ async function scenario(
     }
     if (request.method() === 'GET') {
       state.reads.push(url.pathname + url.search);
+      if (url.pathname === '/api/support/tickets/events') {
+        await options.listGate;
+        await route.fulfill({
+          headers: cors,
+          contentType: 'text/event-stream',
+          body:
+            'retry: 30000\n\nevent: resync_required\ndata: {}\n\n' +
+            (options.listGate ? 'event: changed\ndata: {"incoming":true}\n\n' : ''),
+        });
+        return;
+      }
       if (url.pathname.endsWith('/events')) {
         state.events++;
         await route.fulfill({
@@ -142,7 +155,7 @@ async function scenario(
         await json(
           route,
           envelope({
-            items: state.created ? [state.current] : [],
+            items: state.created ? [...state.extra, state.current] : [],
             nextCursor: url.searchParams.has('cursor')
               ? null
               : state.created
@@ -414,8 +427,41 @@ test('shows an unread dot and keeps the sound mute preference after reloading th
   await expect(page.getByRole('img', { name: 'Unread' })).toBeVisible();
   await expect(page.getByText(/Ticket #12345678/)).toBeVisible();
   const mute = page.getByRole('button', { name: 'Mute support sounds' });
-  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await expect(mute).toBeVisible();
   await mute.click();
+  const unmute = page.getByRole('button', { name: 'Unmute support sounds' });
+  await expect(unmute).toBeVisible();
   await page.goto(fixture());
-  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(unmute).toBeVisible();
+});
+
+test('updates the live conversation list in place and plays the incoming sound', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override createOscillator() {
+        document.documentElement.dataset.supportSound = 'played';
+        return super.createOscillator();
+      }
+    };
+  });
+  let release!: () => void;
+  const listGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const state = await scenario(page, { listGate });
+  await page.goto(fixture());
+  const list = page.locator('.support-ticket-list');
+  await expect(list).toBeVisible();
+  await list.evaluate((element) => element.setAttribute('data-mounted-list', 'yes'));
+  await page.getByRole('button', { name: 'Mute support sounds' }).click();
+  await page.getByRole('button', { name: 'Unmute support sounds' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-support-sound', 'played');
+  state.extra.push({ ...ticket(), id: ids.other, subject: 'New incoming conversation', unread: 1 });
+  release();
+  await expect(list.locator('li').first()).toContainText('New incoming conversation');
+  await expect(list.locator('li').first().getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(list).toHaveAttribute('data-mounted-list', 'yes');
+  await expect(page.locator('html')).toHaveAttribute('data-support-sound', 'played');
 });

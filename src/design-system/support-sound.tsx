@@ -1,3 +1,4 @@
+import { Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './button';
 
@@ -12,14 +13,18 @@ export function SupportSoundToggle({
   return (
     <Button
       tone="quiet"
-      aria-pressed={isMuted}
       onClick={() => {
         const next = !isMuted;
         saveMuted(next);
         setMuted(next);
       }}
     >
-      Mute support sounds
+      {isMuted ? (
+        <VolumeX size={16} aria-hidden="true" />
+      ) : (
+        <Volume2 size={16} aria-hidden="true" />
+      )}
+      {isMuted ? 'Unmute support sounds' : 'Mute support sounds'}
     </Button>
   );
 }

@@ -188,7 +188,13 @@ export function StaffThread({
               Assignment:{' '}
               {data.ticket.assigneeId === client.access.getSnapshot().staff?.id
                 ? 'You'
-                : (data.ticket.assigneeId ?? 'Unassigned')}
+                : !data.ticket.assigneeId
+                  ? 'Unassigned'
+                  : data.ticket.assigneeRole === 'OWNER_ADMIN'
+                    ? 'Owner'
+                    : data.ticket.assigneeRole === 'SUPPORT'
+                      ? 'Support'
+                      : 'Staff member'}
             </span>
           </div>
           <div className="staff-work-columns">

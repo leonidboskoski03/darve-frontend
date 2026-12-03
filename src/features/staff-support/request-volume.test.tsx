@@ -92,7 +92,11 @@ it.each([false, true])('counts page load/reload and an idle minute (ticket=%s)',
           new ReadableStream<Uint8Array>({
             start(c) {
               push = c;
-              c.enqueue(hint('resync_required'));
+              c.enqueue(
+                open
+                  ? hint('resync_required')
+                  : new TextEncoder().encode('event: resync_required\ndata: {}\n\n'),
+              );
             },
           }),
           { headers: { 'Content-Type': 'text/event-stream' } },
@@ -100,10 +104,8 @@ it.each([false, true])('counts page load/reload and an idle minute (ticket=%s)',
       let data: unknown;
       let status = 200;
       if (path.endsWith('/session')) data = staffSession();
-      else if (path.endsWith('/email-code')) {
-        data = errorBody();
-        status = 401;
-      } else if (path.endsWith('/availability')) data = { available: false, revision: 1 };
+      else if (path.endsWith('/email-code')) data = { state: 'none_pending' };
+      else if (path.endsWith('/availability')) data = { available: false, revision: 1 };
       else if (path.endsWith('/tickets')) data = { items: [], nextCursor: null };
       else if (path.endsWith('/messages')) data = { items: [], nextCursor: null };
       else if (path.endsWith('/coins')) {
@@ -139,10 +141,12 @@ it.each([false, true])('counts page load/reload and an idle minute (ticket=%s)',
       await flush();
     });
     const load = paths.length;
-    expect(load).toBe(open ? 8 : 4);
+    expect(load).toBe(open ? 8 : 5);
     for (let n = 0; n < 6; n++)
       await act(async () => {
-        if (open) push.enqueue(hint('heartbeat'));
+        push.enqueue(
+          open ? hint('heartbeat') : new TextEncoder().encode('event: heartbeat\ndata: {}\n\n'),
+        );
         await vi.advanceTimersByTimeAsync(10000);
         await flush();
       });
@@ -173,8 +177,8 @@ it('shows useful rows and claims in one click with an audited default reason', a
         typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
       ).pathname;
       if (path.endsWith('/email-code'))
-        return new Response(JSON.stringify(errorBody()), {
-          status: 401,
+        return new Response(JSON.stringify(envelope({ state: 'none_pending' })), {
+          status: 200,
           headers: { 'content-type': 'application/json' },
         });
       let data: unknown = path.endsWith('/session')
@@ -266,8 +270,8 @@ it('keeps a reply draft across hide/show but clears it when the session is revok
         typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
       ).pathname;
       if (path.endsWith('/email-code'))
-        return new Response(JSON.stringify(errorBody()), {
-          status: 401,
+        return new Response(JSON.stringify(envelope({ state: 'none_pending' })), {
+          status: 200,
           headers: { 'content-type': 'application/json' },
         });
       if (path.endsWith('/events'))

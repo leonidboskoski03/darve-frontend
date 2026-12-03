@@ -76,7 +76,7 @@ async function scenario(
       return;
     }
     if (url.pathname.endsWith('/auth/email-code')) {
-      await json(route, errorBody(), 401);
+      await json(route, envelope({ state: 'none_pending' }));
       return;
     }
     if (req.method() === 'GET') {

@@ -29,7 +29,14 @@ const json = (route: Route, body: unknown, status = 200) =>
   });
 async function scenario(
   page: Page,
-  { owner = false, ownerCoins = false, lost = false, lostStatus = false, denied = false } = {},
+  {
+    owner = false,
+    ownerCoins = false,
+    lost = false,
+    lostStatus = false,
+    denied = false,
+    listGate = undefined as Promise<void> | undefined,
+  } = {},
 ) {
   const messages: ReturnType<typeof message>[] = [
     { ...message(), author: 'streamer', body: 'Synthetic creator question' },
@@ -37,6 +44,7 @@ async function scenario(
   const notes: ReturnType<typeof message>[] = [{ ...message(), body: 'Synthetic private note' }];
   const state = {
     current: ticket(),
+    extra: [] as ReturnType<typeof ticket>[],
     available: false,
     availabilityRevision: 0,
     messages,
@@ -62,7 +70,7 @@ async function scenario(
       return;
     }
     if (url.pathname.endsWith('/auth/email-code')) {
-      await json(route, errorBody(), 401);
+      await json(route, envelope({ state: 'none_pending' }));
       return;
     }
     if (state.denied && url.pathname.startsWith('/admin/v1/support/tickets/')) {
@@ -71,6 +79,20 @@ async function scenario(
     }
     if (req.method() === 'GET') {
       state.reads.push(url.pathname + url.search);
+      if (
+        url.pathname === '/admin/v1/support/tickets/events' ||
+        url.pathname === '/admin/v1/support/queue/events'
+      ) {
+        await listGate;
+        await route.fulfill({
+          headers: cors,
+          contentType: 'text/event-stream',
+          body:
+            'retry: 30000\n\nevent: resync_required\ndata: {}\n\n' +
+            (listGate ? 'event: changed\ndata: {"incoming":true}\n\n' : ''),
+        });
+        return;
+      }
       if (url.pathname.endsWith('/events')) {
         await route.fulfill({
           headers: cors,
@@ -97,7 +119,7 @@ async function scenario(
       else if (url.pathname.endsWith('/queue'))
         await json(route, envelope({ items: [queue()], nextCursor: null }));
       else if (url.pathname.endsWith('/tickets'))
-        await json(route, envelope({ items: [state.current], nextCursor: null }));
+        await json(route, envelope({ items: [...state.extra, state.current], nextCursor: null }));
       else if (url.pathname.endsWith('/context-options'))
         await json(
           route,
@@ -178,6 +200,7 @@ async function scenario(
       state.current.staffRevision++;
     } else if (url.pathname.endsWith('/reassignments')) {
       state.current.assigneeId = String(input.assigneeId);
+      state.current.assigneeRole = 'SUPPORT';
       state.current.authorityRevision++;
       state.current.staffRevision++;
     }
@@ -229,7 +252,13 @@ test('availability opt-in and reviewed queue claim use current revisions without
   await expect(page.getByText('Available for new tickets', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Unassigned queue', exact: true }).click();
   await page.getByRole('button', { name: 'Edit claim reason', exact: true }).click();
-  expect(state.reads.some((path) => path.startsWith('/admin/v1/support/tickets/'))).toBe(false);
+  expect(
+    state.reads.some(
+      (path) =>
+        path.startsWith('/admin/v1/support/tickets/') &&
+        path !== '/admin/v1/support/tickets/events',
+    ),
+  ).toBe(false);
   await page
     .getByLabel('Claim reason (optional)', { exact: true })
     .fill('Reviewed queue assignment');
@@ -364,7 +393,7 @@ test('Support cannot see reassignment while owner administrator confirms the exa
     })
     .check();
   await page.getByRole('button', { name: 'Confirm reassignment', exact: true }).click();
-  await expect(page.getByText('Assignment: ' + ids.other, { exact: true })).toBeVisible();
+  await expect(page.getByText('Assignment: Support', { exact: true })).toBeVisible();
   expect(state.writes[0]?.body).toMatchObject({
     assigneeId: ids.other,
     expectedAuthorityRevision: 5,
@@ -434,4 +463,43 @@ test('opens the ticket creator’s coin account without reloading the staff port
     'http://127.0.0.1:4175/coins?view=account&owner=' + state.current.ownerId,
   );
   await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes');
+});
+
+test('updates the live conversation list in place and plays the incoming sound', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override createOscillator() {
+        document.documentElement.dataset.supportSound = 'played';
+        return super.createOscillator();
+      }
+    };
+  });
+  let release!: () => void;
+  const listGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const state = await scenario(page, { listGate });
+  await page.goto(fixture());
+  const list = page.locator('.staff-work-tickets');
+  await expect(list).toBeVisible();
+  await list.evaluate((element) => element.setAttribute('data-mounted-list', 'yes'));
+  await page.getByRole('button', { name: 'Mute support sounds' }).click();
+  await page.getByRole('button', { name: 'Unmute support sounds' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-support-sound', 'played');
+  state.extra.push({ ...ticket(), id: ids.other, subject: 'New incoming conversation', unread: 1 });
+  release();
+  await expect(list.locator('li').first()).toContainText('New incoming conversation');
+  await expect(list.locator('li').first().getByRole('img', { name: 'Unread' })).toBeVisible();
+  await expect(list).toHaveAttribute('data-mounted-list', 'yes');
+  await expect(page.locator('html')).toHaveAttribute('data-support-sound', 'played');
+});
+
+test('shows the assignee role without exposing another staff member’s ID', async ({ page }) => {
+  const state = await scenario(page, { owner: true });
+  state.current.assigneeRole = 'SUPPORT';
+  await open(page);
+  await expect(page.getByText('Assignment: Support', { exact: true })).toBeVisible();
+  await expect(page.locator('.staff-work-ticket-meta')).not.toContainText(ids.agent);
 });

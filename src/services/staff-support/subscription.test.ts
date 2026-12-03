@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createStaffAccess, type StaffAccess } from '@/services/staff-access/index';
-import { staffSession, envelope, errorBody } from './fixture.test-helper';
+import { staffSession, envelope } from './fixture.test-helper';
 import { subscribeStaffSupport } from './subscription';
 import { ids } from './fixture.test-helper';
 const active: StaffAccess[] = [];
@@ -38,10 +38,12 @@ async function setup(
     authorizationEndpoint: 'https://identity.example.test/authorize',
     fetcher: vi.fn<typeof fetch>().mockImplementation(() =>
       Promise.resolve(
-        new Response(JSON.stringify(++reading === 1 ? envelope(staffSession()) : errorBody()), {
-          status: reading === 1 ? 200 : 401,
-          headers: { 'content-type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify(envelope(++reading === 1 ? staffSession() : { state: 'none_pending' })),
+          {
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
       ),
     ),
   });
