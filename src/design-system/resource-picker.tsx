@@ -1,8 +1,10 @@
 import { useId } from 'react';
 import { Button } from './button';
+import { supportContextLabel, type SupportContextKind } from '@/shared/support-context-label';
 
 export function ResourcePicker({
   items,
+  contextKind,
   loading,
   fetching,
   error,
@@ -15,6 +17,7 @@ export function ResourcePicker({
   disabled,
 }: {
   items: { id: string; label: string; occurredAt: string }[];
+  contextKind?: SupportContextKind;
   loading: boolean;
   fetching: boolean;
   error: boolean;
@@ -46,7 +49,7 @@ export function ResourcePicker({
           <option value="">Choose a resource</option>
           {[...available.values()].map((item) => (
             <option key={item.id} value={item.id}>
-              {item.label}
+              {contextKind ? supportContextLabel({ ...item, kind: contextKind }) : item.label}
             </option>
           ))}
         </select>

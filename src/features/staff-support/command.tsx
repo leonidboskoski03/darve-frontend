@@ -14,7 +14,7 @@ export function CommandResult({ command }: { command: ReturnType<typeof useStaff
           <p>
             {command.held
               ? 'The result is unconfirmed. Keep this page open and retry only this exact held request. Do not prepare a replacement.'
-              : staffError(command.error)}
+              : staffError(command.error, command.contextAdd)}
           </p>
           {command.held ? (
             <Button

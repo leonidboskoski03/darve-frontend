@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "a21ae0103fbe5b1febec7a4ed6dfec1bc8d05aef",
-  "status": "Includes the paged staff coin directory and enriched ledger, staff display names, and support context labels.",
+  "sourceRevision": "0275fb6b41d8478c56481c925307eead95143019",
+  "status": "Includes source timestamps on attached support contexts in creator and staff ticket payloads.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",

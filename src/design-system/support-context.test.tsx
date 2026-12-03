@@ -36,3 +36,39 @@ it('requires confirmation and supplies an editable default removal reason', () =
   fireEvent.click(screen.getByRole('button', { name: 'Confirm removal' }));
   expect(remove).toHaveBeenCalledExactlyOnceWith('Remove linked context');
 });
+
+it('distinguishes rounds with the same title and day using local time in the picker', () => {
+  const label = 'Test Darve · Counter-Strike · 2026-12-01';
+  const format = new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const items = ['2026-12-01T12:05:00Z', '2026-12-01T12:55:00Z'].map((occurredAt, index) => ({
+    id: String(index),
+    label,
+    occurredAt,
+  }));
+  render(
+    <ResourcePicker
+      items={items}
+      contextKind="round"
+      loading={false}
+      fetching={false}
+      error={false}
+      hasMore={false}
+      onMore={() => {}}
+      onRetry={() => {}}
+      value=""
+      onChange={() => {}}
+      disabled={false}
+    />,
+  );
+  for (const item of items) {
+    const name = 'Test Darve · Counter-Strike · ' + format.format(new Date(item.occurredAt));
+    expect(screen.getByRole('option', { name })).toBeVisible();
+  }
+  expect(screen.queryByRole('option', { name: /2026-12-01/ })).not.toBeInTheDocument();
+});

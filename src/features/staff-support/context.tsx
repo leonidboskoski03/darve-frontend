@@ -49,6 +49,7 @@ export function StaffContextPicker({
       </label>
       <ResourcePicker
         key={kind}
+        contextKind={kind}
         {...options}
         excluded={ticket.contexts.filter((item) => item.kind === kind).map((item) => item.id)}
         value={id}

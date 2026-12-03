@@ -25,7 +25,8 @@ export function useSupportCommand(
   }, []);
   const [busy, setBusy] = useState(false);
   const [held, setHeld] = useState<SupportAttempt | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ problem: unknown; contextAdd?: boolean } | null>(null);
+  const error = failure?.problem;
   const [notice, setNotice] = useState('');
   const [cooling, setCooling] = useState(false);
   useEffect(() => {
@@ -38,7 +39,7 @@ export function useSupportCommand(
     if (busy || cooling || (held && held !== attempt)) return;
     setBusy(true);
     setHeld(attempt);
-    setError(null);
+    setFailure(null);
     setNotice('');
     try {
       const result = await client.execute(attempt);
@@ -70,7 +71,10 @@ export function useSupportCommand(
       onConfirmed(result.ticketId, attempt.kind, sent);
     } catch (problem) {
       if (client.scope.signal.aborted || !mounted.current) return;
-      setError(problem);
+      setFailure({
+        problem,
+        contextAdd: attempt.kind === 'context' && attempt.body.operation === 'add',
+      });
       setCooling(client.retryDelay() > 0);
       if (!uncertainSupport(problem)) {
         setHeld(null);
@@ -87,7 +91,7 @@ export function useSupportCommand(
     try {
       void send(prepare());
     } catch (problem) {
-      setError(problem);
+      setFailure({ problem });
       setCooling(client.retryDelay() > 0);
     }
   };
@@ -97,6 +101,7 @@ export function useSupportCommand(
     busy,
     held,
     error,
+    contextAdd: failure?.contextAdd,
     notice,
     cooling,
     retry: () => {

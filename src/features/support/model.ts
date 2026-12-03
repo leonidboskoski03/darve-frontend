@@ -13,13 +13,15 @@ export const ticketReference = (ticket: SupportTicket) =>
   `${categoryLabels[ticket.category]} · ${ticketCode(ticket.id)}`;
 export const ticketLabel = (ticket: SupportTicket) =>
   ticket.subject || categoryLabels[ticket.category];
-export function errorCopy(error: unknown) {
+export function errorCopy(error: unknown, contextAdd = false) {
   if (!(error instanceof SupportError)) return 'Support is unavailable. Try refreshing this view.';
   if (error.problem.status === 401 || error.problem.category === 'authority')
     return 'Darve could not authorize this support action.';
   if (error.problem.status === 403 || error.problem.status === 404)
     return 'This support conversation is unavailable to your account.';
-  if (error.problem.status === 409)
+  if (contextAdd && error.problem.code === 'CONFLICT')
+    return 'This item is already attached to the ticket';
+  if (error.problem.code === 'STALE_VERSION')
     return 'The conversation changed or its page expired. Refresh and review the current information.';
   if (error.problem.status === 429)
     return 'Support requests are temporarily limited. Wait before trying again.';

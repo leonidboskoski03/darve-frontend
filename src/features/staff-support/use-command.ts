@@ -20,9 +20,10 @@ export function useStaffCommand(
   }, []);
   const [held, setHeld] = useState<StaffAttempt | null>(null),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState<unknown>(null),
+    [failure, setFailure] = useState<{ problem: unknown; contextAdd?: boolean } | null>(null),
     [notice, setNotice] = useState(''),
     [cooling, setCooling] = useState(false);
+  const error = failure?.problem;
   useEffect(() => {
     if (!error) return;
     const timer = setTimeout(() => setCooling(false), client.retryDelay());
@@ -32,7 +33,7 @@ export function useStaffCommand(
     if (busy || cooling || (held && held !== attempt)) return;
     setHeld(attempt);
     setBusy(true);
-    setError(null);
+    setFailure(null);
     setNotice('');
     try {
       let sent: { message: StaffMessage; revision: number } | undefined;
@@ -45,7 +46,10 @@ export function useStaffCommand(
       onConfirmed(id, sent);
     } catch (problem) {
       if (!alive.current || client.scope.signal.aborted) return;
-      setError(problem);
+      setFailure({
+        problem,
+        contextAdd: attempt.kind === 'context' && attempt.body.operation === 'add',
+      });
       setCooling(client.retryDelay() > 0);
       if (!staffSupportUncertain(problem)) {
         setHeld(null);
@@ -63,6 +67,7 @@ export function useStaffCommand(
     busy,
     blocked: busy || held !== null || cooling,
     error,
+    contextAdd: failure?.contextAdd,
     notice,
     held,
     cooling,
@@ -71,7 +76,7 @@ export function useStaffCommand(
       try {
         void execute(prepare());
       } catch (problem) {
-        setError(problem);
+        setFailure({ problem });
       }
     },
     retry: () => {
