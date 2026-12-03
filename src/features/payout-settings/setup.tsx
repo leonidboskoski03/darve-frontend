@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import { SearchSelect } from '@/design-system/search-select';
 import { receivingUncertain, type ReceivingAttempt } from '@/services/receiving/index';
 import {
   flowProvider,
@@ -11,6 +12,7 @@ import {
   type Client,
   type Flow,
 } from './model';
+import { likelyStripeCountry, stripeCountryOptions } from './stripe-countries';
 
 type Attempt = { [F in Flow]: ReceivingAttempt<F> }[Flow];
 type Handoff = { url: string; deadline: number | null };
@@ -46,8 +48,14 @@ export function SetupReview({
   onProviderHandoff?: (() => void) | undefined;
   closeLabel?: string;
 }) {
-  const [country, setCountry] = useState(existingCountry ?? '');
+  // Only a new Stripe account needs the country up front: Stripe fixes it at creation.
+  // Linking an account or PayPal setup takes the country from the provider.
+  const asksCountry = flow === 'stripe' && !existingCountry;
+  const asksConsent = flow === 'paypal';
+  const countryLabel = useId();
+  const [country, setCountry] = useState(existingCountry ?? likelyStripeCountry());
   const [confirmed, setConfirmed] = useState(false);
+  const ready = (!asksConsent || confirmed) && (!asksCountry || /^[A-Z]{2}$/.test(country));
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,18 +69,17 @@ export function SetupReview({
   };
 
   async function submit() {
-    if (busy || (attempt ? !uncertain : !confirmed || !allowed || !/^[A-Z]{2}$/.test(country)))
-      return;
+    if (busy || (attempt ? !uncertain : !ready || !allowed)) return;
     setBusy(true);
     setProblem('');
     try {
       const reviewed =
         attempt ??
         (flow === 'paypal'
-          ? client.preparePayPal(country, confirmed)
+          ? client.preparePayPal(existingCountry, confirmed)
           : flow === 'stripe'
             ? client.prepareStripe(country)
-            : client.prepareStripeExisting(country));
+            : client.prepareStripeExisting(existingCountry));
       setAttempt(reviewed);
       const result = await start(client, reviewed);
       if (client.scope.signal.aborted) return;
@@ -115,7 +122,11 @@ export function SetupReview({
     <Dialog
       open={open}
       title={title}
-      description="Review your country and the provider action. This setup uses the test environment."
+      description={
+        asksCountry
+          ? 'Choose the country of your Stripe account. This setup uses the test environment.'
+          : 'This setup uses the test environment.'
+      }
       onDismiss={close}
     >
       <form
@@ -125,35 +136,35 @@ export function SetupReview({
           void submit();
         }}
       >
-        <label>
-          <span>Account country code</span>
-          <input
-            value={country}
-            onChange={(event) => setCountry(event.target.value.toUpperCase())}
-            disabled={busy || !!attempt || !!existingCountry}
-            autoComplete="off"
-            maxLength={2}
-            pattern="[A-Z]{2}"
-            required
-            placeholder="US"
-          />
-          <span className="payout-hint">
-            Use the two-letter country code for your provider account, such as US or PL.
-          </span>
-        </label>
-        <label className="payout-check">
-          <input
-            type="checkbox"
-            checked={confirmed}
-            disabled={busy || !!attempt}
-            onChange={(event) => setConfirmed(event.target.checked)}
-          />
-          <span>
-            {flow === 'paypal'
-              ? 'I consent to sharing the information required for PayPal seller setup and have reviewed the country above.'
-              : 'I have reviewed the country and want to start this Stripe test setup.'}
-          </span>
-        </label>
+        {asksCountry ? (
+          <div className="payout-country">
+            <span id={countryLabel}>Country</span>
+            <SearchSelect
+              value={country}
+              options={stripeCountryOptions()}
+              onChange={setCountry}
+              disabled={busy || !!attempt}
+              placeholder="Choose your country"
+              searchLabel="Search countries"
+              emptyLabel="Stripe doesn't support that country"
+              aria-labelledby={countryLabel}
+            />
+            <span className="payout-hint">
+              Stripe sets this once and it can't be changed later.
+            </span>
+          </div>
+        ) : null}
+        {asksConsent ? (
+          <label className="payout-check">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              disabled={busy || !!attempt}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
+            <span>I consent to sharing the information required for PayPal seller setup.</span>
+          </label>
+        ) : null}
         {problem ? <p role="alert">{problem}</p> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {!allowed && !attempt ? (
@@ -173,11 +184,7 @@ export function SetupReview({
         ) : null}
         <div className="payout-actions">
           {!attempt || uncertain ? (
-            <Button
-              type="submit"
-              busy={busy}
-              disabled={!attempt && (!allowed || !confirmed || !/^[A-Z]{2}$/.test(country))}
-            >
+            <Button type="submit" busy={busy} disabled={!attempt && (!allowed || !ready)}>
               {uncertain ? 'Retry same setup' : 'Confirm setup'}
             </Button>
           ) : null}
