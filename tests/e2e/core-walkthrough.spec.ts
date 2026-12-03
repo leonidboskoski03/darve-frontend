@@ -142,6 +142,7 @@ async function scenario(page: Page, accepted = false) {
     ) {
       // The wizard links an existing seller account; PayPal reports its country.
       expect(request.postDataJSON()).toEqual({ shareDataConsent: true });
+      state.paypal = 'pending';
       return reply(
         route,
         envelope({
@@ -665,6 +666,7 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
   await page.setViewportSize({ width: mobile ? 375 : 1280, height: 820 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const state = await scenario(page);
+  state.paypal = 'revoked';
   let accept!: () => void;
   state.acceptGate = new Promise<void>((resolve) => {
     accept = resolve;
@@ -726,6 +728,7 @@ test('wizard links PayPal in a new tab with one consent, then checks it on retur
 }) => {
   const state = await scenario(page, true);
   state.wizardHandoff = true;
+  state.paypal = 'revoked';
   await page
     .context()
     .route('https://www.sandbox.paypal.com/bizsignup/partner/entry?*', (route) =>
@@ -754,6 +757,13 @@ test('wizard links PayPal in a new tab with one consent, then checks it on retur
   ]);
 });
 
+test('wizard checks a PayPal link left pending by an earlier visit once', async ({ page }) => {
+  const state = await scenario(page, true);
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await expect(page.getByRole('button', { name: /PayPal connected/ })).toBeVisible();
+  expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/refresh']);
+});
+
 test('a Stripe link started in the wizard returns there with its reason', async ({ page }) => {
   await scenario(page, true);
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
@@ -768,6 +778,7 @@ test('wizard restarts a PayPal setup begun in an earlier sign-in, then links', a
   const state = await scenario(page, true);
   state.wizardHandoff = true;
   state.paypalConflict = true;
+  state.paypal = 'revoked';
   let paypalVisits = 0;
   await page
     .context()
@@ -798,6 +809,7 @@ test('wizard links an existing Stripe account in one click without asking for a 
 }) => {
   const state = await scenario(page, true);
   state.stripeLink = true;
+  state.paypal = 'revoked';
   let stripeVisits = 0;
   await page.context().route('https://connect.stripe.com/oauth/authorize?*', async (route) => {
     stripeVisits += 1;
@@ -818,6 +830,7 @@ test('wizard checks a stuck Stripe link under the same label, then links', async
   const state = await scenario(page, true);
   state.stripeLink = true;
   state.stripeStuck = true;
+  state.paypal = 'revoked';
   await page
     .context()
     .route('https://connect.stripe.com/oauth/authorize?*', (route) =>

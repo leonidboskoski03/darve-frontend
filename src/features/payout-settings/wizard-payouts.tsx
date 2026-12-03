@@ -98,17 +98,21 @@ export function WizardPayouts({
   const [handedOff, setHandedOff] = useState<Provider | null>(null);
   const awaiting = useRef<Provider | null>(null);
   const checking = useRef(false);
+  // A PayPal link left pending by an earlier visit is checked once when the step opens.
+  const pendingChecked = useRef(false);
   useEffect(() => {
-    const check = async () => {
-      const provider = awaiting.current;
+    const check = async (provider = awaiting.current) => {
       if (!provider || document.hidden || checking.current) return;
       checking.current = true;
       try {
-        if (provider === 'paypal' && queries.paypal.data?.status.state === 'pending')
-          await client.refreshPayPal().catch(() => undefined);
+        let reading = (await queries[provider].refetch()).data;
         if (client.scope.signal.aborted) return;
-        const reading = (await queries[provider].refetch()).data;
-        if (action(provider, reading).kind === 'connected') {
+        if (provider === 'paypal' && reading?.status.state === 'pending') {
+          await client.refreshPayPal().catch(() => undefined);
+          if (client.scope.signal.aborted) return;
+          reading = (await queries.paypal.refetch()).data;
+        }
+        if (action(provider, reading).kind === 'connected' && awaiting.current === provider) {
           awaiting.current = null;
           setHandedOff(null);
         }
@@ -116,6 +120,10 @@ export function WizardPayouts({
         checking.current = false;
       }
     };
+    if (!pendingChecked.current && queries.paypal.data?.status.state === 'pending') {
+      pendingChecked.current = true;
+      void check('paypal');
+    }
     const onFocus = () => void check();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
