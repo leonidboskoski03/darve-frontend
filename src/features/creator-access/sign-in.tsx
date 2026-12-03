@@ -62,8 +62,8 @@ export function SignIn({
       <AccessError error={authorization.error} />
       {authorization.isSuccess ? <p role="status">Opening the provider’s sign-in page…</p> : null}
       <p className="creator-note">
-        Signing in does not accept account terms, enable chat reading or allow DarveBot to post.
-        Each permission is handled separately.
+        Signing in also lets Darve read your chat, so viewers&apos; #darve ideas reach you. Account
+        terms and DarveBot posting are asked separately.
       </p>
     </section>
   );
