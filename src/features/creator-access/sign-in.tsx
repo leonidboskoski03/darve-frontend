@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
@@ -10,10 +11,15 @@ export function SignIn({
   client,
   disabledReason,
   beforeSignIn,
+  startProvider = null,
+  onStartProvider,
 }: {
   client: CreatorAccessClient | null;
   disabledReason?: string;
   beforeSignIn?: (() => void) | undefined;
+  /** Provider already chosen in the landing Connect menu; its sign-in starts once on arrival. */
+  startProvider?: Provider | null | undefined;
+  onStartProvider?: (() => void) | undefined;
 }) {
   const authorization = useMutation({
     mutationFn: (provider: Provider) =>
@@ -24,6 +30,24 @@ export function SignIn({
       }),
     retry: false,
   });
+  const { reset } = authorization;
+  // Back from the provider can restore this page from the browser cache with the
+  // buttons still locked; unlock them so the creator can choose again.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, [reset]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startProvider || !client || started.current) return;
+    started.current = true;
+    beforeSignIn?.();
+    onStartProvider?.();
+    authorization.mutate(startProvider);
+  }, [authorization, beforeSignIn, client, onStartProvider, startProvider]);
   return (
     <section className="creator-card creator-card--narrow" aria-labelledby="connect-title">
       <Brand />

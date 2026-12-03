@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { Navigate, useLocation, useMatch } from 'react-router-dom';
+import { Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { CreatorAccess } from '@/features/creator-access/index';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import {
@@ -10,10 +10,27 @@ import {
 } from '@/services/identity-navigation/index';
 import { creatorEntry } from './creator-entry';
 
+const startableProviders = ['twitch', 'youtube', 'kick'] as const;
+
 function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: string }) {
   const { controller: session, snapshot } = useCreatorSession();
-  const { search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const signInEntry = useMatch('/authorize');
+  // The landing Connect menu already asked which provider. Sign-in starts it once;
+  // the choice then leaves the address so Back from the provider does not restart it.
+  const chosen = new URLSearchParams(search).get('provider');
+  const startProvider = signInEntry
+    ? (startableProviders.find((provider) => provider === chosen) ?? null)
+    : null;
+  const clearProvider = () => {
+    const query = new URLSearchParams(search);
+    query.delete('provider');
+    void navigate(
+      { pathname, search: query.size ? '?' + query.toString() : '', hash },
+      { replace: true },
+    );
+  };
   const returnTo = signInEntry
     ? safeCreatorReturn(new URLSearchParams(search).get('returnTo'))
     : null;
@@ -37,6 +54,8 @@ function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: strin
           : null
       }
       beforeSignIn={() => rememberCreatorReturn(returnTo)}
+      startProvider={startProvider}
+      onStartProvider={clearProvider}
       mode={mode}
     />
   );

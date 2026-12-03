@@ -19,7 +19,7 @@ test('standalone landing is keyboard reachable, responsive and exposes the real 
   for (const provider of ['Twitch', 'YouTube', 'Kick']) {
     const link = page.getByRole('link', { name: `Connect with ${provider}` });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', '/authorize');
+    await expect(link).toHaveAttribute('href', '/authorize?provider=' + provider.toLowerCase());
   }
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Connect with Twitch' })).toBeFocused();
@@ -48,7 +48,7 @@ test('standalone landing is keyboard reachable, responsive and exposes the real 
   ).toEqual([]);
   await connect.click();
   await page.getByRole('link', { name: 'Connect with Twitch' }).click();
-  await expect(page).toHaveURL('/authorize');
+  await expect(page).toHaveURL(/\/authorize/);
 });
 
 test('unknown deep links render a real not-found page and navigate back', async ({ page }) => {

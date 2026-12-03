@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createCreatorAccessClient } from '@/services/creator-access/index';
+import { createCreatorAccessClient, type Provider } from '@/services/creator-access/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { Starfield } from '@/design-system/starfield';
 import { Button } from '@/design-system/button';
@@ -15,10 +15,14 @@ function ConfiguredAccess({
   runtime,
   mode,
   beforeSignIn,
+  startProvider,
+  onStartProvider,
 }: {
   runtime: Runtime;
   mode: 'connect' | 'terms';
   beforeSignIn?: (() => void) | undefined;
+  startProvider?: Provider | null | undefined;
+  onStartProvider?: (() => void) | undefined;
 }) {
   const { origin, session, snapshot } = runtime;
   const client = useMemo(() => createCreatorAccessClient({ origin, session }), [origin, session]);
@@ -65,7 +69,12 @@ function ConfiguredAccess({
             Your session expired. Sign in again to continue.
           </p>
         ) : null}
-        <SignIn client={client} beforeSignIn={beforeSignIn} />
+        <SignIn
+          client={client}
+          beforeSignIn={beforeSignIn}
+          startProvider={startProvider}
+          onStartProvider={onStartProvider}
+        />
       </>
     );
   if (mode === 'terms' || snapshot.user?.termsStatus.status !== 'accepted')
@@ -77,11 +86,15 @@ export function CreatorAccess({
   notice,
   mode,
   beforeSignIn,
+  startProvider,
+  onStartProvider,
 }: {
   runtime: Runtime | null;
   notice: string | null;
   mode: 'connect' | 'terms';
   beforeSignIn?: (() => void) | undefined;
+  startProvider?: Provider | null | undefined;
+  onStartProvider?: (() => void) | undefined;
 }) {
   return (
     <div className="creator-access">
@@ -92,7 +105,13 @@ export function CreatorAccess({
         </p>
       ) : null}
       {runtime ? (
-        <ConfiguredAccess runtime={runtime} mode={mode} beforeSignIn={beforeSignIn} />
+        <ConfiguredAccess
+          runtime={runtime}
+          mode={mode}
+          beforeSignIn={beforeSignIn}
+          startProvider={startProvider}
+          onStartProvider={onStartProvider}
+        />
       ) : (
         <SignIn
           client={null}
