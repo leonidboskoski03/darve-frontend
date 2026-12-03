@@ -44,6 +44,7 @@ async function scenario(page: Page, accepted = false) {
     overlayExists: false,
     acceptGate: null as Promise<void> | null,
     wizardHandoff: false,
+    stripeLink: false,
     mutations: [] as string[],
     unexpected: [] as string[],
     errors: [] as string[],
@@ -119,7 +120,8 @@ async function scenario(page: Page, accepted = false) {
       path === '/api/payment-accounts/paypal/onboarding' &&
       method === 'POST'
     ) {
-      expect(request.postDataJSON()).toEqual({ country: 'US', shareDataConsent: true });
+      // The wizard links an existing seller account; PayPal reports its country.
+      expect(request.postDataJSON()).toEqual({ shareDataConsent: true });
       return reply(
         route,
         envelope({
@@ -137,6 +139,25 @@ async function scenario(page: Page, accepted = false) {
           url: 'https://www.sandbox.paypal.com/bizsignup/partner/entry?fixture=1',
         }),
       );
+    }
+    if (
+      state.stripeLink &&
+      path === '/api/payment-accounts/stripe/oauth/start' &&
+      method === 'POST'
+    ) {
+      expect(request.postDataJSON()).toEqual({});
+      return reply(route, {
+        data: {
+          state: 'authorization_required',
+          nextAction: {
+            type: 'redirect',
+            url:
+              'https://connect.stripe.com/oauth/authorize?fixture=1&redirect_uri=' +
+              encodeURIComponent(api + '/api/payment-accounts/stripe/oauth/callback'),
+          },
+          expiresAt: new Date(Date.now() + 60000).toISOString(),
+        },
+      });
     }
     if (!state.signedIn) return reply(route, failure(), 401);
     if (
@@ -214,9 +235,11 @@ async function scenario(page: Page, accepted = false) {
         envelope({
           environment: 'test',
           state: stripe
-            ? state.stripeOnboarding
-              ? 'restricted'
-              : 'unconfigured'
+            ? state.stripeLink
+              ? 'not_connected'
+              : state.stripeOnboarding
+                ? 'restricted'
+                : 'unconfigured'
             : state.paypalExpired
               ? 'unavailable'
               : state.paypal,
@@ -612,7 +635,7 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(issue).toBeVisible();
     await next.click();
-    await expect(page.getByRole('button', { name: 'Continue PayPal setup' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue linking PayPal' })).toBeDisabled();
     await audit(page);
     await page.getByRole('button', { name: 'Skip for now' }).click();
 
@@ -629,7 +652,7 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
   }
 });
 
-test('wizard reuses reviewed PayPal onboarding and offers Continue setup on return', async ({
+test('wizard links PayPal with one consent and no country, then offers Continue setup on return', async ({
   page,
 }) => {
   const state = await scenario(page, true);
@@ -641,13 +664,32 @@ test('wizard reuses reviewed PayPal onboarding and offers Continue setup on retu
     }),
   );
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
-  await page.getByRole('button', { name: 'Continue PayPal setup' }).click();
+  const paypal = page.getByRole('button', { name: 'Continue linking PayPal' });
+  await expect(paypal).toBeDisabled();
   await page.getByRole('checkbox', { name: /I consent/ }).check();
-  await page.getByRole('button', { name: 'Confirm setup' }).click();
-  await page.getByRole('link', { name: /Continue to PayPal/ }).click();
+  await paypal.click();
   await expect(page).toHaveURL(/\/account\/payments$/);
   await page.getByRole('link', { name: 'Continue setup' }).click();
   await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
   await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
   expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/onboarding']);
+});
+
+test('wizard links an existing Stripe account in one click without asking for a country', async ({
+  page,
+}) => {
+  const state = await scenario(page, true);
+  state.stripeLink = true;
+  let stripeVisits = 0;
+  await page.route('https://connect.stripe.com/oauth/authorize?*', async (route) => {
+    stripeVisits += 1;
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe</title>' });
+  });
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await expect(page.getByText(/Already have Stripe or PayPal\? Link it here\./)).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Link Stripe account' }).click();
+  await expect(page).toHaveTitle('Stripe');
+  expect(stripeVisits).toBe(1);
+  expect(state.mutations).toEqual(['POST /api/payment-accounts/stripe/oauth/start']);
 });

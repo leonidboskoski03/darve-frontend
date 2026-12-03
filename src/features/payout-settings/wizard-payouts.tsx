@@ -1,29 +1,45 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { NavigationLink } from '@/design-system/navigation-link';
 import type { CreatorSession } from '@/services/creator-session/index';
-import { createReceivingClient } from '@/services/receiving/index';
-import { providerName, useReceivingStatus, type Provider, type Reading } from './model';
-import { SetupReview } from './setup';
+import {
+  createReceivingClient,
+  receivingUncertain,
+  type ReceivingAttempt,
+} from '@/services/receiving/index';
+import {
+  providerName,
+  receivingMessage,
+  useReceivingStatus,
+  type Provider,
+  type Reading,
+} from './model';
 
-type Setup = { provider: Provider; country: string | null; version: number | null; state: string };
+type Attempt = ReceivingAttempt<'stripeExisting'> | ReceivingAttempt<'paypal'>;
 
-function action(reading: Reading | undefined) {
+function action(provider: Provider, reading: Reading | undefined) {
   const account = reading?.status;
   if (!account) return { kind: 'loading' as const };
   const onboardingRequired = 'onboardingRequired' in account && account.onboardingRequired;
   if (account.state === 'ready' && !onboardingRequired) return { kind: 'connected' as const };
   if (account.state === 'unconfigured') return { kind: 'unavailable' as const };
-  if (['not_connected', 'revoked'].includes(account.state)) return { kind: 'start' as const };
-  if (['pending', 'restricted', 'unavailable'].includes(account.state) && account.country)
+  if (['not_connected', 'revoked'].includes(account.state)) return { kind: 'link' as const };
+  // A link left unfinished on the provider's page can simply be started again. Only a
+  // Stripe link has no country before it finishes; a pending country means Darve
+  // created the account, which is finished in payout settings.
+  if (
+    account.state === 'pending' &&
+    (provider === 'paypal' || (provider === 'stripe' && account.country === null))
+  )
     return { kind: 'resume' as const };
   return { kind: 'manage' as const };
 }
 
 /**
- * Setup-wizard payouts step in the founder's layout: one button per provider.
- * Each button starts the real provider setup; anything beyond a plain start or
- * resume is finished in payout settings.
+ * Setup-wizard payouts step in the founder's layout: one button per provider that
+ * links an account the creator already has, going straight to Stripe or PayPal.
+ * The provider reports the account's country, so nothing is asked here. Creating a
+ * new account through Darve stays in payout settings.
  */
 export function WizardPayouts({
   session,
@@ -43,26 +59,61 @@ export function WizardPayouts({
     stripe: useReceivingStatus(client, 'stripe'),
     paypal: useReceivingStatus(client, 'paypal'),
   };
-  const [setup, setSetup] = useState<Setup | null>(null);
-  const [open, setOpen] = useState(false);
-  const current = setup ? queries[setup.provider] : null;
-  const allowed =
-    !!current &&
-    !current.isError &&
-    !current.isFetching &&
-    current.data?.status.version === setup?.version &&
-    current.data?.status.state === setup?.state;
+  const [consent, setConsent] = useState(false);
+  const [working, setWorking] = useState<Provider | null>(null);
+  const [problem, setProblem] = useState<{ provider: Provider; text: string } | null>(null);
+  // An uncertain start is retried with the same attempt, never a second new one.
+  const retry = useRef<Partial<Record<Provider, Attempt>>>({});
   const connected = (['stripe', 'paypal'] as const).some(
-    (provider) => action(queries[provider].data).kind === 'connected',
+    (provider) => action(provider, queries[provider].data).kind === 'connected',
   );
+
+  async function link(provider: Provider) {
+    if (working) return;
+    setWorking(provider);
+    setProblem(null);
+    let leaving = false;
+    try {
+      const attempt =
+        retry.current[provider] ??
+        (provider === 'stripe'
+          ? client.prepareStripeExisting()
+          : client.preparePayPal(null, consent));
+      retry.current[provider] = attempt;
+      const result =
+        attempt.flow === 'stripeExisting'
+          ? await client.connectExistingStripe(attempt)
+          : await client.onboardPayPal(attempt);
+      if (client.scope.signal.aborted) return;
+      delete retry.current[provider];
+      if (result.kind === 'redirect') {
+        leaving = true;
+        onProviderHandoff();
+        window.location.assign(result.url);
+        return;
+      }
+      await queries[provider].refetch();
+    } catch (error) {
+      if (client.scope.signal.aborted) return;
+      if (!receivingUncertain(error)) delete retry.current[provider];
+      setProblem({ provider, text: receivingMessage(error, true) });
+      if (!receivingUncertain(error)) await queries[provider].refetch();
+    } finally {
+      if (!leaving && !client.scope.signal.aborted) setWorking(null);
+    }
+  }
 
   return (
     <>
+      <p className="wizard__payout-note">
+        Already have Stripe or PayPal? Link it here. To create a new account through Darve, skip
+        this step and use payout settings later.
+      </p>
       <div className="wizard__providers">
         {(['stripe', 'paypal'] as const).map((provider) => {
           const query = queries[provider];
           const name = providerName[provider];
-          const next = query.isError ? { kind: 'manage' as const } : action(query.data);
+          const next = query.isError ? { kind: 'manage' as const } : action(provider, query.data);
           if (next.kind === 'connected')
             return (
               <button
@@ -87,56 +138,46 @@ export function WizardPayouts({
                 Finish {name} in payout settings
               </NavigationLink>
             );
+          const linkable = next.kind === 'link' || next.kind === 'resume';
+          const needsConsent = provider === 'paypal' && linkable;
           return (
-            <button
-              key={provider}
-              type="button"
-              className="wizard__btn wizard__btn--secondary wizard__btn--block"
-              disabled={next.kind !== 'start' && next.kind !== 'resume'}
-              aria-busy={next.kind === 'loading'}
-              onClick={() => {
-                const account = query.data?.status;
-                if (!account) return;
-                if (setup?.provider === provider) {
-                  setOpen(true);
-                  return;
-                }
-                setSetup({
-                  provider,
-                  country: next.kind === 'resume' ? account.country : null,
-                  version: account.version,
-                  state: account.state,
-                });
-                setOpen(true);
-              }}
-            >
-              {marks[provider]}
-              {next.kind === 'unavailable'
-                ? `${name} unavailable`
-                : next.kind === 'resume'
-                  ? `Continue ${name} setup`
-                  : `Connect ${name}`}
-            </button>
+            <div key={provider} className="wizard__provider">
+              <button
+                type="button"
+                className="wizard__btn wizard__btn--secondary wizard__btn--block"
+                disabled={!linkable || !!working || (needsConsent && !consent)}
+                aria-busy={next.kind === 'loading' || working === provider}
+                onClick={() => void link(provider)}
+              >
+                {marks[provider]}
+                {next.kind === 'unavailable'
+                  ? `${name} unavailable`
+                  : next.kind === 'resume'
+                    ? `Continue linking ${name}`
+                    : `Link ${name} account`}
+              </button>
+              {needsConsent ? (
+                <label className="wizard__check wizard__check--small">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    disabled={!!working}
+                    onChange={(event) => setConsent(event.target.checked)}
+                  />
+                  <span>
+                    I consent to sharing the information required for PayPal seller setup.
+                  </span>
+                </label>
+              ) : null}
+              {problem?.provider === provider ? (
+                <p className="wizard__overlay-status" role="alert">
+                  {problem.text}
+                </p>
+              ) : null}
+            </div>
           );
         })}
       </div>
-      {setup && current ? (
-        <SetupReview
-          key={setup.provider}
-          client={client}
-          flow={setup.provider}
-          country={setup.country}
-          open={open}
-          allowed={allowed}
-          closeLabel="Back to setup"
-          onClose={(retain) => {
-            setOpen(false);
-            if (!retain) setSetup(null);
-          }}
-          recheck={() => current.refetch()}
-          onProviderHandoff={onProviderHandoff}
-        />
-      ) : null}
       <div className="wizard__actions">
         <button type="button" className="wizard__btn wizard__btn--ghost" onClick={onBack}>
           Back

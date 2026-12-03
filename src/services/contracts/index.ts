@@ -34,6 +34,7 @@ export {
   SessionResponseSchema,
   StripeReceivingResponseSchema,
   StripeOnboardingInputSchema,
+  StripeExistingAccountInputSchema,
   StripeOnboardingResponseSchema,
   StripeReceivingKeySchema,
   StripeReceivingRevokeInputSchema,

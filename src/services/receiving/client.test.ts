@@ -118,6 +118,15 @@ it('holds the exact reviewed body and key on failure until explicitly retried', 
   expect(send).toHaveBeenCalledTimes(3);
 });
 
+it('links existing accounts without a country so the provider supplies it', async () => {
+  const { client } = await setup();
+  expect(client.prepareStripeExisting().input).toEqual({});
+  expect(client.prepareStripeExisting('PL').input).toEqual({ country: 'PL' });
+  expect(client.preparePayPal(null, true).input).toEqual({ shareDataConsent: true });
+  expect(() => client.preparePayPal(null, false)).toThrow();
+  expect(() => client.prepareStripeExisting('pl')).toThrow();
+});
+
 it('separates 202 reconciliation, Stripe onboarding fragments, and existing-account redirects', async () => {
   const { client, send } = await setup();
   const stripe = client.prepareStripe('US'),

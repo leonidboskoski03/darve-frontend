@@ -604,6 +604,33 @@
   margin-top: 0;
 }
 
+.wizard__provider {
+  display: grid;
+  gap: 8px;
+}
+
+.wizard__provider .wizard__check--small {
+  margin: 2px 2px 0;
+  color: #a1a1aa;
+  font-size: 12.5px;
+}
+
+.wizard__provider .wizard__check--small input {
+  width: 15px;
+  height: 15px;
+}
+
+.wizard__provider .wizard__overlay-status {
+  margin: 0;
+}
+
+.wizard__payout-note {
+  margin: -6px 0 16px;
+  color: #a1a1aa;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
 .wizard__hint {
   margin: 12px 0 0;
   text-align: center;

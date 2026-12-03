@@ -3,6 +3,7 @@ import type { CreatorSession } from '@/services/creator-session/index';
 import {
   StripeReceivingResponseSchema,
   StripeOnboardingInputSchema,
+  StripeExistingAccountInputSchema,
   StripeOnboardingResponseSchema,
   StripeReceivingKeySchema,
   StripeReceivingRevokeInputSchema,
@@ -18,7 +19,7 @@ export type StripeReceiving = ReturnType<typeof StripeReceivingResponseSchema.pa
 export type PayPalReceiving = ReturnType<typeof PayPalReceivingResponseSchema.parse>;
 type SetupInputs = {
   stripe: ReturnType<typeof StripeOnboardingInputSchema.parse>;
-  stripeExisting: ReturnType<typeof StripeOnboardingInputSchema.parse>;
+  stripeExisting: ReturnType<typeof StripeExistingAccountInputSchema.parse>;
   paypal: ReturnType<typeof PayPalOnboardingInputSchema.parse>;
 };
 type Flow = keyof SetupInputs;
@@ -164,12 +165,18 @@ export function createReceivingClient(session: CreatorSession) {
       const result = StripeOnboardingInputSchema.safeParse({ country });
       return result.success ? prepare('stripe', result.data) : invalid();
     },
-    prepareStripeExisting(country: string) {
-      const result = StripeOnboardingInputSchema.safeParse({ country });
+    /** Without a country, the backend records the one Stripe reports for the linked account. */
+    prepareStripeExisting(country: string | null = null) {
+      const result = StripeExistingAccountInputSchema.safeParse(
+        country === null ? {} : { country },
+      );
       return result.success ? prepare('stripeExisting', result.data) : invalid();
     },
-    preparePayPal(country: string, shareDataConsent: boolean) {
-      const result = PayPalOnboardingInputSchema.safeParse({ country, shareDataConsent });
+    /** Without a country, the backend records the one the PayPal seller account reports. */
+    preparePayPal(country: string | null, shareDataConsent: boolean) {
+      const result = PayPalOnboardingInputSchema.safeParse(
+        country === null ? { shareDataConsent } : { country, shareDataConsent },
+      );
       return result.success ? prepare('paypal', result.data) : invalid();
     },
     onboardStripe: (attempt: ReceivingAttempt<'stripe'>) =>
