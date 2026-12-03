@@ -1,48 +1,160 @@
-import { ArrowRight, Coins, MonitorPlay, Users } from 'lucide-react';
-import { ActionLink } from '@/design-system/action-link';
-import { Starfield } from '@/design-system/starfield';
-import { SequenceReveal } from '@/motion/sequence-reveal';
-import { DashboardIllustration } from './dashboard-illustration';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Brand } from '@/design-system/brand';
+import { useLandingScroll } from '@/motion/landing-scroll';
+import { useMotionPreference } from '@/motion/use-motion-preference';
+import { ConnectMenu } from './connect-menu';
+import { Experience } from './experience';
+import { HowItWorks } from './how-it-works';
+import { ParticleField } from './particle-field';
+import { FaqContact } from './faq-contact';
+import { StreamersSay } from './streamers-say';
 import './landing.css';
 
 export function Landing({ connectHref }: { connectHref: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [soundOn, setSoundOn] = useState(false);
+  const [hasAudio, setHasAudio] = useState(false);
+  const reduced = useMotionPreference();
+  useLandingScroll(rootRef);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const tryPlay = () => {
+      if (reduced) {
+        video.pause();
+        return;
+      }
+      void video.play().catch(() => undefined);
+    };
+
+    const detectAudio = () => {
+      const media = video as HTMLVideoElement & {
+        audioTracks?: { length: number };
+        mozHasAudio?: boolean;
+        webkitAudioDecodedByteCount?: number;
+      };
+      let detected = false;
+      if (media.audioTracks) detected = media.audioTracks.length > 0;
+      else if (typeof media.mozHasAudio === 'boolean') detected = media.mozHasAudio;
+      else if (typeof media.webkitAudioDecodedByteCount === 'number')
+        detected = media.webkitAudioDecodedByteCount > 0;
+      setHasAudio((prev) => (prev === detected ? prev : detected));
+      if (detected) video.removeEventListener('timeupdate', detectAudio);
+    };
+
+    tryPlay();
+    video.addEventListener('loadeddata', tryPlay);
+    video.addEventListener('canplay', tryPlay);
+    video.addEventListener('loadedmetadata', detectAudio);
+    // Chromium often only exposes decoded audio after playback progresses.
+    video.addEventListener('timeupdate', detectAudio);
+
+    let observer: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const onScreen = entries.some((entry) => entry.isIntersecting);
+          if (onScreen) tryPlay();
+          else video.pause();
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+      );
+      observer.observe(video);
+    }
+
+    return () => {
+      observer?.disconnect();
+      video.removeEventListener('loadeddata', tryPlay);
+      video.removeEventListener('canplay', tryPlay);
+      video.removeEventListener('loadedmetadata', detectAudio);
+      video.removeEventListener('timeupdate', detectAudio);
+    };
+  }, [reduced]);
+
+  const toggleShowcaseSound = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !hasAudio) return;
+    const next = !soundOn;
+    video.muted = !next;
+    video.volume = 1;
+    setSoundOn(next);
+    void video.play().catch(() => undefined);
+  }, [hasAudio, soundOn]);
+
   return (
-    <div className="landing">
-      <Starfield />
-      <section className="landing-hero" aria-labelledby="landing-title">
-        <SequenceReveal>
-          <h1 id="landing-title">
-            <span>The Engagement Engine</span>
-            <br />
-            for Your Viewers<span className="landing-hero__period">.</span>
-          </h1>
-        </SequenceReveal>
-        <p className="landing-hero__description">
-          The tool that turns viewer ideas into funded live challenges — without losing control of
-          your stream.
-        </p>
-        <ActionLink href={connectHref} className="landing-hero__connect">
-          Connect your stream <ArrowRight size={20} aria-hidden="true" />
-        </ActionLink>
-        <p className="landing-hero__providers">
-          Twitch <span aria-hidden="true">·</span> YouTube <span aria-hidden="true">·</span> Kick
-        </p>
-        <ul className="landing-hero__features" id="how-it-works">
-          <li>
-            <Users size={16} aria-hidden="true" />
-            Viewers submit challenges
-          </li>
-          <li>
-            <Coins size={16} aria-hidden="true" />
-            Viewers fund the goal
-          </li>
-          <li>
-            <MonitorPlay size={16} aria-hidden="true" />
-            Auto overlay
-          </li>
-        </ul>
-      </section>
-      <DashboardIllustration />
+    <div className="landing" ref={rootRef}>
+      <div className="landing-shell">
+        <header className="landing-nav">
+          <a className="landing-nav__brand" href="/" aria-label="Darve home">
+            <Brand wordmark />
+          </a>
+          <nav className="landing-nav__links" aria-label="Primary">
+            <div className="landing-nav__center">
+              <a href="#how-it-works">The experience</a>
+              <a href="#experience">Action</a>
+              <a href="#faq">FAQ</a>
+              <a href="#contact">Contact</a>
+            </div>
+            <ConnectMenu connectHref={connectHref} />
+          </nav>
+        </header>
+
+        <section className="landing-hero" aria-labelledby="landing-title">
+          <ParticleField />
+          <div className="landing-hero__content">
+            <h1 id="landing-title" className="hero-stage">
+              <span className="landing-hero__line">MAKE YOUR</span>
+              <span className="landing-hero__line landing-hero__line--outline">
+                STRE<span className="landing-hero__kern-ea">A</span>M
+              </span>
+              <span className="landing-hero__line landing-hero__line--legendary">LEGENDARY.</span>
+            </h1>
+            <p className="landing-hero__description hero-stage">
+              <span>The engagement engine for</span>
+              <span>more revenue, views, and moments.</span>
+            </p>
+            <div className="darve-showcase-frame hero-stage">
+              <div className="darve-showcase-inner">
+                <div
+                  className={`darve-showcase-sound${soundOn ? ' is-on' : ''}${hasAudio ? ' has-audio' : ''}`}
+                >
+                  <video
+                    ref={videoRef}
+                    autoPlay={!reduced}
+                    muted={!soundOn}
+                    loop
+                    playsInline
+                    preload="metadata"
+                    src="/videos/darve-showcase.mp4"
+                    aria-label="Darve product showcase"
+                  />
+                  {hasAudio ? (
+                    <button
+                      type="button"
+                      className="darve-showcase-sound__hit"
+                      onClick={toggleShowcaseSound}
+                      aria-pressed={soundOn}
+                      aria-label={soundOn ? 'Mute showcase video' : 'Unmute showcase video'}
+                    >
+                      <span className="darve-showcase-sound__hint">
+                        {soundOn ? 'SOUND ON · CLICK TO MUTE' : 'CLICK FOR SOUND'}
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <HowItWorks />
+        <Experience />
+        <StreamersSay />
+        <FaqContact />
+      </div>
     </div>
   );
 }
