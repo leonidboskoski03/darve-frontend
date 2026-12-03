@@ -29,6 +29,15 @@ test('standalone landing is keyboard reachable, responsive and exposes the real 
     true,
   );
   expect(failures).toEqual([]);
+  // Let focus/hover colour transitions settle so axe measures final colours, not a mid-fade frame.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const accessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
@@ -66,7 +75,7 @@ test('reduced motion keeps all content visible without moving the heading', asyn
   await expect(page.locator('.dv64-overlay-mock')).toContainText('€150');
 });
 
-test('landing legal links open the draft Terms, Privacy and Safety pages', async ({ page }) => {
+test('landing legal links open the published Terms, Privacy and Safety pages', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [label, path] of [
     ['Terms and Conditions', '/legal/terms'],
@@ -76,9 +85,7 @@ test('landing legal links open the draft Terms, Privacy and Safety pages', async
     await page.goto('/');
     await page.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(path);
-    await expect(
-      page.getByText('Draft — not yet in force. This text is under legal review.', { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText(/March 24, 2026/i)).toHaveCount(0);
+    await expect(page.getByText('EFFECTIVE MARCH 24, 2026', { exact: true })).toBeVisible();
+    await expect(page.getByText(/not yet in force/i)).toHaveCount(0);
   }
 });

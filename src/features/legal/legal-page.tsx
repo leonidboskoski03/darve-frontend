@@ -31,8 +31,9 @@ export function LegalPage({ document: doc }: { document: LegalDocument }) {
           </p>
           <h1>{doc.title}</h1>
           <p className="legal-page__tagline">{doc.tagline}</p>
-          <p className="legal-page__draft">
-            Draft — not yet in force. This text is under legal review.
+          <p className="legal-page__meta">
+            <span>EFFECTIVE {doc.effective}</span>
+            <span>LAST UPDATED {doc.updated}</span>
           </p>
         </header>
 
@@ -61,10 +62,22 @@ export function LegalPage({ document: doc }: { document: LegalDocument }) {
           </div>
           <div className="legal-page__panel-body">
             <h2 className="legal-doc__title">{doc.docHeading}</h2>
+            <p className="legal-doc__dates">
+              Effective Date: {formatLong(doc.effective)}
+              <br />
+              Last Updated: {formatLong(doc.updated)}
+            </p>
             <DocumentBody markdown={doc.markdown} />
           </div>
         </article>
       </div>
     </div>
   );
+}
+
+function formatLong(value: string) {
+  const [month, day, year] = value.split(' ');
+  if (!month || !day || !year) return value;
+  const titled = month.charAt(0) + month.slice(1).toLowerCase();
+  return `${titled} ${day.replace(',', '')}, ${year}`;
 }

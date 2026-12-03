@@ -91,14 +91,16 @@
   letter-spacing: -0.02em;
 }
 
-.legal-page__draft {
+.legal-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin: 18px 0 0;
-  padding: 12px 16px;
-  border-inline-start: 3px solid var(--color-brand-text);
-  background: var(--color-brand-subtle);
-  color: var(--color-text);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-strong);
+  font-family: var(--legal-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #b4b4be;
+  text-transform: uppercase;
 }
 
 .legal-page__tabs {
@@ -179,6 +181,13 @@
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.03em;
+}
+
+.legal-doc__dates {
+  margin: 0 0 28px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--legal-muted);
 }
 
 .legal-doc__h2 {
@@ -278,6 +287,10 @@
 
   .legal-page__header h1 {
     font-size: clamp(30px, 11vw, 40px);
+  }
+
+  .legal-page__meta {
+    font-size: 12px;
   }
 
   .legal-page__panel-bar {

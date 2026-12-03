@@ -18,7 +18,7 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 | --- | --------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
 | 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178) |
 | 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces     |
-| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes, and draft legal pages                   |
+| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg    |
 | 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                 |
 | 4   | Sign-in, account, connections                             | ⏳                   |                                                                                         |
 | 5   | Wizard (new 5-step onboarding)                            | ⏳                   | Decide whether it replaces the current onboarding                                       |
@@ -50,7 +50,7 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 ### Batch 2 — landing and legal (2026-12-03)
 
 - Ported the founder’s landing and public legal pages. The compressed showcase video went from 72.8 MB to 8.7 MB. Added Lenis 1.3.27 and preserved the reduced-motion experience.
-- Marked Terms, Privacy and Safety as drafts under legal review. Labelled the streamer carousel “Illustrative examples.”
+- Terms, Privacy and Safety keep the founder’s texts and dates unchanged: they match the documents already published on darve.gg (effective March 24, 2026). A draft notice was added first and removed after checking darve.gg. Labelled the streamer carousel “Illustrative examples.”
 - Checked the Twitch, YouTube and Kick links against dev. All three enter through `/authorize`, which offers the existing provider flows. Dev’s signed-in and OAuth return routes stay in place.
 - The landing’s interactive OBS sample uses the founder’s responsive card markup at every width so it also works in production builds, where test fixtures are excluded.
 - Raised the “How it works” heading and timeline text contrast to pass the existing landing accessibility check.

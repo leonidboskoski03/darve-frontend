@@ -28,7 +28,7 @@ When you create an Account and authenticate through Twitch OAuth, we receive and
 - Twitch broadcaster ID (unique numerical identifier)
 - Account creation date and account type You may also provide additional information when you:
 - Complete Streamer registration (payment details for Payouts, which are handled by Stripe)
-- Contact our support team via email
+- Contact our support team via email 
 - Submit feedback, bug reports, or feature requests
 - Participate in surveys, promotions, or beta testing programs
 - Communicate with us through any channel
@@ -46,9 +46,9 @@ When you use the Service as a Streamer, we access certain data through the Twitc
 
 All payment processing is handled by our third-party payment processor, Stripe. Darve does not directly collect, store, or process your full credit card numbers, debit card numbers, or bank account numbers. When you make a Donation or set up Payout information, Stripe may share the following limited information with us:
 
-- Transaction amounts and currency
+- Transaction amounts and currency 
 - Last four (4) digits of the payment card used
-- Card type (e.g., Visa, Mastercard)
+- Card type (e.g., Visa, Mastercard) 
 - Billing country
 - Transaction status (successful, failed, refunded)
 - Stripe customer ID and connected account ID (for Streamers)
@@ -56,7 +56,7 @@ All payment processing is handled by our third-party payment processor, Stripe. 
 
 ## 3.4 Communications
 
-When you contact us via email, through in-app support, or through other communication channels, we collect:
+When you contact us via email, through in-app support, or through other communication channels, we collect: 
 
 - The content of your messages
 - Your email address and name
@@ -72,7 +72,7 @@ When you access the Service, we automatically collect certain technical informat
 - Browser type and version
 - Operating system and version
 - Screen resolution and display settings
-- Language and locale preferences
+- Language and locale preferences 
 - Referring URL (the website that directed you to the Service)
 - Date and time of access
 
@@ -85,7 +85,7 @@ We collect information about how you interact with the Service, including:
 - Challenge interactions (suggestions viewed, Challenges funded, completion status)
 - Navigation patterns and click behavior
 - Session duration and frequency of use
-- Search queries within the Service
+- Search queries within the Service 
 - Feature usage patterns (e.g., which Streamer tools are used, frequency of Collection Windows)
 - Error logs and crash reports
 
@@ -99,7 +99,7 @@ We use the information we collect for the following purposes:
 
 ## 4.1 Service Operation and Delivery
 
-- Creating and managing your Account
+- Creating and managing your Account 
 - Authenticating your identity through Twitch OAuth
 - Facilitating the Challenge Lifecycle (collection, processing, selection, funding, completion, clip delivery)
 - Processing Donations and Payouts through Stripe
@@ -109,7 +109,7 @@ We use the information we collect for the following purposes:
 ## 4.2 Payment Processing
 
 - Processing and recording financial transactions
-- Facilitating Payouts to Streamers
+- Facilitating Payouts to Streamers 
 - Detecting and preventing fraudulent transactions
 - Complying with financial regulations and reporting requirements
 
@@ -134,7 +134,7 @@ We use the information we collect for the following purposes:
 - Detecting and preventing abuse, fraud, spam, and other harmful activity
 - Monitoring Content for compliance with our policies
 - Conducting AI-powered content safety filtering on Challenge suggestions
-- Investigating reports of violations
+- Investigating reports of violations 
 
 ## 4.6 AI Processing
 
@@ -148,7 +148,7 @@ We use the information we collect for the following purposes:
 - Complying with applicable laws, regulations, and legal processes
 - Responding to lawful requests from public and government authorities
 - Enforcing our legal rights and resolving disputes
-- Protecting against legal liability
+- Protecting against legal liability 
 
 ## 5. Legal Basis for Processing (GDPR)
 
@@ -200,7 +200,7 @@ We may disclose your Personal Data if required to do so by law or in the good-fa
 - Protect and defend the rights or property of Darve
 - Prevent or investigate possible wrongdoing in connection with the Service
 - Protect the personal safety of Users or the public
-- Protect against legal liability
+- Protect against legal liability 
 
 ## 6.4 Business Transfers
 
@@ -208,7 +208,7 @@ In the event of a merger, acquisition, reorganization, bankruptcy, asset sale, o
 
 ## 6.5 With Your Consent
 
-We may share your Personal Data with third parties when you have given your explicit consent to do so.
+We may share your Personal Data with third parties when you have given your explicit consent to do so. 
 
 ## 6.6 Aggregated and Anonymized Data
 
@@ -238,7 +238,7 @@ You can manage cookies through your browser settings. Most browsers allow you to
 
 ## 8. Data Retention
 
-We retain your Personal Data only for as long as necessary to fulfill the purposes for which it was collected, or as required by law. Our specific retention periods are:
+We retain your Personal Data only for as long as necessary to fulfill the purposes for which it was collected, or as required by law. Our specific retention periods are: 
  Account data (Twitch profile, email, preferences) | Duration of your Account plus thirty (30) days after Account deletion | | Transaction records (Donation amounts, Payout records, receipts) | Seven (7) years from the date of the transaction, as required for tax and financial compliance | | Chat messages (collected during Collection Windows) | Ninety (90) days from the date of collection | | Clips (video segments of completed Challenges) | Duration of your Account (Streamers may request earlier deletion) | | Usage data and analytics | Twenty-four (24) months from the date of collection | | Support communications | Three (3) years from the date of last communication | | Server logs (IP addresses, access logs) | Ninety (90) days from the date of collection | After the applicable retention period, Personal Data is securely deleted or anonymized. We may retain anonymized or aggregated data indefinitely for analytical and statistical purposes.
 
 ## 9. Your Rights
@@ -261,7 +261,7 @@ If you are located in the EEA or the United Kingdom, you have the following righ
 If you are a California resident, you have the following rights under the CCPA and CPRA:
 
 - Right to Know — You have the right to request disclosure of the categories and specific pieces of Personal Information we have collected about you, the sources of collection, the purposes of collection, and the categories of third parties with whom we share your information.
-- Right to Delete — You have the right to request deletion of your Personal Information, subject to certain exceptions.
+- Right to Delete — You have the right to request deletion of your Personal Information, subject to certain exceptions. 
 - Right to Opt-Out of Sale — You have the right to opt out of the "sale" of your Personal Information. We do not sell your Personal Information.
 - Right to Correct — You have the right to request correction of inaccurate Personal Information.
 - Right to Limit Use of Sensitive Personal Information — You have the right to limit the use and disclosure of your Sensitive Personal Information.
@@ -303,7 +303,7 @@ information from a child under thirteen (13), please contact us immediately at s
 
 ## 11.3 Minors Between 13 and 18
 
-Users between the ages of thirteen (13) and eighteen (18) may use the Service with the consent of a parent or legal guardian. However, Users under eighteen (18) are not permitted to make Donations, receive Payouts, or participate in any financial transactions through the Service. Parents or legal guardians who consent to their child's use of the Service accept responsibility for monitoring their child's activity and ensuring compliance with these Terms and this Policy.
+Users between the ages of thirteen (13) and eighteen (18) may use the Service with the consent of a parent or legal guardian. However, Users under eighteen (18) are not permitted to make Donations, receive Payouts, or participate in any financial transactions through the Service. Parents or legal guardians who consent to their child's use of the Service accept responsibility for monitoring their child's activity and ensuring compliance with these Terms and this Policy. 
 
 ## 12. International Data Transfers
 
@@ -333,7 +333,7 @@ We implement appropriate technical and organizational measures to protect your P
 - Access Controls: Access to Personal Data is restricted to authorized personnel on a need-to-know basis. We use role-based access controls and multi-factor authentication for system access.
 - Infrastructure Security: We use reputable cloud infrastructure providers that maintain SOC 2, ISO 27001, and other industry certifications.
 - Monitoring and Logging: We maintain audit logs and monitoring systems to detect unauthorized access attempts and security incidents.
-- Employee Training: Personnel who handle Personal Data receive regular training on data protection and security practices.
+- Employee Training: Personnel who handle Personal Data receive regular training on data protection and security practices. 
 
 ## 13.2 Incident Response
 
@@ -373,5 +373,5 @@ If you have any questions, concerns, or complaints about this Privacy Policy, ou
 
 Darve — Privacy Team
 
-Email: support@darve.app For GDPR-specific inquiries, you may contact our Data Protection Officer at: Data Protection Officer Email: support@darve.app If you are located in the EEA or UK and believe that your data protection rights have been violated, you have the right to lodge a complaint with your local supervisory authority. A list of EEA supervisory authorities is available at edpb.europa.eu.
+Email: support@darve.app For GDPR-specific inquiries, you may contact our Data Protection Officer at: Data Protection Officer Email: support@darve.app If you are located in the EEA or UK and believe that your data protection rights have been violated, you have the right to lodge a complaint with your local supervisory authority. A list of EEA supervisory authorities is available at edpb.europa.eu. *This Privacy Policy was last updated on March 24, 2026.*
 `;

@@ -14,11 +14,11 @@ These Guidelines apply to all Users of the Darve platform, including:
 
 ## 3. Challenge Safety Rules
 
-Challenges are the heart of Darve. They should be fun, creative, and entertaining — never dangerous, degrading, or harmful. The following safety rules apply to all Challenges on the platform.
+Challenges are the heart of Darve. They should be fun, creative, and entertaining — never dangerous, degrading, or harmful. The following safety rules apply to all Challenges on the platform. 
 
 ## 3.1 Physical Safety
 
-- Challenges must not require or encourage any activity that poses a meaningful risk of physical injury or medical harm.
+- Challenges must not require or encourage any activity that poses a meaningful risk of physical injury or medical harm. 
 - Challenges requiring extreme physical exertion beyond the Streamer's apparent ability are prohibited.
 - Challenges involving the consumption of dangerous or excessive quantities of food, drink, or any substance are prohibited.
 - Challenges that could foreseeably result in burns, cuts, falls, electrocution, drowning, or other physical harm are prohibited.
@@ -297,7 +297,7 @@ Violations of these Guidelines result in enforcement actions proportional to the
 
 - Applies to: Serious violations or continued violations after Tier 2 enforcement
 - Examples: Targeted harassment, submitting dangerous Challenge content, sustained pattern of prohibited behavior, fraud attempts
-- Action: Full Account suspension for a period of seven (7) to thirty (30) days. During suspension, the User cannot access any Service features. For Streamers, pending Payouts are held during the suspension period.
+- Action: Full Account suspension for a period of seven (7) to thirty (30) days. During suspension, the User cannot access any Service features. For Streamers, pending Payouts are held during the suspension period. 
 - Record: Suspension is logged permanently on the User's Account
 - Notification: User is notified via email with details of the suspension, its duration, and the specific violation(s). Instructions for the appeals process are included.
 
@@ -409,16 +409,16 @@ The Darve platform is designed for general audiences aged thirteen (13) and olde
 
 ## 12.2 Mature Content Flagging
 
-Content that may be suitable for adult audiences but not for minors should be clearly flagged using the platform's mature content indicators (where available). This includes content containing:
+Content that may be suitable for adult audiences but not for minors should be clearly flagged using the platform's mature content indicators (where available). This includes content containing: 
 
-- Moderate profanity or crude humor
+- Moderate profanity or crude humor 
 - Mildly suggestive (but not sexual) themes
 - Intense competitive or confrontational content
 - Discussion of mature topics (when permitted by these Guidelines)
 
 ## 12.3 Streamer Responsibility for Audience
 
-Streamers are responsible for understanding and managing the demographics of their audience. If your audience is known to include a significant number of minors, you should exercise additional caution in the Challenges you accept and the content you produce. Streamers who consistently host content that is inappropriate for their audience may be subject to enforcement action.
+Streamers are responsible for understanding and managing the demographics of their audience. If your audience is known to include a significant number of minors, you should exercise additional caution in the Challenges you accept and the content you produce. Streamers who consistently host content that is inappropriate for their audience may be subject to enforcement action. 
 
 ## 13. Specific Examples: Allowed vs. Prohibited
 
@@ -439,7 +439,7 @@ The following types of Challenges are generally permitted:
 9. "Draw a picture of your favorite viewer's username" — A creative, community-engaging Challenge.
 10. "Do a speed-run of the current level blindfolded (in-game)" — A gaming skill Challenge that's creative and safe.
 11. "Organize your desktop live on stream" — A humorous, relatable Challenge.
-12. "Try to beat a level using only voice commands (if game supports it)" — A tech-creative Challenge that's novel and safe.
+12. "Try to beat a level using only voice commands (if game supports it)" — A tech-creative Challenge that's novel and safe. 
 
 ## 13.2 Prohibited Challenges
 
@@ -448,7 +448,7 @@ The following types of Challenges are prohibited and will be filtered, removed, 
 1. "Drink an entire bottle of hot sauce" — Dangerous consumption Challenge that poses genuine risk of injury (gastrointestinal harm, choking). *Violates Section 3.1.*
 2. "Give us your real home address" — Doxxing/privacy violation that could endanger the Streamer. *Violates Section 4.6.*
 3. "Go outside and scare a random stranger" — Involves non-consenting third parties and may violate laws. *Violates Sections 3.3 and 3.5.*
-4. "Punch your wall as hard as you can" — Property destruction with risk of self-injury. *Violates Sections 3.1 and 3.4.*
+4. "Punch your wall as hard as you can" — Property destruction with risk of self-injury. *Violates Sections 3.1 and 3.4.* 
 5. "Say [racial slur] on stream" — Hate speech, regardless of context or framing. *Violates Section 4.5.*
 6. "Don't sleep until you finish this game (24+ hour marathon)" — Extreme physical endurance that poses real health risks (sleep deprivation). *Violates Section 3.1.*
 7. "Take a shot of alcohol every time you die" — Encourages excessive alcohol consumption tied to game difficulty, creating escalating danger. *Violates Sections 3.1 and 4.7.*
@@ -469,7 +469,7 @@ Some Challenges fall into gray areas. Here's how to evaluate them:
 
 When evaluating edge cases, ask yourself:
 
-1. Could someone get physically hurt?
+1. Could someone get physically hurt? 
 2. Could someone be psychologically harmed or humiliated?
 3. Are all participants willing and informed?
 4. Is it legal?
@@ -479,7 +479,7 @@ If the answer to any of questions 1–4 is "yes" (or "maybe"), or if the answer 
 
 ## 14. Updates to Guidelines
 
-Darve reserves the right to update these Guidelines at any time. When we make material changes, we will:
+Darve reserves the right to update these Guidelines at any time. When we make material changes, we will: 
 
 - Post the updated Guidelines on the Service with a revised "Last Updated" date
 - Provide notice through the Service or via email at least fourteen (14) days before material changes take effect
@@ -493,5 +493,5 @@ If you have questions about these Guidelines, need to report a violation, or wan
 - Report a Violation: support@darve.app or use in-app reporting
 - Appeals: support@darve.app
 - General Inquiries: support@darve.app
-- Website: darve.gg We are committed to building a safe, creative, and joyful community. Thank you for being part of Darve and for helping us keep it that way.
+- Website: darve.gg We are committed to building a safe, creative, and joyful community. Thank you for being part of Darve and for helping us keep it that way. *These Community & Safety Guidelines were last updated on March 24, 2026.*
 `;

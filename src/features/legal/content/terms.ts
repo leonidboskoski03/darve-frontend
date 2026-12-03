@@ -10,7 +10,7 @@ For the purposes of these Terms, the following definitions apply:
 
 - "Account" means a registered user account on the Service, created through Twitch OAuth authentication.
 - "Challenge" means a task, activity, dare, or request suggested by a Viewer for a Streamer to perform live on stream, submitted through the Darve platform.
-- "Challenge Lifecycle" means the complete process of a Challenge from initial suggestion through chat collection, AI processing, selection, funding, acceptance, completion or failure, and clip delivery.
+- "Challenge Lifecycle" means the complete process of a Challenge from initial suggestion through chat collection, AI processing, selection, funding, acceptance, completion or failure, and clip delivery. 
 - "Clip" means a recorded video segment of a Streamer's live broadcast, created automatically or manually through the Twitch API upon successful completion of a Challenge.
 - "Collection Window" means the designated period during a live stream when the Service actively collects and processes Challenge suggestions from Twitch chat.
 - "Content" means all text, graphics, images, video, audio, clips, challenge descriptions, chat messages, profile information, and any other materials uploaded, submitted, posted, displayed, or otherwise made available through the Service.
@@ -78,7 +78,7 @@ Darve provides a platform that facilitates interactive engagement between live s
 The core functionality of the Service follows the Challenge Lifecycle:
 
 1. Collection: During a live stream, the Streamer activates a Collection Window. The Service monitors the Streamer's Twitch chat and collects Challenge suggestions submitted by Viewers.
-2. AI Processing: Collected suggestions are processed by our AI systems, which aggregate, filter for safety compliance, and curate Challenge suggestions for the Streamer's consideration.
+2. AI Processing: Collected suggestions are processed by our AI systems, which aggregate, filter for safety compliance, and curate Challenge suggestions for the Streamer's consideration. 
 3. Selection: The Streamer reviews the curated Challenges and selects one or more to present to their audience for funding.
 4. Funding: Viewers contribute Donations toward the selected Challenge. The Challenge proceeds when it reaches its funding goal, or at the Streamer's discretion.
 5. Acceptance & Completion: The Streamer accepts the funded Challenge and attempts to complete it live on stream.
@@ -93,7 +93,7 @@ Darve does not guarantee that the Service will be available at all times or that
 
 ### 6.1 Streamer Registration
 
-To use the Service as a Streamer, you must create an Account and complete any additional registration or verification steps required for Streamer functionality, including connecting your Twitch broadcaster account and providing payment information for receiving Payouts through Stripe.
+To use the Service as a Streamer, you must create an Account and complete any additional registration or verification steps required for Streamer functionality, including connecting your Twitch broadcaster account and providing payment information for receiving Payouts through Stripe. 
 
 ### 6.2 Streamer Verification
 
@@ -115,7 +115,7 @@ As a Streamer, you agree to:
 
 ### 7.1 Viewer Registration
 
-To suggest Challenges or make Donations, you must create an Account by authenticating through Twitch OAuth. Browsing certain public portions of the Service may be available without an Account.
+To suggest Challenges or make Donations, you must create an Account by authenticating through Twitch OAuth. Browsing certain public portions of the Service may be available without an Account. 
 
 ### 7.2 Viewer Rights and Obligations
 
@@ -147,7 +147,7 @@ If a Streamer accepts a funded Challenge but fails to attempt it or abandons it 
 
 ### 8.5 Challenge Expiration
 
-Challenges that have not been fully funded within a reasonable timeframe, as determined by the Service, may expire. Upon expiration, any partial Donations will be refunded to the contributing Viewers.
+Challenges that have not been fully funded within a reasonable timeframe, as determined by the Service, may expire. Upon expiration, any partial Donations will be refunded to the contributing Viewers. 
 
 ## 9. Payments & Donations
 
@@ -253,7 +253,7 @@ Where required by law, Darve may report transaction information to tax authoriti
 
 You agree not to engage in any of the following prohibited conduct while using the Service:
 
-### 14.1 General Prohibitions (All Users)
+### 14.1 General Prohibitions (All Users) 
 
 - (a) Violating any applicable law, regulation, or third-party rights;
 - (b) Using the Service for any fraudulent, deceptive, or illegal purpose;
@@ -263,7 +263,7 @@ You agree not to engage in any of the following prohibited conduct while using t
 - (f) Using any automated means (bots, scrapers, crawlers) to access the Service without our prior written consent;
 - (g) Transmitting any viruses, malware, or other harmful or disruptive code;
 - (h) Harassing, threatening, intimidating, or bullying any other User;
-- (i) Posting or transmitting any Content that is defamatory, obscene, pornographic, abusive, or otherwise objectionable;
+- (i) Posting or transmitting any Content that is defamatory, obscene, pornographic, abusive, or otherwise objectionable; 
 - (j) Engaging in any activity that could damage, disable, overburden, or impair the Service;
 - (k) Creating multiple Accounts to circumvent restrictions or manipulate the Service;
 - (l) Circumventing or attempting to circumvent any content filtering, security measures, or access restrictions on the Service.
@@ -324,7 +324,7 @@ AI-generated Challenge suggestions may be inaccurate, inappropriate, or unsuitab
 
 ### 17.3 Content Safety Filtering
 
-The Service employs AI-powered content safety filtering to screen Challenge suggestions for potentially harmful, dangerous, or prohibited content. While we strive to maintain effective safety filtering, no automated system is perfect, and some inappropriate content may not be caught. Streamers retain the final decision and responsibility regarding which Challenges to accept.
+The Service employs AI-powered content safety filtering to screen Challenge suggestions for potentially harmful, dangerous, or prohibited content. While we strive to maintain effective safety filtering, no automated system is perfect, and some inappropriate content may not be caught. Streamers retain the final decision and responsibility regarding which Challenges to accept. 
 
 ### 17.4 User Responsibility
 
@@ -340,7 +340,7 @@ The Service integrates with and relies upon third-party services, including but 
 
 Your use of the Service may be subject to the terms of service and privacy policies of these third-party providers. You are responsible for reviewing and complying with such third-party terms.
 
-### 18.3 No Responsibility for Third Parties
+### 18.3 No Responsibility for Third Parties 
 
 Darve is not responsible for the availability, accuracy, security, or performance of any third-party service. Outages, changes, or failures of third-party services, including Twitch or Stripe, may affect the functionality of the Service. Darve shall not be liable for any loss or damage caused by the acts or omissions of third-party service providers.
 
@@ -452,5 +452,5 @@ Darve shall not be liable for any failure or delay in performing its obligations
 
 ## 27. Contact Information
 
-If you have any questions, concerns, or complaints regarding these Terms or the Service, please contact us at: Darve Email: support@darve.app Website: darve.gg
+If you have any questions, concerns, or complaints regarding these Terms or the Service, please contact us at: Darve Email: support@darve.app Website: darve.gg *These Terms of Service were last updated on March 24, 2026.*
 `;

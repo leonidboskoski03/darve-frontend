@@ -10,6 +10,8 @@ export type LegalDocument = {
   tabLabel: string;
   title: string;
   tagline: string;
+  effective: string;
+  updated: string;
   docLabel: string;
   docHeading: string;
   originalHref: string;
@@ -24,6 +26,8 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     tabLabel: 'Privacy',
     title: 'PRIVACY POLICY',
     tagline: 'Your information. Your rights.',
+    effective: 'MARCH 24, 2026',
+    updated: 'MARCH 24, 2026',
     docLabel: 'Privacy Policy — original document',
     docHeading: 'Darve — Privacy Policy',
     originalHref: 'https://darve.gg/privacy',
@@ -35,6 +39,8 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     tabLabel: 'Terms',
     title: 'TERMS OF SERVICE',
     tagline: 'The rules of the experience.',
+    effective: 'MARCH 24, 2026',
+    updated: 'MARCH 24, 2026',
     docLabel: 'Terms of Service — original document',
     docHeading: 'Darve — Terms of Service',
     originalHref: 'https://darve.gg/terms',
@@ -46,6 +52,8 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     tabLabel: 'Safety',
     title: 'COMMUNITY & SAFETY',
     tagline: 'Good moments. Safe boundaries.',
+    effective: 'MARCH 24, 2026',
+    updated: 'MARCH 24, 2026',
     docLabel: 'Community Safety Guidelines — original document',
     docHeading: 'Darve — Community & Safety Guidelines',
     originalHref: 'https://darve.gg/safety',
