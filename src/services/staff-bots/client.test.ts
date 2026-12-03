@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createStaffAccess, type StaffAccess } from '@/services/staff-access/index';
-import { session, envelope, problem, ids } from './fixture.test-helper';
+import { session, envelope, ids } from './fixture.test-helper';
 import { createStaffBotClient, StaffBotError } from './client';
 const accessList: StaffAccess[] = [];
 const json = (body: unknown, status = 200) =>
@@ -25,7 +25,7 @@ async function setup(owner = true) {
   const send = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(json(envelope(snapshot)))
-    .mockResolvedValueOnce(json(problem('UNAUTHENTICATED'), 401));
+    .mockResolvedValueOnce(json(envelope({ state: 'none_pending' })));
   const access = createStaffAccess({
     origin: 'https://staff.example.test',
     frontendOrigin: 'https://staff.example.test',

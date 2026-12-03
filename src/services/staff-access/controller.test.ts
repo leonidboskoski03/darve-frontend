@@ -102,6 +102,13 @@ it('automatically retries a rate-limited session check once after Retry-After wi
   expect(f.send).toHaveBeenCalledTimes(before + 2);
 });
 
+it('keeps a real pending-code authentication failure visible', async () => {
+  const f = fixture();
+  f.send.mockResolvedValueOnce(json({ state: 'signed_out' })).mockResolvedValueOnce(error(401));
+  await f.start();
+  expect(f.access.getSnapshot().phase).toBe('unavailable');
+});
+
 it('cancels a pending session retry when stopped', async () => {
   vi.useFakeTimers();
   const f = fixture();
@@ -131,7 +138,7 @@ function fixture(
       return path.endsWith('/email-code')
         ? state.pending
           ? json(state.pending)
-          : error(401)
+          : json({ state: 'none_pending' })
         : json(state.session);
     if (path.endsWith('/start') || path.endsWith('/step-up'))
       return json({ authorizationUrl: state.authorizationUrl });

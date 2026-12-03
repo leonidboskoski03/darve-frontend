@@ -54,7 +54,8 @@ async function scenario(
         state.expired ? errorBody() : envelope(session(owner)),
         state.expired ? 401 : 200,
       );
-    if (url.pathname === '/admin/v1/auth/email-code') return json(route, errorBody(), 401);
+    if (url.pathname === '/admin/v1/auth/email-code')
+      return json(route, envelope({ state: 'none_pending' }));
     if (state.denied) return json(route, errorBody('NOT_FOUND'), 404);
     if (request.method() === 'GET') {
       state.reads.push(url.pathname + url.search);

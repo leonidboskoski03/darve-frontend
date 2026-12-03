@@ -1,6 +1,11 @@
-import { isSupportSoundMuted, setSupportSoundMuted } from '@/services/support-sound/index';
+import { subscribeSupportList } from '@/services/support-live-list/index';
+import {
+  isSupportSoundMuted,
+  playSupportSound,
+  setSupportSoundMuted,
+} from '@/services/support-sound/index';
 import { SupportSoundToggle } from '@/design-system/support-sound';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ArrowRight, MessageSquare } from 'lucide-react';
 import { CreatorContextPicker } from './context-picker';
@@ -59,6 +64,23 @@ export function TicketList({
   const denied =
     query.error instanceof SupportError &&
     [401, 403, 404].includes(query.error.problem.status ?? 0);
+  const updateList = useEffectEvent(() => {
+    void query.refetch();
+  });
+  useEffect(() => {
+    if (denied) return;
+    return subscribeSupportList({
+      origin: client.session.origin,
+      path: '/api/support/tickets/events',
+      authority: client.scope.signal,
+      onRefresh: () => updateList(),
+      onIncoming: playSupportSound,
+      onDenied: (status) => {
+        if (status === 401) void client.session.recheck();
+        updateList();
+      },
+    });
+  }, [client, denied]);
   return (
     <div className="support-page">
       <header className="support-heading">
@@ -223,9 +245,9 @@ export function TicketList({
           <p role="status" className="support-loading">
             Loading your conversations…
           </p>
-        ) : query.isError ? (
+        ) : query.isError && (!query.data || denied) ? (
           <SupportFailure error={query.error} retry={refresh} />
-        ) : (
+        ) : query.data ? (
           <>
             {query.data.items.length ? (
               <ul className="support-ticket-list">
@@ -289,7 +311,7 @@ export function TicketList({
               </Button>
             </div>
           </>
-        )}
+        ) : null}
       </section>
       <p className="support-muted">
         Support replies appear in your conversation. Opening a ticket does not guarantee an

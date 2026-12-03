@@ -31,7 +31,7 @@ for (const interrupted of [false, true]) {
       if (request.method() === 'OPTIONS') return send({});
       if (path === '/admin/v1/session')
         return send(envelope({ ...session(), permissions: ['bots.read', 'bots.write'] }));
-      if (path === '/admin/v1/auth/email-code') return send(problem('UNAUTHENTICATED'), 401);
+      if (path === '/admin/v1/auth/email-code') return send(envelope({ state: 'none_pending' }));
       if (path === '/admin/v1/bots' && request.method() === 'GET')
         return send(
           envelope({

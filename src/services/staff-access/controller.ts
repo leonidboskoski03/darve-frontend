@@ -199,10 +199,7 @@ export function createStaffAccess({
       if (!running || scope.signal.aborted) return;
       const absent = (value: typeof pending | typeof session) =>
         value.kind === 'error' && value.status === 401 && value.category === 'http';
-      if (
-        (session.kind !== 'data' && !absent(session)) ||
-        (pending.kind !== 'data' && !absent(pending))
-      ) {
+      if ((session.kind !== 'data' && !absent(session)) || pending.kind !== 'data') {
         const problem =
           session.kind === 'error' && !absent(session)
             ? session
@@ -226,7 +223,7 @@ export function createStaffAccess({
       }
       if (quiet) {
         const unchanged =
-          pending.kind !== 'data' &&
+          pending.data.data.state === 'none_pending' &&
           state.state === 'authenticated' &&
           state.staff.id === previous.staff?.id &&
           state.staff.revision === previous.staff.revision &&
@@ -241,7 +238,7 @@ export function createStaffAccess({
           return;
         }
       }
-      if (pending.kind === 'data') {
+      if (pending.data.data.state === 'email_code_pending') {
         proof = pending.data.data.csrfToken;
         emit({
           ...snapshot,

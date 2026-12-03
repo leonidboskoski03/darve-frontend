@@ -6,7 +6,6 @@ import {
   staffSession,
   ticket,
   envelope,
-  errorBody,
   recoveryFixture,
   recoveryChallenge,
 } from './fixture.test-helper';
@@ -17,7 +16,7 @@ async function setup(owner = true) {
   const send = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(json(envelope(staffSession(owner))))
-    .mockResolvedValueOnce(json(errorBody(), 401));
+    .mockResolvedValueOnce(json(envelope({ state: 'none_pending' })));
   const access = createStaffAccess({
     origin: 'https://staff.example.test',
     frontendOrigin: 'https://staff.example.test',

@@ -1,11 +1,21 @@
-import { isSupportSoundMuted, setSupportSoundMuted } from '@/services/support-sound/index';
+import { subscribeSupportList } from '@/services/support-live-list/index';
+import {
+  isSupportSoundMuted,
+  playSupportSound,
+  setSupportSoundMuted,
+} from '@/services/support-sound/index';
 import { SupportSoundToggle } from '@/design-system/support-sound';
 import { ticketCode } from '@/shared/ticket-code';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { TextField } from '@/design-system/text-field';
-import type { StaffSupportClient, QueueItem, StaffTicket } from '@/services/staff-support/index';
+import {
+  StaffSupportError,
+  type StaffSupportClient,
+  type QueueItem,
+  type StaffTicket,
+} from '@/services/staff-support/index';
 import { useStaffCommand } from './use-command';
 import { CommandResult } from './command';
 import { staffError } from './error';
@@ -56,6 +66,32 @@ export function StaffDesk({
     gcTime: 0,
     enabled: view !== 'queue' || permittedQueue,
   });
+  const denied =
+    page.error instanceof StaffSupportError &&
+    [401, 403, 404].includes(page.error.problem.status ?? 0);
+  const subscribedView = view === 'tickets' || permittedQueue ? view : null;
+  const updateList = useEffectEvent(() => {
+    void page.refetch();
+  });
+  const checkAccess = useEffectEvent((status: number) => {
+    if (status === 401) void client.access.inspect();
+    void availability.refetch();
+    void page.refetch();
+  });
+  useEffect(() => {
+    if (!subscribedView || denied) return;
+    return subscribeSupportList({
+      origin: client.access.origin,
+      path:
+        subscribedView === 'queue'
+          ? '/admin/v1/support/queue/events'
+          : '/admin/v1/support/tickets/events',
+      authority: client.scope.signal,
+      onRefresh: () => updateList(),
+      onIncoming: playSupportSound,
+      onDenied: (status) => checkAccess(status),
+    });
+  }, [client, denied, subscribedView]);
   const command = useStaffCommand(
     client,
     (id) => {
@@ -159,7 +195,7 @@ export function StaffDesk({
         </div>
       ) : page.isPending ? (
         <p role="status">Loading current tickets…</p>
-      ) : page.isError ? (
+      ) : page.isError && (!page.data || denied) ? (
         <p role="alert">{staffError(page.error)}</p>
       ) : page.data ? (
         <>

@@ -23,7 +23,7 @@ async function setup(send: typeof fetch, owner = true) {
     return path === '/admin/v1/session'
       ? Promise.resolve(response(envelope(session(owner))))
       : path === '/admin/v1/auth/email-code'
-        ? Promise.resolve(response(errorBody(), 401))
+        ? Promise.resolve(response(envelope({ state: 'none_pending' })))
         : send(url, input);
   });
   const access = createStaffAccess({

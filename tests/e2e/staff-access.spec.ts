@@ -48,8 +48,7 @@ async function mock(page: Page, state: FixtureState) {
     if (request.method() === 'GET') {
       state.cleanAtRead &&= !new URL(page.url()).hash && !new URL(page.url()).search;
       if (path.endsWith('/email-code')) {
-        data = state.pending;
-        if (!data) status = 401;
+        data = state.pending ?? { state: 'none_pending' };
       } else {
         data = state.session;
         if (!data) status = 401;

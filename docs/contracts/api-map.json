@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "0444688c430d9eef23155f8c22cb711a37771a3e",
-  "status": "Adds staff creator search, creator and staff resource pickers, and confirmed reply metadata. Existing feature mappings retained.",
+  "sourceRevision": "1e1327ef41f9280d26fec42361bd03a13f52775f",
+  "status": "Includes scoped support list event streams, staff assignment roles, and an explicit pending email-code status.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
@@ -1543,7 +1543,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 5,
         "handler": "c.contextOptions",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1568,7 +1568,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 6,
         "handler": "c.list",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1594,7 +1594,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 7,
         "handler": "c.create",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1613,9 +1613,9 @@
       "publicExports": ["SupportTicketResponseSchema", "SupportTicketSchema"],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 8,
+        "line": 9,
         "handler": "c.detail",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1638,9 +1638,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 9,
+        "line": 10,
         "handler": "c.messages",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1664,9 +1664,30 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 10,
+        "line": 11,
         "handler": "c.reply",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+      },
+      "frontend": "F08"
+    },
+    {
+      "id": "public-api:GET /api/support/tickets/events",
+      "origin": "public-api",
+      "method": "GET",
+      "path": "/api/support/tickets/events",
+      "authority": "creator",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none; read-only text/event-stream",
+      "request": "none",
+      "query": "empty",
+      "response": "text/event-stream; each data frame SupportListLiveEventSchema",
+      "successStatuses": [200],
+      "publicExports": ["SupportListLiveEventSchema"],
+      "source": {
+        "file": "apps/api/src/modules/support/support.routes.ts",
+        "line": 8,
+        "handler": "c.listEvents",
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1685,9 +1706,9 @@
       "publicExports": ["SupportLiveEventSchema"],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 11,
+        "line": 12,
         "handler": "c.events",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1711,9 +1732,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 12,
+        "line": 13,
         "handler": "c.read",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -1737,9 +1758,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 13,
+        "line": 14,
         "handler": "c.context",
-        "sha256": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c"
+        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
       },
       "frontend": "F08"
     },
@@ -2145,7 +2166,7 @@
       "idempotency": "none",
       "request": "none",
       "query": "empty",
-      "response": "StaffEmailCodeStatusResponseSchema",
+      "response": "StaffEmailCodeStatusResponseSchema; pending challenge or explicit none_pending state",
       "successStatuses": [200],
       "publicExports": ["StaffEmailCodeStatusResponseSchema", "StaffEmailCodeStatusSchema"],
       "source": {
@@ -2587,7 +2608,7 @@
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
         "line": 7,
         "handler": "c.queue",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2608,7 +2629,7 @@
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
         "line": 8,
         "handler": "c.availability",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2634,7 +2655,7 @@
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
         "line": 9,
         "handler": "c.setAvailability",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2655,7 +2676,7 @@
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
         "line": 10,
         "handler": "c.contextOptions",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2680,7 +2701,7 @@
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
         "line": 11,
         "handler": "c.list",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2699,9 +2720,9 @@
       "publicExports": ["StaffSupportTicketResponseSchema", "StaffSupportTicketSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 12,
+        "line": 14,
         "handler": "c.detail",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2724,9 +2745,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 13,
+        "line": 15,
         "handler": "c.messages",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2750,9 +2771,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 14,
+        "line": 16,
         "handler": "c.reply",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2775,9 +2796,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 15,
+        "line": 17,
         "handler": "c.notes",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2801,9 +2822,51 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 16,
+        "line": 18,
         "handler": "c.note",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
+      },
+      "frontend": "F08"
+    },
+    {
+      "id": "staff-api:GET /admin/v1/support/tickets/events",
+      "origin": "staff-api",
+      "method": "GET",
+      "path": "/admin/v1/support/tickets/events",
+      "authority": "staff",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none; read-only text/event-stream",
+      "request": "none",
+      "query": "empty",
+      "response": "text/event-stream; each data frame SupportListLiveEventSchema",
+      "successStatuses": [200],
+      "publicExports": ["SupportListLiveEventSchema"],
+      "source": {
+        "file": "apps/admin-api/src/modules/support/support.routes.ts",
+        "line": 12,
+        "handler": "c.listEvents",
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
+      },
+      "frontend": "F08"
+    },
+    {
+      "id": "staff-api:GET /admin/v1/support/queue/events",
+      "origin": "staff-api",
+      "method": "GET",
+      "path": "/admin/v1/support/queue/events",
+      "authority": "staff",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none; read-only text/event-stream",
+      "request": "none",
+      "query": "empty",
+      "response": "text/event-stream; each data frame SupportListLiveEventSchema",
+      "successStatuses": [200],
+      "publicExports": ["SupportListLiveEventSchema"],
+      "source": {
+        "file": "apps/admin-api/src/modules/support/support.routes.ts",
+        "line": 13,
+        "handler": "c.queueEvents",
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2822,9 +2885,9 @@
       "publicExports": ["StaffSupportLiveEventSchema"],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 17,
+        "line": 19,
         "handler": "c.events",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2848,9 +2911,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 18,
+        "line": 20,
         "handler": "c.read",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2874,9 +2937,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 19,
+        "line": 21,
         "handler": "c.status",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2900,9 +2963,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 20,
+        "line": 22,
         "handler": "c.claim",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2926,9 +2989,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 21,
+        "line": 23,
         "handler": "c.reassign",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -2952,9 +3015,9 @@
       ],
       "source": {
         "file": "apps/admin-api/src/modules/support/support.routes.ts",
-        "line": 22,
+        "line": 24,
         "handler": "c.context",
-        "sha256": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877"
+        "sha256": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542"
       },
       "frontend": "F08"
     },
@@ -3295,17 +3358,17 @@
     "apps/admin-api/src/modules/coins/templates.routes.ts": "7b9ae531ee314a533f6810fabea3e6d613e0a45200196c9cafeb8a2d8a1b3101",
     "apps/admin-api/src/modules/moderation/moderation.controller.ts": "e07666d717af41d39a2164f9ff72e636c0daa2e7dd1411c0ea6db7c2007644e9",
     "apps/admin-api/src/modules/moderation/moderation.routes.ts": "1824320d21f65aa3b36ea2a4687cb530af407bd59ad6b444da582eb4b42b5486",
-    "apps/admin-api/src/modules/staff/staff.controller.ts": "b53a2bc6c4912042b4694f15f7bc8d99a59d25118f6e916a9193a9c668206bc4",
+    "apps/admin-api/src/modules/staff/staff.controller.ts": "3d50b4e19bf9dcf9865def06690c1fdf00fa7b321be5462ed627547b39b9ce5c",
     "apps/admin-api/src/modules/staff/staff.mapper.ts": "a3138fa9d762001d4d731e879b2b9b4ca08c92ff4cbb35c8d2da6eac8219d8cc",
     "apps/admin-api/src/modules/staff/staff.routes.ts": "ec0a9c5a6989d3c3a16bb878ad989f883342815aaf3959ca09f65ab04e4c3d27",
     "apps/admin-api/src/modules/support/recovery-context.controller.ts": "0d215134f2e2f5a87c7e94ecbba50a5ac821382ff9b6ab417d6f5fd1f85ea204",
     "apps/admin-api/src/modules/support/recovery-context.routes.ts": "b7ee72ef1d58c91bb14417c17ad3384a475bafff395c4c82a56849b877f40790",
     "apps/admin-api/src/modules/support/recovery.controller.ts": "bf10d87f0dc6499bdb586dfbcf1fa592f26cd511e429a3fc5c6a0ea6915052b1",
     "apps/admin-api/src/modules/support/recovery.routes.ts": "42a15baf2079f77291555dc3768e5b3b452f371102c0212495f18b2c02871da8",
-    "apps/admin-api/src/modules/support/support.controller.ts": "5097da0bbcbcdce65d2a9f88f36e05c4fa1e07d9556712d62c41989e018130ba",
+    "apps/admin-api/src/modules/support/support.controller.ts": "87e8f06460d9d5c3a27f5ac54d19c769f96335b51fd2832dfc3a901b68653b3d",
     "apps/admin-api/src/modules/support/support.mapper.ts": "e93273882ae7755acd3affa1c09a774ce94ae4715fa318e8abb87c894f0c4bce",
-    "apps/admin-api/src/modules/support/support.routes.ts": "6dc17612fed55f5343d645a0ac16ce916083d0136071921b66f9136718afd877",
-    "apps/admin-api/src/security/cookies.ts": "3d89106ebc53da73efc7f22f20e9c0754a16ebe3dd555d8ccc236ab7cdefb1e5",
+    "apps/admin-api/src/modules/support/support.routes.ts": "526e469d3975413a8b8b62b431ffee8d5b6a3e20bed50f24216f2cacf8b19542",
+    "apps/admin-api/src/security/cookies.ts": "ab07a28b7f740ba2d19b4a4dfbd8c55fd7c13dadf9cf653534a96f9412155a87",
     "apps/api/src/app.ts": "3680605d59aded187aeb6c6288e640f0f10759952fefd6b7fe6e8708d76da971",
     "apps/api/src/composition/broadcast-discovery.ts": "6a3ce2d33045c7f33bb7b4e9af5d1f5d27efde1dd60964f61207847967d8822d",
     "apps/api/src/composition/collection.ts": "b8bad356dcabb95af813cadb33ac41281141a6e486941a3399350f30546756fc",
@@ -3395,9 +3458,9 @@
     "apps/api/src/modules/session/session.routes.ts": "ebf15d7b9f66ab08decf30e4a964df480b344def53c8f2874c5d3c7ec267e0b4",
     "apps/api/src/modules/shared/http-access.ts": "db9c9a87cfe848c19ade5163b268bb98e6235cc02b4e690b8724f44cb96cf1cf",
     "apps/api/src/modules/shared/response.ts": "aada10ff447e7dca6aaa23909279131d247a2558242f3503219acdd6a20e300c",
-    "apps/api/src/modules/support/support.controller.ts": "938eccfd407bb0c6d1f64265ff77324648c9e15b0219622e917ce622070be5ee",
+    "apps/api/src/modules/support/support.controller.ts": "62d0a45cdc6c1bc4c3701317e225b92bd97acc2e6d6864426e45185272c2aab8",
     "apps/api/src/modules/support/support.mapper.ts": "53d744be1ebef3f2c6007708c983bb059a3127521b31d8ef52e116e2197223fb",
-    "apps/api/src/modules/support/support.routes.ts": "f09eb7c3eb25f59f8f67250b860a11085dee22527da94baad03170a7384fea8c",
+    "apps/api/src/modules/support/support.routes.ts": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e",
     "apps/api/src/security/oauth-cookies.ts": "f868bfab6b3753eda021cebaa5fbc8f5d4d9ca49005a6c589a6f07b0dcbfe629",
     "apps/api/src/security/overlay-grants.ts": "a521e8ac3ff1f092cfae7a9be8265c3aef324c4fd5b54dcd333ffb2a701bc017",
     "apps/api/src/security/payment-guests.ts": "c325da283e076ec3f0aece4c21e670772f781147d55e1a7f88c6347c7fafd171",

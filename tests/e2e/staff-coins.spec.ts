@@ -58,7 +58,7 @@ async function scenario(page: Page, owner = true) {
       });
     if (request.method() === 'OPTIONS') return send({});
     if (path === '/admin/v1/session') return send(envelope(session(owner)));
-    if (path === '/admin/v1/auth/email-code') return send(problem('UNAUTHENTICATED'), 401);
+    if (path === '/admin/v1/auth/email-code') return send(envelope({ state: 'none_pending' }));
     if (request.method() === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown>;
       state.writes.push({ path, key: request.headers()['idempotency-key'] ?? null, body });
