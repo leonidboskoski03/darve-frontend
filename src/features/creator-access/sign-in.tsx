@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Brand } from '@/design-system/brand';
+import { LoadingState } from '@/design-system/loading-state';
 import { ProviderMark } from '@/design-system/provider-mark';
 import { type CreatorAccessClient, type Provider } from '@/services/creator-access/index';
 import { AccessError } from './error-message';
@@ -31,11 +32,15 @@ export function SignIn({
     retry: false,
   });
   const { reset } = authorization;
+  // Remembered on arrival because the route clears the choice from the address once it starts.
+  const [handoff, setHandoff] = useState(startProvider);
   // Back from the provider can restore this page from the browser cache with the
   // buttons still locked; unlock them so the creator can choose again.
   useEffect(() => {
     const restored = (event: PageTransitionEvent) => {
-      if (event.persisted) reset();
+      if (!event.persisted) return;
+      reset();
+      setHandoff(null);
     };
     window.addEventListener('pageshow', restored);
     return () => window.removeEventListener('pageshow', restored);
@@ -48,6 +53,12 @@ export function SignIn({
     onStartProvider?.();
     authorization.mutate(startProvider);
   }, [authorization, beforeSignIn, client, onStartProvider, startProvider]);
+  // The provider was already chosen in the landing menu: show only a short handoff
+  // instead of flashing the chooser. The chooser comes back if the start fails.
+  if (handoff && client && !authorization.isError) {
+    const label = providers.find((provider) => provider.id === handoff)?.label ?? 'provider';
+    return <LoadingState label={`Opening ${label} sign-in…`} />;
+  }
   return (
     <section className="creator-card creator-card--narrow" aria-labelledby="connect-title">
       <Brand />
