@@ -45,6 +45,7 @@ async function scenario(page: Page, accepted = false) {
     acceptGate: null as Promise<void> | null,
     wizardHandoff: false,
     stripeLink: false,
+    stripeStuck: false,
     mutations: [] as string[],
     unexpected: [] as string[],
     errors: [] as string[],
@@ -141,6 +142,15 @@ async function scenario(page: Page, accepted = false) {
       );
     }
     if (
+      state.stripeStuck &&
+      path === '/api/payment-accounts/stripe/reconcile' &&
+      method === 'POST'
+    ) {
+      expect(request.postDataJSON()).toEqual({ expectedVersion: 3 });
+      state.stripeStuck = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (
       state.stripeLink &&
       path === '/api/payment-accounts/stripe/oauth/start' &&
       method === 'POST'
@@ -235,15 +245,24 @@ async function scenario(page: Page, accepted = false) {
         envelope({
           environment: 'test',
           state: stripe
-            ? state.stripeLink
-              ? 'not_connected'
-              : state.stripeOnboarding
-                ? 'restricted'
-                : 'unconfigured'
+            ? state.stripeStuck
+              ? 'reconciliation_required'
+              : state.stripeLink
+                ? 'not_connected'
+                : state.stripeOnboarding
+                  ? 'restricted'
+                  : 'unconfigured'
             : state.paypalExpired
               ? 'unavailable'
               : state.paypal,
-          version: stripe && !state.stripeOnboarding ? null : ready ? 2 : 1,
+          version:
+            stripe && state.stripeStuck
+              ? 3
+              : stripe && !state.stripeOnboarding
+                ? null
+                : ready
+                  ? 2
+                  : 1,
           country: stripe && !state.stripeOnboarding ? null : 'US',
           ...(stripe && state.stripeOnboarding
             ? { onboardingRequired: true, accountLabel: 'acct_…4F2a' }
@@ -664,7 +683,8 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(issue).toBeVisible();
     await next.click();
-    await expect(page.getByRole('button', { name: 'Continue linking PayPal' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Link PayPal account' })).toBeEnabled();
+    await expect(page.getByRole('checkbox', { name: /I consent/ })).toHaveCount(0);
     await audit(page);
     await page.getByRole('button', { name: 'Skip for now' }).click();
 
@@ -693,10 +713,13 @@ test('wizard links PayPal with one consent and no country, then offers Continue 
     }),
   );
   await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
-  const paypal = page.getByRole('button', { name: 'Continue linking PayPal' });
-  await expect(paypal).toBeDisabled();
+  // The label stays the same for an unfinished link; consent appears only after choosing PayPal.
+  await expect(page.getByRole('checkbox', { name: /I consent/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Link PayPal account' }).click();
+  const proceed = page.getByRole('button', { name: 'Continue to PayPal' });
+  await expect(proceed).toBeDisabled();
   await page.getByRole('checkbox', { name: /I consent/ }).check();
-  await paypal.click();
+  await proceed.click();
   await expect(page).toHaveURL(/\/account\/payments$/);
   await page.getByRole('link', { name: 'Continue setup' }).click();
   await expect(page).toHaveURL(/\/wizard\?step=payouts$/);
@@ -721,4 +744,21 @@ test('wizard links an existing Stripe account in one click without asking for a 
   await expect(page).toHaveTitle('Stripe');
   expect(stripeVisits).toBe(1);
   expect(state.mutations).toEqual(['POST /api/payment-accounts/stripe/oauth/start']);
+});
+
+test('wizard checks a stuck Stripe link under the same label, then links', async ({ page }) => {
+  const state = await scenario(page, true);
+  state.stripeLink = true;
+  state.stripeStuck = true;
+  await page.route('https://connect.stripe.com/oauth/authorize?*', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Stripe</title>' }),
+  );
+  await page.goto(fixture.replace('view=terms', 'view=wizard&step=payouts'));
+  await expect(page.getByRole('link', { name: /payout settings/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Link Stripe account' }).click();
+  await expect(page).toHaveTitle('Stripe');
+  expect(state.mutations).toEqual([
+    'POST /api/payment-accounts/stripe/reconcile',
+    'POST /api/payment-accounts/stripe/oauth/start',
+  ]);
 });

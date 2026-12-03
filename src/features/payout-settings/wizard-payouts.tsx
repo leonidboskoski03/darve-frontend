@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { NavigationLink } from '@/design-system/navigation-link';
 import type { CreatorSession } from '@/services/creator-session/index';
@@ -31,7 +31,10 @@ function action(provider: Provider, reading: Reading | undefined) {
     account.state === 'pending' &&
     (provider === 'paypal' || (provider === 'stripe' && account.country === null))
   )
-    return { kind: 'resume' as const };
+    return { kind: 'link' as const };
+  // An earlier attempt whose outcome is unknown is checked first, then linking goes on.
+  if (account.state === 'reconciliation_required' && account.version !== null)
+    return { kind: 'check' as const, version: account.version };
   return { kind: 'manage' as const };
 }
 
@@ -60,10 +63,24 @@ export function WizardPayouts({
     paypal: useReceivingStatus(client, 'paypal'),
   };
   const [consent, setConsent] = useState(false);
+  // PayPal asks for consent only once the creator chooses to link it.
+  const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState<Provider | null>(null);
   const [problem, setProblem] = useState<{ provider: Provider; text: string } | null>(null);
   // An uncertain start is retried with the same attempt, never a second new one.
   const retry = useRef<Partial<Record<Provider, Attempt>>>({});
+  // Coming back with the browser's Back button can restore this page from the cache
+  // mid-handoff; clear the busy state and read the provider status again.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setWorking(null);
+      void queries.stripe.refetch();
+      void queries.paypal.refetch();
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  });
   const connected = (['stripe', 'paypal'] as const).some(
     (provider) => action(provider, queries[provider].data).kind === 'connected',
   );
@@ -74,6 +91,13 @@ export function WizardPayouts({
     setProblem(null);
     let leaving = false;
     try {
+      const before = action(provider, queries[provider].data);
+      if (before.kind === 'check') {
+        if (provider === 'stripe') await client.revokeStripe(before.version, true);
+        else await client.revokePayPal(before.version, true);
+        const after = action(provider, (await queries[provider].refetch()).data);
+        if (client.scope.signal.aborted || after.kind !== 'link') return;
+      }
       const attempt =
         retry.current[provider] ??
         (provider === 'stripe'
@@ -129,45 +153,59 @@ export function WizardPayouts({
             );
           if (next.kind === 'manage')
             return (
-              <NavigationLink
-                key={provider}
-                className="wizard__btn wizard__btn--secondary wizard__btn--block"
-                to="/account/payments"
-              >
-                {marks[provider]}
-                Finish {name} in payout settings
-              </NavigationLink>
+              <div key={provider} className="wizard__provider">
+                <NavigationLink
+                  className="wizard__btn wizard__btn--secondary wizard__btn--block"
+                  to="/account/payments"
+                >
+                  {marks[provider]}
+                  Link {name} account
+                </NavigationLink>
+                <p className="wizard__payout-note">
+                  This {name} account needs a step in payout settings.
+                </p>
+              </div>
             );
-          const linkable = next.kind === 'link' || next.kind === 'resume';
-          const needsConsent = provider === 'paypal' && linkable;
+          const linkable = next.kind === 'link' || next.kind === 'check';
+          const consentOpen = provider === 'paypal' && linkable && asking;
           return (
             <div key={provider} className="wizard__provider">
               <button
                 type="button"
                 className="wizard__btn wizard__btn--secondary wizard__btn--block"
-                disabled={!linkable || !!working || (needsConsent && !consent)}
+                disabled={!linkable || !!working}
                 aria-busy={next.kind === 'loading' || working === provider}
-                onClick={() => void link(provider)}
+                aria-expanded={provider === 'paypal' && linkable ? consentOpen : undefined}
+                onClick={() =>
+                  provider === 'paypal' ? setAsking((open) => !open) : void link(provider)
+                }
               >
                 {marks[provider]}
-                {next.kind === 'unavailable'
-                  ? `${name} unavailable`
-                  : next.kind === 'resume'
-                    ? `Continue linking ${name}`
-                    : `Link ${name} account`}
+                {next.kind === 'unavailable' ? name + ' unavailable' : 'Link ' + name + ' account'}
               </button>
-              {needsConsent ? (
-                <label className="wizard__check wizard__check--small">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    disabled={!!working}
-                    onChange={(event) => setConsent(event.target.checked)}
-                  />
-                  <span>
-                    I consent to sharing the information required for PayPal seller setup.
-                  </span>
-                </label>
+              {consentOpen ? (
+                <div className="wizard__consent">
+                  <label className="wizard__check wizard__check--small">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      disabled={!!working}
+                      onChange={(event) => setConsent(event.target.checked)}
+                    />
+                    <span>
+                      I consent to sharing the information required for PayPal seller setup.
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className="wizard__btn wizard__btn--primary wizard__btn--block"
+                    disabled={!consent || !!working}
+                    aria-busy={working === provider}
+                    onClick={() => void link(provider)}
+                  >
+                    Continue to PayPal
+                  </button>
+                </div>
               ) : null}
               {problem?.provider === provider ? (
                 <p className="wizard__overlay-status" role="alert">
