@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { signOut } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
 import { syntheticReportingSession } from '../../src/services/reporting/fixture.test-helper';
@@ -251,7 +252,7 @@ test('logout disposes coin work and no mutation controls are offered', async ({ 
   const state = await scenario(page);
   await page.goto(base);
   await expect(page.getByRole('heading', { name: 'Your balance' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole('heading', { name: 'Your balance' })).toHaveCount(0);
   expect(state.mutations).toEqual([]);
   await expect(page.getByRole('button', { name: /claim|redeem|buy/i })).toHaveCount(0);

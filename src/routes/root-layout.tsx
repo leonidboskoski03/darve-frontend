@@ -47,6 +47,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       pathname === '/account' ||
       pathname === '/account/payments' ||
       pathname === '/obs' ||
+      pathname === '/shop' ||
       pathname === '/coins' ||
       pathname === '/templates' ||
       pathname === '/support' ||

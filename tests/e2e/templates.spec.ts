@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { signOut } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { syntheticTemplateSession } from '../../src/services/templates/fixture.test-helper';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
@@ -479,10 +480,7 @@ test('logout removes held private intent', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(base);
   await review(page);
-  const logout = page.getByRole('button', { name: 'Sign out', exact: true });
-  if (!(await logout.isVisible()))
-    await page.getByRole('button', { name: 'Open workspace navigation' }).click();
-  await logout.click();
+  await signOut(page);
   await expect(page.getByRole('heading', { name: 'Review redemption', exact: true })).toHaveCount(
     0,
   );

@@ -236,12 +236,13 @@ test('support remains available before terms acceptance and uses creator navigat
   const state = await scenario(page, { noTerms: true });
   await page.goto(fixture());
   await expect(page.getByRole('heading', { name: 'Support', exact: true })).toBeVisible();
-  const menu = page.getByRole('button', { name: 'Open workspace navigation', exact: true });
-  if (await menu.isVisible()) await menu.click();
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (await more.isVisible()) await more.click();
   await expect(
     page
-      .getByRole('navigation', { name: 'Creator workspace' })
-      .getByRole('link', { name: 'Support', exact: true }),
+      .getByRole('navigation', { name: /^(Workspace|More pages)$/ })
+      .getByRole('link', { name: 'Support', exact: true })
+      .filter({ visible: true }),
   ).toHaveAttribute('aria-current', 'page');
   expect(state.posts).toHaveLength(0);
 });
