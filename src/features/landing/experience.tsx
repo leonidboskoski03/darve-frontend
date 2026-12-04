@@ -143,7 +143,7 @@ export function Experience() {
         })}
       </div>
 
-      <div className="dv64-experience-demo dv-reveal">
+      <div className="dv64-experience-demo">
         <div className={`dv64-demo-stage${bump ? ' dv64-bump' : ''}`}>
           <div className="dv64-stream-top">
             <span>

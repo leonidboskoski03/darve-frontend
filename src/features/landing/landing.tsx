@@ -9,6 +9,8 @@ import { FaqContact } from './faq-contact';
 import { StreamersSay } from './streamers-say';
 import '@fontsource-variable/geist/wght.css';
 import '@fontsource-variable/geist-mono/wght.css';
+/* Static Geist 600 for outlined hero line — variable contours show inner strokes. */
+import '@fontsource/geist/latin-600.css';
 import '@fontsource/syne/latin-700.css';
 import './landing.css';
 
@@ -113,15 +115,13 @@ export function Landing({ connectHref }: { connectHref: string }) {
           <ParticleField />
           <div className="landing-hero__content">
             <h1 id="landing-title" className="hero-stage">
-              <span className="landing-hero__line">MAKE YOUR</span>
-              <span className="landing-hero__line landing-hero__line--outline">
-                STRE<span className="landing-hero__kern-ea">A</span>M
-              </span>
-              <span className="landing-hero__line landing-hero__line--legendary">LEGENDARY.</span>
+              <span className="landing-hero__line">TURN CHAT IDEAS</span>
+              <span className="landing-hero__line landing-hero__line--outline">INTO PAID</span>
+              <span className="landing-hero__line landing-hero__line--legendary">CHALLENGES</span>
             </h1>
             <p className="landing-hero__description hero-stage">
-              <span>The engagement engine for</span>
-              <span>more revenue, views, and moments.</span>
+              <span>Viewers suggest challenges in</span>
+              <span>chat and pay to see you do them live.</span>
             </p>
             <div className="darve-showcase-frame hero-stage">
               <div className="darve-showcase-inner">

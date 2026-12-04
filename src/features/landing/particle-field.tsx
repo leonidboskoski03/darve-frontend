@@ -23,10 +23,16 @@ const ORIGIN_X = 0.7;
 const ORIGIN_Y = 0.4;
 
 function particleCountForWidth(width: number) {
-  // Keep the look, cut canvas work for mid-range devices.
-  if (width <= 480) return 56;
-  if (width <= 900) return 110;
-  return 180;
+  // Keep the look, cut canvas work for mid-range / low-power devices.
+  const saveData =
+    typeof navigator !== 'undefined' &&
+    'connection' in navigator &&
+    Boolean(
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    );
+  if (saveData || width <= 480) return 40;
+  if (width <= 900) return 88;
+  return 150;
 }
 
 /** Animated particle field for the landing hero. Presentation only; pauses off-screen and respects reduced motion. */
@@ -78,7 +84,7 @@ export function ParticleField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       measureUpperHero();
       particles = Array.from({ length: particleCountForWidth(w) }, () => makeParticle(true));
-      ctx.fillStyle = '#0F0F11';
+      ctx.fillStyle = '#0F1114';
       ctx.fillRect(0, 0, w, h);
     };
 
@@ -86,7 +92,7 @@ export function ParticleField() {
       if (!running) return;
       const delta = last ? Math.min((t - last) / 16.667, 2) : 1;
       last = t;
-      ctx.fillStyle = '#0F0F11';
+      ctx.fillStyle = '#0F1114';
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * ORIGIN_X;

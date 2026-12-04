@@ -1,12 +1,37 @@
 /* Concept 70 — What streamers say carousel (illustrative only) */
 
+/* Prelaz A — concave archway scoop (inverted curve biting into Streamers). */
 .dv62-voices {
+  --voices-scoop: clamp(42px, 5.5vw, 72px);
+  --voices-prev-bg: #0f1114;
   position: relative;
-  padding: 110px var(--page-gutter) 100px;
-  overflow: hidden;
-  background: #171319;
-  border-top: 1px solid #332632;
+  z-index: 2;
+  margin: 0;
+  padding: calc(110px + var(--voices-scoop) * 0.35) var(--page-gutter) 100px;
+  overflow: visible;
+  background: #171a1f;
+  border-top: none;
+  border-radius: 0;
   color: #fff;
+}
+
+.dv62-voices::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--voices-scoop);
+  background: var(--voices-prev-bg);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@media (max-width: 720px) {
+  .dv62-voices {
+    --voices-scoop: 36px;
+  }
 }
 
 .dv62-voices-head {
@@ -89,7 +114,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 25px;
-  background: #281d29;
+  background: #1f232a;
 }
 
 .dv62-voice-quote {
@@ -174,7 +199,7 @@
 
 .dv62-voice-photo > .dv62-voice-person {
   padding: 20px 25px;
-  background: #21151f;
+  background: #1f232a;
 }
 
 .dv62-voice-photo-alt {

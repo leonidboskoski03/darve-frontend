@@ -70,7 +70,7 @@ export function StreamersSay() {
       </div>
 
       <div
-        className="dv62-voice-window dv-reveal"
+        className="dv62-voice-window"
         ref={windowRef}
         onPointerDown={(event) => {
           dragging.current = true;

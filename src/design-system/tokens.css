@@ -101,10 +101,12 @@
   --layer-toast: 80;
 
   /* ── Motion ────────────────────────────────────────────────────────── */
-  --motion-fast: 150ms;
+  --motion-fast: 140ms;
   --motion-standard: 220ms;
   --motion-slow: 320ms;
+  /* Smooth decelerate — shared by dashboard controls + landing chrome. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
   --shadow-card: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(0 0 0 / 28%);
   --shadow-lift: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 40px rgb(0 0 0 / 36%);
 }
