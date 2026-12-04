@@ -1,8 +1,8 @@
 {
   "id": "ripple_youtube",
   "displayName": "Ripple · YouTube",
-  "version": 1,
+  "version": 2,
   "rendererKey": "ripple_youtube",
-  "assetHash": "c3a2cc3d768dd6fb9c430d0321743088598e5296d2672f42cbd4bdc8251e096c",
+  "assetHash": "d1fc59a74ee361f681e9d19caae4f2ed4092cd2212128d56118851e5775cdb52",
   "approvalHash": "fd7416df6245a9fff559e7f5479dd9d67a37d029481a793af236d49e75a49742"
 }

@@ -1,8 +1,8 @@
 {
   "id": "neon_kick",
   "displayName": "Neon · Kick",
-  "version": 1,
+  "version": 2,
   "rendererKey": "neon_kick",
-  "assetHash": "c2f7054bbec9c80629cd9db7961bdcea39ab27b20717a1b51cfadaafe714b3d2",
+  "assetHash": "b678fa30280272e96551c366362cfdf6bc55ac05db7d8e74b1e36169a62bf748",
   "approvalHash": "69de15f6d4710a826f613ae31c058e3cd09cd2de1a34faa37713d4f70cf2a5c1"
 }

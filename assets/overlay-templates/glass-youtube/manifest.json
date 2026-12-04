@@ -1,8 +1,8 @@
 {
   "id": "glass_youtube",
   "displayName": "Glass · YouTube",
-  "version": 1,
+  "version": 2,
   "rendererKey": "glass_youtube",
-  "assetHash": "15c8e77c535a021673f0e7eeba7153cb1c701a32b57ecae74d3c5a6c1dc415af",
+  "assetHash": "47d03a9b0426eda07266122504a941850114895337dd86d08169462401624028",
   "approvalHash": "c9fe0d20d2e4d596226bcf2ca977ccca68cc2d8396546dad558897aca9d3aa3b"
 }

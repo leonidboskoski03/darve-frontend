@@ -19,6 +19,7 @@ export {
   type PublicRead,
   type Receipt,
 } from './client';
+export { checkDonorName, donorNameMax, type DonorNameCheck } from './donor-name';
 export { sanitizePaymentReturn, validReceiptId } from './navigation';
 export {
   CheckoutError,

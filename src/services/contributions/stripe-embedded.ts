@@ -32,6 +32,7 @@ export function createEmbeddedStripeCommands(
       challenge: PublicChallengeDto,
       amountMinor: string,
       quote: Quote,
+      donorName?: string,
     ): EmbeddedStripeAttempt {
       return {
         key: crypto.randomUUID(),
@@ -43,6 +44,7 @@ export function createEmbeddedStripeCommands(
           termsVersion: challenge.terms.version,
           agreementId: quote.agreementId,
           feeMinor: quote.feeMinor,
+          ...(donorName ? { donorName } : {}),
           ...(challenge.fundingWindow
             ? {
                 fundingWindow: {

@@ -1,8 +1,8 @@
 {
   "id": "neon_twitch",
   "displayName": "Neon · Twitch",
-  "version": 1,
+  "version": 2,
   "rendererKey": "neon_twitch",
-  "assetHash": "7666a60315f990eb5eece34487892b32aa33081cb7f781ab439976853c899bbb",
+  "assetHash": "af11148277318fa00a2a357ba069a0a3880d7f2f26ff6c4c3d192cb3333a6607",
   "approvalHash": "e77d3af68ebaf8bb761c53074a243311be45489be514019c3f23d0c9508153b4"
 }

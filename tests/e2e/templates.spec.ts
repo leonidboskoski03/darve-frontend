@@ -3,6 +3,9 @@ import { signOut } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { syntheticTemplateSession } from '../../src/services/templates/fixture.test-helper';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
+import { compactAsset } from '../../src/entities/overlay-template/verified-asset';
+// Installed renderer version of the approved compact asset.
+const compactVersion = compactAsset.version;
 import { catalogueTemplate } from '../../src/entities/overlay-template/index';
 const stamp = '2026-11-04T12:00:00.000Z',
   base = 'http://127.0.0.1:4175/tests/fixtures/creator.html?view=templates';
@@ -84,13 +87,16 @@ async function scenario(page: Page) {
           await route.abort('failed');
           return;
         }
-        const asset = catalogueTemplate(state.selected, 1)!;
+        const asset = catalogueTemplate(
+          state.selected,
+          state.selected === 'standalone' ? 1 : compactVersion,
+        )!;
         await json(
           route,
           envelope({
             revision: state.selectionRevision,
             templateId: asset.id,
-            assetVersion: 1,
+            assetVersion: asset.version,
             available: true,
             renderer: { key: asset.key, hash: asset.hash },
           }),
@@ -187,6 +193,7 @@ async function scenario(page: Page) {
                     ...premium,
                     id: 'darve_compact',
                     displayName: 'Darve Compact',
+                    assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
                   },
@@ -209,6 +216,7 @@ async function scenario(page: Page) {
                     ...premium,
                     id: 'darve_compact',
                     displayName: 'Darve Compact',
+                    assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
                   },
@@ -220,13 +228,16 @@ async function scenario(page: Page) {
       return;
     }
     if (path === '/api/template-preferences') {
-      const asset = catalogueTemplate(state.selected, 1)!;
+      const asset = catalogueTemplate(
+        state.selected,
+        state.selected === 'standalone' ? 1 : compactVersion,
+      )!;
       await json(
         route,
         envelope({
           revision: state.selectionRevision,
           templateId: asset.id,
-          assetVersion: 1,
+          assetVersion: asset.version,
           available: true,
           renderer: { key: asset.key, hash: asset.hash },
         }),

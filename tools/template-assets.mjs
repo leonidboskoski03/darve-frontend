@@ -38,6 +38,9 @@ const colourSources = [
   registry,
   font,
 ];
+// Version 2: the founder card (IDEAS / LATEST / TOP, celebration screen) replaced
+// every renderer's bytes. Installed catalogues move each template to the next version.
+export const assetVersion = 2;
 const platformNames = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', darve: 'Darve' };
 const camel = (id) => id.replace(/_(\w)/g, (_, letter) => letter.toUpperCase());
 const experimental = (id, displayName, variant, sources) => ({
@@ -103,7 +106,7 @@ function manifest(asset) {
   return {
     id: asset.id,
     displayName: asset.displayName,
-    version: 1,
+    version: assetVersion,
     rendererKey: asset.id,
     assetHash: assetDigest(undefined, asset.sources, asset.id),
     approvalHash: createHash('sha256')
@@ -125,7 +128,7 @@ function generated() {
     templateAssets
       .map((asset) => {
         const value = manifest(asset);
-        return `export const ${asset.exportName} = { id: '${asset.id}', version: 1, key: '${asset.id}', hash: '${value.assetHash}', name: '${asset.displayName}', variant: '${asset.variant}', experimental: ${asset.experimental} } as const;\n`;
+        return `export const ${asset.exportName} = { id: '${asset.id}', version: ${assetVersion}, key: '${asset.id}', hash: '${value.assetHash}', name: '${asset.displayName}', variant: '${asset.variant}', experimental: ${asset.experimental} } as const;\n`;
       })
       .join('') +
     'export const verifiedAssets = [' +

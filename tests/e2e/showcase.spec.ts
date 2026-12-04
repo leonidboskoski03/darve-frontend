@@ -52,17 +52,23 @@ for (const template of immersive)
     for (const scene of scenes) {
       const errors = await open(page, template, scene);
       await expect(page.locator('.obs-scene canvas')).toHaveCount(1);
-      const heading = page.locator('.obs-main h1');
+      const heading = page.locator('.obs-card h1');
       await expect(heading).toHaveCSS('opacity', '1');
-      if (scene === 'collecting') await expect(heading).toHaveText('What should we do next?');
-      else
+      const text = 'Win the next round using only the pistol while chat picks the map';
+      if (scene === 'collecting') await expect(heading).toHaveText('Collecting challenges...');
+      else if (scene === 'funding') await expect(heading).toHaveText(text);
+      else {
+        // Funded and completed challenges switch to the celebration card.
         await expect(heading).toHaveText(
-          'Win the next round using only the pistol while chat picks the map',
+          scene === 'complete' ? 'Challenge completed' : 'Goal reached',
         );
+        await expect(page.locator('.obs-celebrate-challenge')).toHaveText(text);
+        await expect(page.locator('.obs-celebrate-meta')).toContainText('mia.plays');
+      }
       // The contribution QR only appears while funding is still open.
       await expect(page.locator('.obs-qr')).toHaveCount(scene === 'funding' ? 1 : 0);
       if (scene === 'complete')
-        await expect(page.locator('.obs-status')).toHaveText('Streamer declared complete');
+        await expect(page.locator('.obs-celebrate-beat')).toHaveText('Streamer finished');
       expect(errors).toEqual([]);
     }
   });
@@ -76,7 +82,7 @@ test('every colour variant renders its scene and the funding QR without errors',
     await expect(page.locator('.obs-scene canvas')).toHaveCount(
       colourOnly.includes(template) ? 0 : 1,
     );
-    await expect(page.locator('.obs-main h1')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.obs-card h1')).toHaveCSS('opacity', '1');
     await expect(page.locator('.obs-qr')).toHaveCount(1);
     expect(errors, template).toEqual([]);
   }
@@ -97,9 +103,10 @@ test('every template and variant shares the standard card layout in every scene'
         .forEach((animation) => animation.finish());
       return [
         '.obs-card',
-        '.obs-top',
-        '.obs-main h1',
-        '.obs-bottom',
+        '.obs-header',
+        '.obs-card h1',
+        '.obs-meta-line',
+        '.obs-celebrate-meta',
         '.obs-progress',
         '.obs-qr',
         '.obs-qr svg',

@@ -36,7 +36,7 @@ export function QuickPay({
   }>();
   const locked = !!held;
   const amount = held?.picked ?? picked;
-  const amountMinor = quickPayMinor(amount.text);
+  const amountMinor = amount.donorInvalid ? null : quickPayMinor(amount.text);
   const wallet = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const attempt = useRef<QuickPayAttempt | null>(null);
@@ -81,7 +81,12 @@ export function QuickPay({
       return Promise.reject(new Error('Review the amount and fee before continuing'));
     const held =
       attempt.current ??
-      runtime.quickPay.prepare(current.challenge, current.amountMinor, current.quote);
+      runtime.quickPay.prepare(
+        current.challenge,
+        current.amountMinor,
+        current.quote,
+        current.amount.donorName,
+      );
     attempt.current = held;
     setHeld({ picked: current.amount, quote: current.quote });
     setProblem(null);

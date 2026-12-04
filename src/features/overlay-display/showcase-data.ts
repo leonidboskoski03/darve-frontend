@@ -55,6 +55,8 @@ export function showcaseFrame(
             { provider: 'twitch', displayName: 'pixel_rider' },
             { provider: 'twitch', displayName: 'nightowl' },
           ],
+          // Sample opt-in contributor names; real frames carry the server's donors.
+          donors: { latest: 'mia.plays', top: 'Leo_77' },
           funding: {
             version: 3,
             revision: version,

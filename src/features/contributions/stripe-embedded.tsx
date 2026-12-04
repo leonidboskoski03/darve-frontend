@@ -36,7 +36,7 @@ export function StripeEmbedded({
   const [problem, setProblem] = useState<string | null>(null);
   const slot = useRef<HTMLDivElement>(null);
   const submitting = useRef(false);
-  const amountMinor = quickPayMinor(picked.text);
+  const amountMinor = picked.donorInvalid ? null : quickPayMinor(picked.text);
   const available = challenge?.availablePaymentProviders.some(
     ({ provider, availability }) => provider === 'stripe' && availability.available,
   );
@@ -118,7 +118,7 @@ export function StripeEmbedded({
     const reviewedAttempt =
       attempt ??
       (accepted && challenge && amountMinor && quote
-        ? runtime.embeddedStripe.prepare(challenge, amountMinor, quote)
+        ? runtime.embeddedStripe.prepare(challenge, amountMinor, quote, picked.donorName)
         : null);
     if (!reviewedAttempt) return;
     submitting.current = true;

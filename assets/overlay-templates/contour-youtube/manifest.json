@@ -1,8 +1,8 @@
 {
   "id": "contour_youtube",
   "displayName": "Contour · YouTube",
-  "version": 1,
+  "version": 2,
   "rendererKey": "contour_youtube",
-  "assetHash": "c79d037cca9dc16abbb2a22a13ef68beb89f3a70cb5d29099de837b91393188a",
+  "assetHash": "3f0334ab174e48068bff85eea3202fa46caba2294849019f6d65c5998f180484",
   "approvalHash": "2cae484ddccf1f73798c3feb14abbe20ddb45428be9bbdaf0de2409d074d2841"
 }

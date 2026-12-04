@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "269a8f854a29ffb5a7b8d0981f4279b376150b7e",
-  "status": "Includes source timestamps on attached support contexts in creator and staff ticket payloads.",
+  "sourceRevision": "fa13351e92dc1dbf0554ec82935723f695296cf7",
+  "status": "Adds the optional contributor name on checkout and opt-in latest/top donor names on the public challenge.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",

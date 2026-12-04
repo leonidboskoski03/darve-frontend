@@ -47,6 +47,7 @@ export function createQuickPayCommands(
       challenge: PublicChallengeDto,
       amountMinor: string,
       quote: QuickPayQuote,
+      donorName?: string,
     ): QuickPayAttempt {
       active();
       return {
@@ -58,6 +59,7 @@ export function createQuickPayCommands(
           termsVersion: challenge.terms.version,
           agreementId: quote.agreementId,
           feeMinor: quote.feeMinor,
+          ...(donorName ? { donorName } : {}),
           ...(challenge.fundingWindow
             ? {
                 fundingWindow: {

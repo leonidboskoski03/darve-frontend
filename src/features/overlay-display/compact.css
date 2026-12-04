@@ -3,23 +3,48 @@
    template; Compact differs only in look (left accent bar, tighter corners,
    magenta text). The accent bar is an inset shadow so it moves no content. */
 .obs-stage[data-template^='compact'] .obs-card {
-  border: 1px solid #5b2b50;
+  border: 1px solid color-mix(in srgb, var(--p-accent) 45%, #2a2a32);
   border-radius: 12px;
-  background: #0a0b10;
-  box-shadow: inset 6px 0 0 #bd178b;
+  background: #0f0f11;
+  box-shadow:
+    inset 6px 0 0 var(--p-accent),
+    0 0 24px color-mix(in srgb, var(--p-accent) 18%, transparent),
+    0 16px 36px rgb(0 0 0 / 35%);
+  animation: obs-card-glow-compact 3.6s ease-in-out infinite;
+}
+@keyframes obs-card-glow-compact {
+  0%,
+  100% {
+    box-shadow:
+      inset 6px 0 0 var(--p-accent),
+      0 0 18px color-mix(in srgb, var(--p-accent) 14%, transparent),
+      0 16px 36px rgb(0 0 0 / 35%);
+  }
+  50% {
+    box-shadow:
+      inset 6px 0 0 var(--p-accent),
+      0 0 28px color-mix(in srgb, var(--p-accent) 24%, transparent),
+      0 16px 36px rgb(0 0 0 / 35%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obs-stage[data-template^='compact'] .obs-card {
+    animation: none;
+  }
 }
 .obs-stage[data-template^='compact'] .obs-status {
-  color: #f28bce;
+  color: var(--p-soft);
 }
 .obs-stage[data-template^='compact'] .obs-progress {
   border-radius: 2px;
 }
 .obs-stage[data-template^='compact'] .obs-progress > span {
-  background: #f28bce;
+  background: linear-gradient(
+    90deg,
+    var(--p-accent),
+    color-mix(in srgb, var(--p-accent) 55%, #fff)
+  );
 }
 .obs-stage[data-template^='compact'] .obs-qr {
-  border-left-color: #45303f;
-}
-.obs-stage[data-template^='compact'] .obs-qr > strong {
-  color: #f28bce;
+  border-left-color: color-mix(in srgb, var(--p-accent) 28%, #2a2a32);
 }
