@@ -35,8 +35,10 @@ const path =
         ? view === 'account'
           ? '/account'
           : '/account/payments' + window.location.hash
-        : view === 'templates'
-          ? '/templates'
+        : view === 'templates' || view === 'shop'
+          ? '/' +
+            view +
+            (query.has('look') ? '?look=' + encodeURIComponent(query.get('look')!) : '')
           : view === 'coins'
             ? '/coins'
             : view === 'support'

@@ -32,6 +32,7 @@
     "src/services/templates/fixture.test-helper.ts",
     "src/entities/overlay-template/index.ts",
     "src/entities/overlay-template/registry.ts",
+    "src/entities/overlay-template/families.ts",
     "src/entities/overlay-template/verified-asset.ts",
     "vite.design.config.ts",
     "tools/design",

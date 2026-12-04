@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { OverlayDisplay } from '@/features/overlay-display/index';
-import { registeredTemplates } from '@/entities/overlay-template/index';
-import { OverlaySnapshotV2ResponseSchema } from '@/services/contracts/index';
-import type { OverlayReader } from '@/services/overlay/index';
+import {
+  OverlayDisplay,
+  createShowcaseReader,
+  showcaseFrame,
+  showcaseMoment,
+  showcaseScenes,
+  type ShowcaseScene,
+} from '@/features/overlay-display/index';
+import {
+  registeredTemplates,
+  templateColours,
+  templateFamilies,
+  type TemplateColour,
+} from '@/entities/overlay-template/index';
 import './showcase.css';
 
 /*
@@ -11,196 +21,12 @@ import './showcase.css';
  * on stream. Query: ?template=<id>&scene=<auto|collecting|funding|funded|complete>
  * and controls=0 for a clean transparent OBS browser source.
  */
-type Scene = 'collecting' | 'funding' | 'funded' | 'complete';
-const scenes: Scene[] = ['collecting', 'funding', 'funded', 'complete'];
-const ids = {
-  display: '11223344-1234-4234-8234-112233445566',
-  round: '22334455-1234-4234-8234-112233445566',
-  challenge: '33445566-1234-4234-8234-112233445566',
-  terms: '44556677-1234-4234-8234-112233445566',
-  declaration: '55667788-1234-4234-8234-112233445566',
-};
-const goalMinor = 2500;
-const contributionUrl = 'https://darve.example/contribute/showcase';
+type Scene = ShowcaseScene;
+const scenes = showcaseScenes;
 
-function frame(templateId: string, scene: Scene, eligibleMinor: number, version: number) {
-  const entry = registeredTemplates().find((value) => value.id === templateId)!;
-  const now = new Date();
-  const iso = (seconds: number) => new Date(now.getTime() + seconds * 1000).toISOString();
-  const funded = scene === 'funded' || scene === 'complete';
-  const eligible = String(funded ? goalMinor : eligibleMinor);
-  const challenge =
-    scene === 'collecting'
-      ? null
-      : {
-          publicId: ids.challenge,
-          creator: { displayName: 'Showcase creator' },
-          acceptedAt: iso(-30),
-          contentAvailability: 'available',
-          terms: {
-            version: ids.terms,
-            text: 'Win the next round using only the pistol while chat picks the map',
-            goal: { amountMinor: String(goalMinor), currency: 'EUR' },
-            fundingDurationSeconds: 600,
-            fundingClosesAt: iso(540),
-            performanceRule: 'current_stream',
-            policyVersion: 'showcase',
-          },
-          authors: [
-            { provider: 'twitch', displayName: 'pixel_rider' },
-            { provider: 'twitch', displayName: 'nightowl' },
-          ],
-          funding: {
-            version: 3,
-            revision: version,
-            state: funded ? 'funded' : 'pending',
-            confirmedGross: eligible,
-            eligibleGross: eligible,
-            lateGross: '0',
-            unclassifiedGross: '0',
-            surplusGross: '0',
-            refundedGross: '0',
-            reversedGross: '0',
-            adjustedGross: '0',
-            remainingContributions: eligible,
-            adjustmentInconsistent: false,
-            goalReachedAt: funded ? iso(-5) : null,
-            pendingCheckoutCount: 0,
-            reconciliationStatus: 'clear',
-            reviewDueAt: iso(1140),
-            financialReviewRequired: false,
-            timingPolicyVersion: 'funding-v1',
-            checkoutAvailability: { available: false, reasonCode: 'payments_unconfigured' },
-          },
-          performance:
-            scene === 'complete'
-              ? {
-                  version: 1,
-                  revision: 2,
-                  state: 'declared_complete',
-                  startedAt: null,
-                  declarationId: ids.declaration,
-                  declaredAt: iso(-1),
-                  verification: 'streamer_declaration',
-                  streamContextStatus: 'confirmed_original_broadcast',
-                }
-              : {
-                  version: 1,
-                  revision: 1,
-                  state: funded ? 'awaiting_performance' : 'awaiting_funding',
-                  startedAt: null,
-                  declarationId: null,
-                  declaredAt: null,
-                  verification: 'streamer_declaration',
-                  streamContextStatus: 'unobserved',
-                },
-          checkoutAvailability: { available: false, reasonCode: 'payments_unconfigured' },
-          availablePaymentProviders: ['stripe', 'paypal'].map((provider) => ({
-            provider,
-            availability: { available: false, reasonCode: 'payments_unconfigured' },
-          })),
-          contributionUrl,
-        };
-  return OverlaySnapshotV2ResponseSchema.parse({
-    schemaVersion: 2,
-    serverTime: now.toISOString(),
-    data: {
-      id: ids.display,
-      version,
-      bindingVersion: 1,
-      presentationState: scene === 'collecting' ? 'collecting' : 'accepted',
-      roundId: ids.round,
-      challengeId: challenge ? ids.challenge : null,
-      collectionClosesAt: scene === 'collecting' ? iso(45) : null,
-      challenge,
-      qrPayload: challenge ? contributionUrl : null,
-      ...(scene === 'collecting' ? { reviewState: 'collecting' } : {}),
-      preferences: {
-        version: 1,
-        styles: { position: 'bottom_left', scale: 1, opacity: 1, marginX: 32, marginY: 32 },
-        template: {
-          revision: 1,
-          templateId: entry.id,
-          assetVersion: entry.version,
-          available: true,
-          renderer: { key: entry.key, hash: entry.hash },
-        },
-      },
-    },
-  }).data;
-}
-
-/** In-memory reader with the same surface the real OBS display subscribes to. */
-function createShowcaseReader() {
-  const listeners = new Set<() => void>();
-  let value = { phase: 'live', error: null, snapshot: null, presentation: null } as ReturnType<
-    OverlayReader['getSnapshot']
-  >;
-  return {
-    reader: {
-      getSnapshot: () => value,
-      subscribe: (listener: () => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      start() {},
-      dispose() {
-        listeners.clear();
-      },
-    } as unknown as OverlayReader,
-    publish(
-      data: ReturnType<typeof frame>,
-      seconds: { collection: number | null; funding: number | null },
-    ) {
-      value = {
-        phase: 'live',
-        error: null,
-        snapshot: data,
-        presentation: {
-          fresh: true,
-          collectionSeconds: seconds.collection,
-          fundingSeconds: seconds.funding,
-          qrPayload: data.qrPayload,
-        },
-      };
-      for (const listener of listeners) listener();
-    },
-  };
-}
-
-// Templates grouped by style; every style comes in five colours.
-type Colour = 'default' | 'twitch' | 'youtube' | 'kick' | 'darve';
-const colours: { id: Colour; label: string }[] = [
-  { id: 'default', label: 'Default' },
-  { id: 'twitch', label: 'Twitch' },
-  { id: 'youtube', label: 'YouTube' },
-  { id: 'kick', label: 'Kick' },
-  { id: 'darve', label: 'Darve' },
-];
-const families: { label: string; ids: Record<Colour, string> }[] = (
-  [
-    ['Standalone', 'standalone', 'standalone'],
-    ['Compact', 'compact', 'darve_compact'],
-    ['Glass', 'glass', 'minimal_glass'],
-    ['Neon', 'neon', 'neon_pulse'],
-    ['Classic', 'classic', 'classic'],
-    ['Drift', 'drift', 'drift'],
-    ['Contour', 'contour', 'contour'],
-    ['Halo', 'halo', 'halo'],
-    ['Ripple', 'ripple', 'ripple'],
-    ['Comet', 'comet', 'comet'],
-    ['Stardust', 'stardust', 'stardust'],
-  ] as const
-).map(([label, prefix, base]) => ({
-  label,
-  ids: {
-    default: base,
-    twitch: prefix + '_twitch',
-    youtube: prefix + '_youtube',
-    kick: prefix + '_kick',
-    darve: prefix + '_darve',
-  },
-}));
+type Colour = TemplateColour;
+const colours = templateColours;
+const families = templateFamilies;
 const sceneLabels: Record<Scene, string> = {
   collecting: 'Collecting',
   funding: 'Funding',
@@ -233,26 +59,14 @@ export function Showcase() {
     const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  // Auto mode: 8 s collecting, 14 s of money arriving, 6 s funded, 6 s complete.
-  const cycle = tick % 34;
-  const current: Scene = auto
-    ? cycle < 8
-      ? 'collecting'
-      : cycle < 22
-        ? 'funding'
-        : cycle < 28
-          ? 'funded'
-          : 'complete'
-    : scene;
-  const step = auto ? Math.min(Math.floor((cycle - 8) / 3.5), 3) : Math.floor(tick / 3) % 4;
-  const eligible = [400, 900, 1500, 2100][Math.max(step, 0)]!;
+  const { current, eligible, collection, funding } = showcaseMoment(tick, auto ? 'auto' : scene);
 
   useEffect(() => {
-    showcase.publish(frame(templateId, current, eligible, tick + 1), {
-      collection: current === 'collecting' ? Math.max(45 - (auto ? cycle : tick % 45), 0) : null,
-      funding: current === 'collecting' ? null : 540 - (tick % 540),
+    showcase.publish(showcaseFrame(templateId, current, eligible, tick + 1), {
+      collection,
+      funding,
     });
-  }, [showcase, templateId, current, eligible, tick, auto, cycle]);
+  }, [showcase, templateId, current, eligible, collection, funding, tick]);
 
   return (
     <div className={controls ? 'showcase showcase-framed' : 'showcase'}>

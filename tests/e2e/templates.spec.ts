@@ -395,7 +395,7 @@ test('transient command survives in-app navigation and never auto posts', async 
   await page.getByRole('button', { name: 'Confirm redemption', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Redemption result unconfirmed' })).toBeVisible();
   await page.getByRole('link', { name: 'View missions and coin history' }).click();
-  await expect(page.getByRole('heading', { name: 'Coins', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your balance', level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Redemption result unconfirmed' })).toBeVisible();
   expect(state.posts).toHaveLength(1);

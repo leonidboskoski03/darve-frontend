@@ -1,177 +1,828 @@
 .coins-page {
   display: grid;
-  gap: var(--space-6);
-  max-width: var(--content-width);
-  margin-inline: auto;
-}
-.coins-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-}
-.coins-heading h1 {
-  font-size: var(--font-size-page);
-  margin: 0 0 var(--space-2);
-}
-.coins-heading p,
-.coins-muted,
-.coins-checked {
-  color: var(--color-muted);
-}
-.coins-heading p {
-  margin: 0;
-}
-.coins-account-state {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.coins-account-state p {
-  margin: 0;
-  max-width: 65ch;
-}
-.coins-balances {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-block: var(--space-6);
-  gap: var(--space-6);
-}
-.coins-balances dt {
-  color: var(--color-muted);
-  margin-bottom: var(--space-2);
-}
-.coins-balances dd {
-  margin: 0;
-  font-size: var(--font-size-page);
-  font-weight: var(--font-weight-strong);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.coins-balances dd span {
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-body);
-  color: var(--color-muted);
-}
-.coins-checked {
-  font-size: var(--font-size-small);
-  margin-bottom: 0;
-}
-.coins-missions {
-  padding: 0;
-  margin: var(--space-4) 0 0;
-  list-style: none;
-}
-.coins-mission {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, auto);
-  gap: var(--space-5);
-  padding-block: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-}
-.coins-mission:last-child {
-  border-bottom: 0;
-}
-.coins-mission h3 {
-  margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-strong);
-}
-.coins-mission p {
-  margin: var(--space-2) 0 0;
-  max-width: 65ch;
-}
-.coins-mission-result {
-  text-align: right;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.coins-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-  font-size: var(--font-size-small);
-  font-variant-numeric: tabular-nums;
-}
-.coins-progress progress {
-  accent-color: var(--color-brand-readable);
-  width: 12rem;
-  max-width: 60%;
-  height: 0.5rem;
-  appearance: none;
-  border: 0;
-  background: var(--color-border);
-}
-.coins-progress progress::-webkit-progress-bar {
-  background: var(--color-border);
-}
-.coins-progress progress::-webkit-progress-value {
-  background: var(--color-brand-readable);
-}
-.coins-progress progress::-moz-progress-bar {
-  background: var(--color-brand-readable);
-}
-.coins-problem {
-  color: var(--color-warning);
-  max-width: 65ch;
-}
-.coins-table-scroll {
-  overflow-x: auto;
-}
-.coins-table {
+  gap: 1.15rem;
   width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-small);
+  min-width: 0;
 }
-.coins-table caption {
-  text-align: left;
+
+.coins-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.coins-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: -0.35rem;
+  padding-inline: 0.45rem;
+}
+
+.coins-mark {
+  flex: none;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #e4a1cd 0%, #a00070 48%, #5a003f 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 22%),
+    0 10px 28px rgb(160 0 112 / 22%);
+}
+
+.coins-mark::after {
+  content: '';
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 1.02rem auto 0;
+  border: 1.75px solid rgb(255 220 240 / 55%);
+  border-radius: 9999px;
+}
+
+.coins-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(12rem, 0.7fr);
+  gap: 1.25rem 1.75rem;
+  align-items: center;
+  padding: 1.35rem 1.35rem 1.3rem;
+  border: 1px solid color-mix(in srgb, #a00070 28%, #1f1f23);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%),
+    linear-gradient(180deg, #161218 0%, #101012 100%);
+  min-width: 0;
+}
+
+.coins-hero--loading {
+  min-height: 8.5rem;
+  place-items: center;
+}
+
+.coins-hero__main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.coins-hero__copy {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.coins-hero__label {
+  margin: 0;
+  color: #c48ab3;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.coins-hero__value {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  color: var(--color-text);
+  font-size: clamp(2.85rem, 6vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-hero__amount {
+  background: linear-gradient(180deg, #fff 20%, var(--color-brand-text));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.coins-hero__value > span:not(.coins-hero__amount) {
   color: var(--color-muted);
-  margin-bottom: var(--space-3);
+  font-size: 1rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
 }
-.coins-table th,
-.coins-table td {
-  border-bottom: 1px solid var(--color-border);
-  padding: var(--space-3);
-  text-align: left;
-  vertical-align: top;
+
+.coins-hero__meta {
+  margin: 0.15rem 0 0;
+  color: #b4b4be;
+  font-size: 0.875rem;
 }
-.coins-table th {
+
+.coins-hero__demo {
+  margin-top: 0.75rem;
+  width: fit-content;
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px dashed #3a3a42;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #8e8e98;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.coins-hero__demo:hover {
+  color: #c8c8d0;
+  border-color: #55555f;
+  background: rgb(255 255 255 / 3%);
+}
+
+.coins-hero__demo:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.coins-hero__aside {
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+  align-content: start;
+  padding-left: 1.15rem;
+  border-left: 1px solid #2a2a2f;
+}
+
+.coins-hero__aside > p {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  max-width: 18rem;
+}
+
+.coins-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid #2a2a2f;
+  border-radius: 9999px;
+  background: #18181b;
+  color: #cfcfd4;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.coins-pill--success {
+  border-color: #2f5b4a;
+  background: #12201a;
+  color: #8fe0c0;
+}
+
+.coins-pill--warning {
+  border-color: #5a3a18;
+  background: #1a140c;
+  color: #f0c48a;
+}
+
+.coins-pill--neutral {
+  color: #b4b4be;
+}
+
+.coins-checked {
+  margin: 0;
+  color: #8e8e98;
+  font-size: 0.8125rem;
+}
+
+.coins-problem {
+  margin: 0;
+  color: #f0c48a;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  max-width: 65ch;
+}
+
+.coins-missions-shell,
+.coins-missions {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.coins-block,
+.coins-history {
+  display: grid;
+  gap: 0.95rem;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  min-width: 0;
+}
+.coins-block--light {
+  gap: 0.75rem;
+  padding: 1rem 1.05rem;
+  border-color: #232328;
+  border-radius: 0.95rem;
+  background: #101012;
+}
+.coins-block--light .coins-block__head h2 {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.coins-track--compact .coins-track__item {
+  padding: 0.55rem 0;
+  gap: 0.65rem;
+}
+.coins-track--compact .coins-track__mark {
+  width: 1.45rem;
+  height: 1.45rem;
+  margin-top: 0.05rem;
+}
+.coins-track--compact .coins-track__body {
+  align-items: center;
+}
+.coins-track--compact .coins-track__body h3 {
+  margin: 0;
+  color: #ececf1;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.coins-track--compact .coins-track__item.is-complete .coins-track__body h3 {
+  color: #9a9aa3;
+}
+.coins-track--compact .coins-reward {
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.5rem;
+  background: transparent;
+  border-color: transparent;
+}
+.coins-track--compact .coins-reward strong {
+  font-size: 0.875rem;
+}
+.coins-ideas--compact {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid #1f1f23;
+}
+.coins-ideas__compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.coins-ideas__compact-row p {
+  margin: 0;
+  color: #cfcfd4;
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+.coins-ideas__compact-row span {
+  color: #8e8e98;
+  font-weight: 500;
+}
+.coins-ideas__done {
+  margin: 0;
+  color: #8e8e98;
+  font-size: 0.8125rem;
+}
+
+.coins-block__head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.coins-block__head h2 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-brand);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.coins-block__head p {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.coins-track {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+}
+
+.coins-track__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid #1f1f23;
+}
+
+.coins-track__item:first-child {
+  padding-top: 0.15rem;
+}
+
+.coins-track__item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0.15rem;
+}
+
+.coins-track__mark {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-top: 0.1rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-background);
   color: var(--color-muted);
-  font-weight: var(--font-weight-medium);
 }
-.coins-table .coins-number {
-  text-align: right;
+
+.coins-track__item.is-complete .coins-track__mark {
+  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-border));
+  background: var(--color-success-surface);
+  color: var(--color-success);
+}
+
+.coins-track__item.is-open .coins-track__mark {
+  color: var(--color-brand-text);
+  border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+}
+
+.coins-track__title-row,
+.coins-milestone__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+}
+
+.coins-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-raised);
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.coins-state.is-complete {
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+  background: var(--color-success-surface);
+  color: var(--color-success);
+}
+
+.coins-state.is-locked {
+  border-color: #2a2a30;
+  background: #16161a;
+  color: #8e8e98;
+}
+
+.coins-state.is-open {
+  border-color: color-mix(in srgb, var(--color-brand) 35%, var(--color-border));
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-text);
+}
+
+.coins-track__body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.coins-track__text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.coins-track__text h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 0.975rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.coins-track__item.is-complete .coins-track__text h3 {
+  color: #d7d7dc;
+}
+
+.coins-track__text p {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  max-width: 40rem;
+}
+
+.coins-track__text time,
+.coins-track__wait {
+  color: #8e8e98;
+  font-size: 0.8125rem;
+}
+
+.coins-reward {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.2rem;
+  row-gap: 0.05rem;
+  align-content: start;
+  justify-items: end;
+  min-width: 4.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.75rem;
+  background: #0f0f11;
+  border: 1px solid #232328;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-reward__prefix {
+  grid-row: 1;
+  color: #b4b4be;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.coins-reward strong {
+  grid-row: 1;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.coins-reward__unit {
+  grid-column: 1 / -1;
+  color: #b4b4be;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.coins-reward.is-earned {
+  border-color: color-mix(in srgb, #a00070 40%, #232328);
+  background: color-mix(in srgb, #a00070 12%, #0f0f11);
+}
+
+.coins-reward.is-earned .coins-reward__prefix,
+.coins-reward.is-earned strong {
+  color: #e4a1cd;
+}
+
+.coins-ideas {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.coins-ideas__head {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.95rem 1rem;
+  border-radius: 0.95rem;
+  border: 1px solid #232328;
+  background: #0f0f11;
+}
+
+.coins-ideas__label {
+  margin: 0;
+  color: #b4b4be;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.coins-ideas__count {
+  margin: 0.2rem 0 0;
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.coins-ideas__count span {
+  color: #b4b4be;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.coins-ideas__bar,
+.coins-milestone__track {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 8%);
+  overflow: hidden;
+}
+
+.coins-ideas__bar > span,
+.coins-milestone__track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-brand), #d24aa0);
+  box-shadow: 0 0 12px rgb(160 0 112 / 35%);
+  transition: width var(--motion-standard) var(--ease-out);
+}
+
+.coins-ideas__note {
+  margin: 0;
+  color: #8e8e98;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.coins-milestones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.coins-milestone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.95rem 1rem;
+  border: 1px solid #2a2a30;
+  border-radius: 0.95rem;
+  background: #0f0f11;
+}
+
+.coins-milestone.is-complete {
+  border-color: color-mix(in srgb, var(--color-success) 40%, #2a2a30);
+  background: color-mix(in srgb, var(--color-success-surface) 55%, #0f0f11);
+}
+
+.coins-milestone.is-open {
+  border-color: color-mix(in srgb, #a00070 42%, #2a2a30);
+  background: color-mix(in srgb, #a00070 10%, #0f0f11);
+  box-shadow: 0 0 22px rgb(160 0 112 / 10%);
+}
+
+.coins-milestone.is-locked {
+  opacity: 0.62;
+  filter: grayscale(0.25);
+}
+
+.coins-milestone.is-locked .coins-milestone__track > span {
+  background: #3a3a42;
+  box-shadow: none;
+}
+
+.coins-milestone__copy {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.coins-milestone__copy h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.coins-milestone__copy > p {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.coins-milestone__progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.coins-milestone__progress > span {
+  color: #cfcfd4;
+  font-size: 0.8125rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.coins-history-actions {
-  display: flex;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-top: var(--space-5);
+
+.coins-milestone.is-complete .coins-milestone__track > span {
+  background: linear-gradient(90deg, #1f6b4f, var(--color-success));
+  box-shadow: none;
 }
-@media (max-width: 42rem) {
-  .coins-heading {
-    flex-direction: column;
-    align-items: flex-start;
+
+@media (prefers-reduced-motion: reduce) {
+  .coins-ideas__bar > span,
+  .coins-milestone__track > span {
+    transition: none;
   }
-  .coins-balances {
+}
+
+.coins-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  border-top: 1px solid #1f1f23;
+}
+
+.coins-ledger__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.15rem;
+  border-bottom: 1px solid #1f1f23;
+}
+
+.coins-ledger__when {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.coins-ledger__when time {
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.coins-ledger__when span {
+  color: #b4b4be;
+  font-size: 0.75rem;
+}
+
+.coins-ledger__amounts {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-ledger__amounts strong {
+  font-size: 0.975rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.coins-ledger__amounts strong.is-plus {
+  color: #e4a1cd;
+}
+
+.coins-ledger__amounts strong.is-minus {
+  color: #f0c48a;
+}
+
+.coins-ledger__amounts span {
+  color: #8e8e98;
+  font-size: 0.8125rem;
+}
+
+.coins-history__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+@media (max-width: 48rem) {
+  .coins-hero {
     grid-template-columns: 1fr;
   }
-  .coins-balances dd {
-    font-size: var(--font-size-title);
+
+  .coins-hero__aside {
+    padding-left: 0;
+    padding-top: 0.85rem;
+    border-left: 0;
+    border-top: 1px solid #2a2a2f;
   }
-  .coins-mission {
+
+  .coins-track__body,
+  .coins-milestone {
     grid-template-columns: 1fr;
-    gap: var(--space-3);
+    align-items: start;
   }
-  .coins-mission-result {
-    text-align: left;
+
+  .coins-track__body {
+    display: grid;
   }
-  .coins-table th,
-  .coins-table td {
-    padding: var(--space-3) var(--space-2);
+
+  .coins-reward {
+    justify-self: start;
   }
+}
+
+@media (max-width: 52rem) {
+  .coins-hero {
+    grid-template-columns: 1fr;
+    padding: 1.15rem 1.05rem 1.1rem;
+  }
+
+  .coins-hero__amount {
+    font-size: clamp(2rem, 9vw, 2.55rem);
+  }
+
+  .coins-milestone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    padding: 0.95rem 0.9rem;
+    border: 1px solid #2a2a30;
+    border-radius: 0.95rem;
+    background: #141416;
+  }
+}
+
+/* Dev states kept from the earlier Coins page: both balances, account state, refresh. */
+.coins-hero__balances {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.2rem 0 0;
+}
+
+.coins-hero__balances dd {
+  margin: 0;
+}
+
+.coins-hero__available dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.coins-hero__recorded {
+  display: flex;
+  gap: 0.4rem;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+}
+
+.coins-hero__recorded dd {
+  color: #e4e4e8;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins-hero__state {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  margin-top: 0.4rem;
+}
+
+.coins-hero__state p {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+}
+
+.coins-milestone__result {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: end;
+}
+
+.coins-track__body .coins-state {
+  margin-left: auto;
+}
+
+/* Locked milestones stay readable: dim the frame and bar, not the text contrast. */
+.coins-milestone.is-locked {
+  opacity: 1;
+  filter: none;
+}
+
+.coins-milestone.is-locked .coins-milestone__copy h3 {
+  color: #cfcfd4;
 }
