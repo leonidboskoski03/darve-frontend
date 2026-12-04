@@ -12,7 +12,7 @@ export function PhoneRemoteQr({ className }: { className?: string }) {
   return (
     <div className={className} aria-hidden="true">
       <svg viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges">
-        <rect width={qr.size} height={qr.size} fill="#0F0F11" />
+        <rect width={qr.size} height={qr.size} fill="#0f1114" />
         <path d={qr.path} fill="#F4F4F6" />
       </svg>
     </div>

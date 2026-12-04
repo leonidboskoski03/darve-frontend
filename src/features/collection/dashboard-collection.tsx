@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Check, SlidersHorizontal } from 'lucide-react';
 import { Dialog } from '@/design-system/dialog';
 import { Button } from '@/design-system/button';
+import { ProviderMark } from '@/design-system/provider-mark';
 import {
   createCollectionClient,
   isCollectionVisible,
@@ -20,7 +22,11 @@ import { useDisplayClock } from './use-display-clock';
 import { useWakeLock } from './use-wake-lock';
 import './collection.css';
 
-const DURATION_OPTIONS = [15, 30] as const;
+const PLATFORM_OPTIONS = [
+  { id: 'twitch', label: 'Twitch' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'kick', label: 'Kick' },
+] as const;
 
 function providerLabel(provider: string | undefined) {
   if (provider === 'youtube') return 'YouTube';
@@ -188,21 +194,60 @@ export function DashboardCollection({
   const autoStartArmed = useRef(false);
   const [startedId, setStartedId] = useState<string | null>(handedOffRoundId);
   const [startError, setStartError] = useState<unknown>(null);
-  const [duration, setDuration] = useState<(typeof DURATION_OPTIONS)[number]>(() => {
+  const [duration, setDuration] = useState(() => {
     const seconds = autoStartConfig?.collectionDurationSeconds;
-    if (
-      typeof seconds === 'number' &&
-      DURATION_OPTIONS.includes(seconds as (typeof DURATION_OPTIONS)[number])
-    ) {
-      return seconds as (typeof DURATION_OPTIONS)[number];
+    if (typeof seconds === 'number' && Number.isFinite(seconds)) {
+      return Math.min(60, Math.max(0, Math.round(seconds)));
     }
     return 30;
   });
+  const [streamDelay, setStreamDelay] = useState(0);
+  const [streamContext, setStreamContext] = useState('');
+  const [replacePin, setReplacePin] = useState(false);
+  const [platformId, setPlatformId] = useState<(typeof PLATFORM_OPTIONS)[number]['id']>('twitch');
   const [editOpen, setEditOpen] = useState(false);
-  const [draftDuration, setDraftDuration] = useState<(typeof DURATION_OPTIONS)[number]>(30);
-  const [platform, setPlatform] = useState('Twitch, Kick, or YouTube');
+  const [saveToast, setSaveToast] = useState(false);
+  const [draftDuration, setDraftDuration] = useState(30);
+  const [draftDelay, setDraftDelay] = useState(0);
+  const [draftContext, setDraftContext] = useState('');
+  const [draftReplacePin, setDraftReplacePin] = useState(false);
+  const [draftPlatformId, setDraftPlatformId] =
+    useState<(typeof PLATFORM_OPTIONS)[number]['id']>('twitch');
+  const [platform, setPlatform] = useState('Twitch');
   const liveId = startedId ?? current.data ?? null;
   const startSuspended = !liveId && challengeBlocksStart;
+  const draftDurationProgress = `${(draftDuration / 60) * 100}%`;
+
+  function openSettings() {
+    setDraftDuration(duration);
+    setDraftDelay(streamDelay);
+    setDraftContext(streamContext);
+    setDraftReplacePin(replacePin);
+    setDraftPlatformId(platformId);
+    setEditOpen(true);
+  }
+
+  function saveSettings() {
+    const nextDuration = Math.min(60, Math.max(0, Math.round(draftDuration)));
+    const nextDelay = Math.min(
+      30,
+      Math.max(0, Math.round(Number.isFinite(draftDelay) ? draftDelay : 0)),
+    );
+    setDuration(nextDuration);
+    setStreamDelay(nextDelay);
+    setStreamContext(draftContext.trim());
+    setReplacePin(draftReplacePin);
+    setPlatformId(draftPlatformId);
+    setPlatform(providerLabel(draftPlatformId));
+    setEditOpen(false);
+    setSaveToast(true);
+  }
+
+  useEffect(() => {
+    if (!saveToast) return;
+    const id = window.setTimeout(() => setSaveToast(false), 2400);
+    return () => window.clearTimeout(id);
+  }, [saveToast]);
 
   useEffect(() => {
     if (!handedOffRoundId) return;
@@ -218,7 +263,14 @@ export function DashboardCollection({
     void client.connections(null, snapshot.scope.signal).then((connections) => {
       if (cancelled) return;
       const connection = connections.items[0];
-      if (connection) setPlatform(providerLabel(connection.provider));
+      if (connection) {
+        const id = connection.provider;
+        if (id === 'twitch' || id === 'youtube' || id === 'kick') {
+          setPlatformId(id);
+          setDraftPlatformId(id);
+        }
+        setPlatform(providerLabel(connection.provider));
+      }
     });
     return () => {
       cancelled = true;
@@ -254,7 +306,8 @@ export function DashboardCollection({
         connectionId: connection.id,
         broadcastId: live.id,
         collectionDurationSeconds: duration,
-        announcementPinMode: 'off',
+        announcementPinMode: replacePin ? 'replace_existing' : 'off',
+        ...(streamContext.trim() ? { streamerContext: streamContext.trim() } : {}),
       });
       return client.start(attempt);
     },
@@ -306,6 +359,17 @@ export function DashboardCollection({
           <h2 id="dash-collection-title">
             {liveId ? 'Collecting' : startSuspended ? 'Collection paused' : 'Start collection'}
           </h2>
+          {!liveId && !startSuspended ? (
+            <button
+              type="button"
+              className="dash-start__setup"
+              aria-label="Stream settings"
+              title="Stream settings"
+              onClick={openSettings}
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" strokeWidth={1.6} />
+            </button>
+          ) : null}
         </div>
         {liveId || startSuspended ? (
           <p>
@@ -359,27 +423,6 @@ export function DashboardCollection({
               }}
             />
           </div>
-          {!startSuspended ? (
-            <div className="dash-start__settings">
-              <p>
-                <span>{platform}</span>
-                <span aria-hidden="true">·</span>
-                <span>Live stream</span>
-                <span aria-hidden="true">·</span>
-                <span>{duration}s</span>
-              </p>
-              <button
-                type="button"
-                className="dash-start__edit"
-                onClick={() => {
-                  setDraftDuration(duration);
-                  setEditOpen(true);
-                }}
-              >
-                Edit
-              </button>
-            </div>
-          ) : null}
         </>
       )}
 
@@ -387,55 +430,142 @@ export function DashboardCollection({
         <Dialog
           open
           className="dash-start-edit-sheet"
-          title="Collection settings"
-          description="Saved settings apply the next time you tap Start collection."
+          title="Stream settings"
+          description="Tune the next collection. Start stays on the dashboard."
           onDismiss={() => setEditOpen(false)}
         >
-          <div className="dash-start-edit">
-            <div className="dash-start-edit__block">
-              <p className="dash-start-edit__label">Platform</p>
-              <p className="dash-start-edit__value">{platform}</p>
-            </div>
-            <div className="dash-start-edit__block">
-              <p className="dash-start-edit__label">Stream</p>
-              <p className="dash-start-edit__value">Current live broadcast</p>
-            </div>
+          <form
+            className="dash-start-edit"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveSettings();
+            }}
+          >
             <fieldset className="dash-start-edit__block">
-              <legend className="dash-start-edit__label">Duration</legend>
-              <div className="dash-start-edit__chips" role="group" aria-label="Collection duration">
-                {DURATION_OPTIONS.map((option) => (
+              <legend className="dash-start-edit__label">Platform</legend>
+              <div className="dash-start-edit__platforms" role="radiogroup" aria-label="Platform">
+                {PLATFORM_OPTIONS.map((option) => (
                   <button
-                    key={option}
+                    key={option.id}
                     type="button"
                     className={
-                      'dash-start-edit__chip' + (draftDuration === option ? ' is-selected' : '')
+                      'dash-start-edit__platform' +
+                      (draftPlatformId === option.id ? ' is-selected' : '')
                     }
-                    aria-pressed={draftDuration === option}
-                    onClick={() => setDraftDuration(option)}
+                    aria-pressed={draftPlatformId === option.id}
+                    onClick={() => setDraftPlatformId(option.id)}
                   >
-                    {option}s
+                    <span className={'dash-start-edit__platform-icon is-' + option.id}>
+                      <ProviderMark provider={option.id} size={18} />
+                    </span>
+                    <span className="dash-start-edit__platform-name">{option.label}</span>
                   </button>
                 ))}
               </div>
             </fieldset>
-            <p className="dash-start-edit__note">
-              Full platform and stream picker stays on Challenges when you need it.
-            </p>
-          </div>
-          <div className="collection-dialog-actions">
-            <Button tone="secondary" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setDuration(draftDuration);
-                setEditOpen(false);
-              }}
-            >
-              Save
-            </Button>
-          </div>
+
+            <div className="dash-start-edit__block">
+              <p className="dash-start-edit__label">Stream</p>
+              <p className="dash-start-edit__value dash-start-edit__value--soft">
+                Uses your current live broadcast
+              </p>
+            </div>
+
+            <div className="dash-start-edit__block">
+              <div className="dash-start-edit__row-head">
+                <p className="dash-start-edit__label">Round length</p>
+                <output className="dash-start-edit__badge" htmlFor="dash-round-length">
+                  {draftDuration}
+                  <span>s</span>
+                </output>
+              </div>
+              <label htmlFor="dash-round-length" className="sr-only">
+                Round length in seconds
+              </label>
+              <input
+                id="dash-round-length"
+                className="dash-start-edit__range"
+                type="range"
+                min={0}
+                max={60}
+                step={1}
+                value={draftDuration}
+                style={{ ['--range-progress' as string]: draftDurationProgress }}
+                onChange={(event) => setDraftDuration(Number(event.target.value))}
+              />
+              <div className="dash-start-edit__range-labels" aria-hidden="true">
+                <span>0s</span>
+                <span>30s</span>
+                <span>60s</span>
+              </div>
+            </div>
+
+            <div className="dash-start-edit__grid">
+              <label className="ds-field dash-start-edit__field" htmlFor="dash-stream-delay">
+                <span className="ds-field__label">Stream delay</span>
+                <div className="dash-start-edit__delay">
+                  <input
+                    id="dash-stream-delay"
+                    className="ds-input"
+                    type="number"
+                    min={0}
+                    max={30}
+                    step={1}
+                    value={Number.isNaN(draftDelay) ? '' : draftDelay}
+                    onChange={(event) => setDraftDelay(event.target.valueAsNumber)}
+                  />
+                  <span aria-hidden="true">sec</span>
+                </div>
+              </label>
+
+              <label className="ds-field dash-start-edit__field" htmlFor="dash-stream-context">
+                <span className="ds-field__label">
+                  Stream context
+                  <span className="dash-start-edit__optional">Optional</span>
+                </span>
+                <input
+                  id="dash-stream-context"
+                  className="ds-input"
+                  type="text"
+                  maxLength={1000}
+                  value={draftContext}
+                  onChange={(event) => setDraftContext(event.target.value)}
+                  placeholder="What you’re streaming right now"
+                />
+              </label>
+            </div>
+
+            {draftPlatformId === 'twitch' ? (
+              <label className="dash-start-edit__check">
+                <input
+                  type="checkbox"
+                  checked={draftReplacePin}
+                  onChange={(event) => setDraftReplacePin(event.target.checked)}
+                />
+                <span>Replace an existing pinned chat message</span>
+              </label>
+            ) : null}
+
+            <div className="dash-start-edit__actions">
+              <Button type="button" tone="secondary" onClick={() => setEditOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" className="dash-start-edit__save">
+                Save changes
+              </Button>
+            </div>
+          </form>
         </Dialog>
+      ) : null}
+
+      {saveToast ? (
+        <div className="ds-toast dash-start-toast" role="status" aria-live="polite">
+          <span className="dash-start-toast__icon" aria-hidden="true">
+            <Check size={16} strokeWidth={2.25} />
+          </span>
+          <span>Settings saved</span>
+        </div>
       ) : null}
     </section>
   );

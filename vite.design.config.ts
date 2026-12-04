@@ -29,6 +29,7 @@ export default defineConfig((environment) => {
       define: {
         'import.meta.env.VITE_PUBLIC_API_ORIGIN': JSON.stringify(origin),
         'import.meta.env.VITE_APP_ENV': JSON.stringify('local'),
+        __DARVE_DESIGN_PREVIEW__: 'true',
       },
       server: { host: '127.0.0.1', port: 5178, strictPort: true },
       plugins: [designPreview(origin)],

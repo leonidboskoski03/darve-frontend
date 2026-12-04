@@ -39,7 +39,7 @@
   margin-block: 0.55rem;
 }
 .review-panel {
-  background: #0f0f11;
+  background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
   padding: 0.9rem 1rem;
@@ -154,9 +154,9 @@
 .accept-sheet__chip {
   min-height: 2.35rem;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #2f2f36;
+  border: 1px solid var(--color-border);
   border-radius: 0.65rem;
-  background: #161618;
+  background: var(--color-surface);
   color: #ececf1;
   font: inherit;
   font-size: 0.8125rem;
@@ -258,10 +258,10 @@
   .accept-sheet .review-dialog-text {
     margin: 0 0 1rem;
     padding: 0.85rem 0.9rem;
-    border: 1px solid #2a2a30;
+    border: 1px solid var(--color-border);
     border-left: 3px solid #a00070;
     border-radius: 0.95rem;
-    background: #161618;
+    background: var(--color-surface);
     color: #f0f0f4;
     font-size: 0.95rem;
     font-weight: 650;
@@ -286,7 +286,7 @@
   .accept-sheet .ds-input {
     min-height: 3rem;
     border-radius: 0.85rem;
-    border-color: #2f2f36;
+    border-color: var(--color-border);
     background: #101012;
     font-size: 1rem;
   }
@@ -294,9 +294,9 @@
   .accept-sheet .review-policy-check {
     margin: 0.35rem 0 0.85rem;
     padding: 0.85rem 0.9rem;
-    border: 1px solid #2a2a30;
+    border: 1px solid var(--color-border);
     border-radius: 0.95rem;
-    background: #161618;
+    background: var(--color-surface);
     gap: 0.75rem;
     font-size: 0.875rem;
     line-height: 1.4;
@@ -312,9 +312,9 @@
   .accept-sheet .review-terms {
     margin: 0 0 1rem;
     padding: 0.85rem 0.9rem;
-    border: 1px solid #2a2a30;
+    border: 1px solid var(--color-border);
     border-radius: 0.95rem;
-    background: #161618;
+    background: var(--color-surface);
     grid-template-columns: minmax(0, 1fr);
     gap: 0.55rem;
   }

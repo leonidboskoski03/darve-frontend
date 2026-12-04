@@ -60,9 +60,10 @@ body:has(.contribution-shell) {
   gap: 1.15rem;
   width: 100%;
   padding: 1.15rem 1.15rem 1.25rem;
-  border: 1px solid #232328;
+  border: 1px solid var(--color-border);
   border-radius: 1.25rem;
-  background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 14%) 0%, transparent 55%), #121214;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 14%) 0%, transparent 55%), var(--color-input);
   box-shadow:
     var(--shadow-card),
     0 0 40px rgb(160 0 112 / 10%);
@@ -606,7 +607,7 @@ body:has(.contribution-shell) {
   gap: 0.75rem;
   margin: 0;
   padding: 1rem 1.05rem;
-  border: 1px solid #2a2a30;
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
   background: #17171a;
 }
@@ -863,9 +864,11 @@ body:has(.contribution-shell) {
     margin: 0;
     padding: 0.75rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border: 0;
-    border-top: 1px solid #2a2a30;
+    border-top: 1px solid var(--color-border);
     border-radius: 0;
-    background: linear-gradient(180deg, rgb(15 15 17 / 92%) 0%, #0f0f11 40%), #0f0f11;
+    background:
+      linear-gradient(180deg, rgb(15 15 17 / 92%) 0%, var(--color-background) 40%),
+      var(--color-background);
     backdrop-filter: blur(12px);
   }
 
@@ -896,7 +899,7 @@ body:has(.contribution-shell) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.2rem;
     padding: 0.65rem 0;
-    border-top: 1px solid #2a2a30;
+    border-top: 1px solid var(--color-border);
   }
 
   .contribution-details > div:first-child {
@@ -919,7 +922,7 @@ body:has(.contribution-shell) {
   }
 
   .contribution-receipt--success {
-    border-color: color-mix(in srgb, #a00070 45%, #2a2a30);
+    border-color: color-mix(in srgb, #a00070 45%, var(--color-border));
     background:
       radial-gradient(120% 100% at 50% 0%, rgb(160 0 112 / 22%) 0%, transparent 55%),
       var(--color-surface);

@@ -4,7 +4,7 @@
   position: relative;
   z-index: 1;
   min-height: auto;
-  padding: 10vh var(--page-gutter);
+  padding: 10vh var(--page-gutter) clamp(4rem, 7vh, 5.5rem);
   background: #0f1114;
   color: #fff;
 }

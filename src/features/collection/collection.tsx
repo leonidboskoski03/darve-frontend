@@ -6,7 +6,6 @@ import { ContentState } from '@/design-system/content-state';
 import { createCollectionClient } from '@/services/collection/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import type { CollectionLaunchConfig } from './launch-config';
-import { CollectionSetup } from './setup';
 import { CollectionRound } from './round';
 import { useCurrentCollection } from './current-query';
 import './collection.css';
@@ -15,7 +14,7 @@ export function Collection({
   session,
   snapshot,
   roundId,
-  onLaunch,
+  onLaunch: _onLaunch,
   onStarted,
   onFinished,
   collected,
@@ -23,12 +22,14 @@ export function Collection({
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   roundId?: string | undefined;
+  /** Kept for route compatibility — setup now lives on Dashboard settings. */
   onLaunch: (config: CollectionLaunchConfig) => void;
   onStarted: (roundId: string) => void;
   onFinished: () => void;
   /** Idle / live Collection page slot — compose Collected ideas from the route. */
   collected?: ReactNode;
 }) {
+  void _onLaunch;
   const client = useMemo(() => createCollectionClient(session), [session]);
   const queryClient = useQueryClient();
   const [startedId, setStartedId] = useState<string | null>(null);
@@ -48,6 +49,8 @@ export function Collection({
     onFinished();
     void current.refetch();
   };
+
+  void handleStarted;
 
   return (
     <div className="collection-page">
@@ -84,16 +87,20 @@ export function Collection({
             </ContentState>
           ) : null}
           {current.data === null ? (
-            <CollectionSetup
-              session={session}
-              client={client}
-              snapshot={snapshot}
-              onLaunch={onLaunch}
-              onStarted={handleStarted}
-              onActiveConflict={() => {
-                void current.refetch();
-              }}
-            />
+            <ContentState
+              kind="empty"
+              title="Setup moved to Dashboard"
+              action={
+                <a className="ds-control ds-control--primary" href="/dashboard">
+                  Open dashboard
+                </a>
+              }
+            >
+              <p>
+                Round length, stream delay, context, and platform options open from Settings on
+                Start collection. Collected challenges stay on the dashboard.
+              </p>
+            </ContentState>
           ) : null}
           {collected}
         </>

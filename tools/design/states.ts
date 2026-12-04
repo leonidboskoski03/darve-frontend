@@ -14,16 +14,14 @@ export const states = {
   privacy: ['Legal · Privacy', '/privacy'],
   safety: ['Legal · Safety', '/safety'],
   wizardWelcome: ['Wizard · Welcome', '/wizard?step=0'],
-  wizardOverlay: ['Wizard · Overlay', '/wizard?step=1'],
-  wizardPayouts: ['Wizard · Payouts', '/wizard?step=2'],
-  wizardLegal: ['Wizard · Legal', '/wizard?step=3'],
+  wizardLegal: ['Wizard · Legal', '/wizard?step=1'],
+  wizardOverlay: ['Wizard · Overlay', '/wizard?step=2'],
+  wizardPayouts: ['Wizard · Payouts', '/wizard?step=3'],
   wizardFinished: ['Wizard · Finished', '/wizard?step=4'],
   dashboard: ['Dashboard', '/dashboard'],
   dashboardGoalNotReached: ['Dashboard · goal not reached', '/dashboard'],
   dashboardGoalReached: ['Dashboard · goal reached', '/dashboard'],
   dashboardRecentFull: ['Dashboard · Recent Activity full', '/dashboard?round=' + demoRound],
-  collection: ['Collection', '/collection'],
-  collectionIdeas: ['Collection · ideas ready', '/collection?round=' + demoRound],
   history: ['Past Challenges', '/challenges'],
   historyFilled: ['Past Challenges · with examples', '/challenges'],
   challenge: [
@@ -51,7 +49,7 @@ export function isDesignState(value: string): value is DesignState {
 
 /** Design modes that show sample collected ideas (AI-ranked chat suggestions). */
 export function showsCollectedIdeas(mode: DesignState) {
-  return mode === 'dashboardRecentFull' || mode === 'collectionIdeas';
+  return mode === 'dashboardRecentFull';
 }
 
 /** Design modes that show sample past challenges in History. */

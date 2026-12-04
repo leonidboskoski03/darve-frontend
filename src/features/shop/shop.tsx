@@ -60,7 +60,7 @@ function Preview({
           width: CARD_WIDTH,
           height: CARD_HEIGHT,
           transform: `scale(${scale})`,
-          background: '#080809',
+          background: 'var(--color-outer)',
         }}
       />
     </div>

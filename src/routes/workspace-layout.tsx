@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Radio,
   LayoutDashboard,
   History,
   Monitor,
@@ -18,10 +17,9 @@ import './workspace-layout.css';
 
 const mainNavigation = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { href: '/collection', label: 'Collection', Icon: Radio },
-  { href: '/challenges', label: 'History', Icon: History },
   { href: '/obs', label: 'Overlay', Icon: Monitor },
   { href: '/shop', label: 'Shop', Icon: ShoppingBag },
+  { href: '/challenges', label: 'History', Icon: History },
 ] as const;
 
 const accountNavigation = [
@@ -34,7 +32,6 @@ const navigation = [...mainNavigation, ...accountNavigation];
 
 const mobileTabs = [
   { href: '/dashboard', label: 'Live', Icon: LayoutDashboard },
-  { href: '/collection', label: 'Challenges', Icon: Radio },
   { href: '/challenges', label: 'History', Icon: History },
 ] as const;
 
@@ -48,6 +45,7 @@ function pageTitle(pathname: string) {
   const match = navigation.find(
     (item) => pathname === item.href || pathname.startsWith(item.href + '/'),
   );
+  if (pathname === '/collection' || pathname.startsWith('/collection/')) return 'Dashboard';
   if (pathname.startsWith('/challenges/')) return 'Challenge';
   if (match) return match.label;
   if (pathname.startsWith('/coins')) return 'Coins';

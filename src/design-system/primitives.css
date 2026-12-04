@@ -461,7 +461,7 @@ html:has(.ds-dialog[open]) {
     height: 0.28rem;
     margin: 0 auto 0.75rem;
     border-radius: 999px;
-    background: #3a3a42;
+    background: var(--color-border);
   }
 
   .workspace-more-sheet.ds-dialog .ds-dialog__description {

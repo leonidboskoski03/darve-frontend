@@ -123,7 +123,7 @@
   width: fit-content;
   min-height: 2rem;
   padding: 0.3rem 0.65rem;
-  border: 1px dashed #3a3a42;
+  border: 1px dashed var(--color-border);
   border-radius: 0.55rem;
   background: transparent;
   color: #8e8e98;
@@ -172,7 +172,7 @@
   padding: 0.28rem 0.65rem;
   border: 1px solid #2a2a2f;
   border-radius: 9999px;
-  background: #18181b;
+  background: var(--color-raised);
   color: #cfcfd4;
   font-size: 0.8125rem;
   font-weight: 650;
@@ -228,7 +228,7 @@
 .coins-block--light {
   gap: 0.75rem;
   padding: 1rem 1.05rem;
-  border-color: #232328;
+  border-color: var(--color-border);
   border-radius: 0.95rem;
   background: #101012;
 }
@@ -394,8 +394,8 @@
 }
 
 .coins-state.is-locked {
-  border-color: #2a2a30;
-  background: #16161a;
+  border-color: var(--color-border);
+  background: var(--color-surface);
   color: #8e8e98;
 }
 
@@ -456,8 +456,8 @@
   min-width: 4.5rem;
   padding: 0.45rem 0.65rem;
   border-radius: 0.75rem;
-  background: #0f0f11;
-  border: 1px solid #232328;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
   font-variant-numeric: tabular-nums;
 }
 
@@ -487,8 +487,8 @@
 }
 
 .coins-reward.is-earned {
-  border-color: color-mix(in srgb, #a00070 40%, #232328);
-  background: color-mix(in srgb, #a00070 12%, #0f0f11);
+  border-color: color-mix(in srgb, #a00070 40%, var(--color-border));
+  background: color-mix(in srgb, #a00070 12%, var(--color-background));
 }
 
 .coins-reward.is-earned .coins-reward__prefix,
@@ -506,8 +506,8 @@
   gap: 0.55rem;
   padding: 0.95rem 1rem;
   border-radius: 0.95rem;
-  border: 1px solid #232328;
-  background: #0f0f11;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
 }
 
 .coins-ideas__label {
@@ -574,19 +574,19 @@
   gap: 1rem;
   align-items: center;
   padding: 0.95rem 1rem;
-  border: 1px solid #2a2a30;
+  border: 1px solid var(--color-border);
   border-radius: 0.95rem;
-  background: #0f0f11;
+  background: var(--color-background);
 }
 
 .coins-milestone.is-complete {
-  border-color: color-mix(in srgb, var(--color-success) 40%, #2a2a30);
-  background: color-mix(in srgb, var(--color-success-surface) 55%, #0f0f11);
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success-surface) 55%, var(--color-background));
 }
 
 .coins-milestone.is-open {
-  border-color: color-mix(in srgb, #a00070 42%, #2a2a30);
-  background: color-mix(in srgb, #a00070 10%, #0f0f11);
+  border-color: color-mix(in srgb, #a00070 42%, var(--color-border));
+  background: color-mix(in srgb, #a00070 10%, var(--color-background));
   box-shadow: 0 0 22px rgb(160 0 112 / 10%);
 }
 
@@ -596,7 +596,7 @@
 }
 
 .coins-milestone.is-locked .coins-milestone__track > span {
-  background: #3a3a42;
+  background: var(--color-border);
   box-shadow: none;
 }
 
@@ -756,8 +756,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.55rem;
     padding: 0.95rem 0.9rem;
-    border: 1px solid #2a2a30;
+    border: 1px solid var(--color-border);
     border-radius: 0.95rem;
-    background: #141416;
+    background: var(--color-surface);
   }
 }

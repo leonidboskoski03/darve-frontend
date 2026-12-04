@@ -11,7 +11,7 @@ export const LANDING_SCROLL_EVENT = 'darve:landing-scroll';
 
 /**
  * Concept 70 scroll stack for the public landing:
- * Lenis (duration 1.15) + GSAP ticker bridge + ScrollTrigger reveals.
+ * Lenis + GSAP ticker bridge + ScrollTrigger reveals.
  * Presentation only — no business side effects on animation completion.
  */
 export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
@@ -45,17 +45,25 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
 
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const lenis = new Lenis({
-      // Concept 70 inertia on desktop; slightly snappier on touch so phones stay clear.
+      // Same Concept 70 feel, slightly less inertia so scroll stays crisp under load.
       autoRaf: false,
-      duration: coarse ? 1.0 : 1.15,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: coarse ? 0.95 : 1.05,
+      easing: (t) => {
+        const x = Math.min(1, Math.max(0, t));
+        return 1 - Math.pow(1 - x, 3.15);
+      },
       smoothWheel: true,
-      touchMultiplier: coarse ? 1.2 : 1.35,
+      wheelMultiplier: coarse ? 0.95 : 1,
+      touchMultiplier: coarse ? 1.12 : 1.2,
       syncTouch: false,
     });
 
     // iOS toolbar resize thrash makes scrubbed timelines hitch — ignore those resizes.
-    ScrollTrigger.config({ ignoreMobileResize: true });
+    ScrollTrigger.config({
+      ignoreMobileResize: true,
+      // Skip mid-scroll callbacks we don't need; scrub still samples every frame.
+      limitCallbacks: true,
+    });
 
     lenis.scrollTo(0, { immediate: true });
 
@@ -75,8 +83,8 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(ticker);
-    // Mild catch-up after frame drops (0 forced every frame and amplified hitchiness).
-    gsap.ticker.lagSmoothing(500, 33);
+    // Catch up after frame drops without compounding hitchiness.
+    gsap.ticker.lagSmoothing(750, 33);
 
     const ctx = gsap.context(() => {
       const mobile = window.matchMedia('(max-width: 52rem)').matches;
@@ -122,27 +130,40 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
             trigger: hero,
             start: 'top top',
             end: mobile ? 'top+=220 top' : 'top+=360 top',
-            scrub: true,
+            scrub: mobile ? 0.35 : 0.45,
             invalidateOnRefresh: true,
+            fastScrollEnd: true,
+            onRefresh: () => {
+              frame.style.willChange = 'transform';
+            },
+            onLeave: () => {
+              frame.style.willChange = 'auto';
+            },
+            onEnterBack: () => {
+              frame.style.willChange = 'transform';
+            },
           },
         });
       }
 
-      // Streamers (kept) + FAQ / Let’s Talk only — no How it works / Unwritten motion.
+      // Streamers — keep the scroll rise, travel a bit less so it feels cleaner.
       const streamersTitle = root.querySelector<HTMLElement>('.dv62-voices-head h2');
       if (streamersTitle) {
+        gsap.set(streamersTitle, { force3D: true });
         gsap.fromTo(
           streamersTitle,
-          { opacity: 0, y: mobile ? 96 : 220 },
+          { opacity: 0, y: mobile ? 64 : 140 },
           {
             opacity: 1,
             y: 0,
             ease: 'none',
             scrollTrigger: {
               trigger: streamersTitle,
-              start: 'top bottom+=12%',
-              end: mobile ? 'top 52%' : 'top 38%',
-              scrub: mobile ? 0.5 : 0.9,
+              start: 'top bottom+=8%',
+              end: mobile ? 'top 56%' : 'top 42%',
+              scrub: mobile ? 0.3 : 0.4,
+              invalidateOnRefresh: true,
+              fastScrollEnd: true,
             },
           },
         );
@@ -152,19 +173,20 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       if (voiceCards.length) {
         gsap.fromTo(
           voiceCards,
-          { opacity: 0, y: mobile ? 40 : 88, rotate: mobile ? 0 : 1.2 },
+          { opacity: 0, y: mobile ? 28 : 52 },
           {
             opacity: 1,
             y: 0,
-            rotate: 0,
-            duration: mobile ? 0.55 : 0.85,
-            ease: 'power3.out',
-            stagger: mobile ? 0.06 : 0.1,
+            duration: mobile ? 0.5 : 0.7,
+            ease: 'power2.out',
+            stagger: mobile ? 0.05 : 0.08,
+            force3D: true,
             clearProps: 'transform',
             scrollTrigger: {
               trigger: root.querySelector('.dv62-voices'),
-              start: 'top 78%',
+              start: 'top 80%',
               once: true,
+              invalidateOnRefresh: true,
             },
           },
         );
@@ -188,7 +210,8 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
               trigger: faq,
               start: 'top 85%',
               end: 'top 45%',
-              scrub: mobile ? 0.4 : 0.7,
+              scrub: mobile ? 0.25 : 0.35,
+              fastScrollEnd: true,
             },
           },
         );
@@ -251,8 +274,9 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
               trigger: contactBridge ?? contact,
               start: 'top bottom',
               end: mobile ? 'top 48%' : 'top 34%',
-              scrub: mobile ? 0.28 : 0.45,
+              scrub: mobile ? 0.2 : 0.3,
               invalidateOnRefresh: true,
+              fastScrollEnd: true,
             },
           },
         );
@@ -269,7 +293,11 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       const section = root.querySelector(id);
       if (!(section instanceof HTMLElement)) return;
       event.preventDefault();
-      lenis.scrollTo(section, { offset: 0, duration: coarse ? 0.9 : 1.15 });
+      lenis.scrollTo(section, {
+        offset: 0,
+        duration: coarse ? 0.95 : 1.2,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+      });
     };
     root.addEventListener('click', onNavClick);
 
@@ -278,16 +306,20 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         ScrollTrigger.refresh();
-      }, 120);
+      }, 140);
     };
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', onResize, { passive: true });
+
+    // After layout settles (fonts / HIW), refresh triggers so scrubbed sections don’t stick.
+    const bootRefresh = window.setTimeout(() => ScrollTrigger.refresh(), 180);
 
     return () => {
       root.removeEventListener('click', onNavClick);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
       window.clearTimeout(resizeTimer);
+      window.clearTimeout(bootRefresh);
       cancelAnimationFrame(scrollNotifyFrame);
       ctx.revert();
       gsap.ticker.remove(ticker);

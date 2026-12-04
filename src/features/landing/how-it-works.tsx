@@ -12,7 +12,7 @@ type HiwLayer = {
 const HIW_STEPS = [
   {
     marker: 'STEP 01',
-    title: 'START A COLLECTION.',
+    title: 'START A COLLECTION',
     body: 'The streamer starts a 30-second challenge collection from the DARVE dashboard. Viewers submit ideas using #darve in connected live chat.',
     side: 'left' as const,
     label: 'Darve collection running while chat sends #darve challenge ideas',
@@ -33,7 +33,7 @@ const HIW_STEPS = [
   },
   {
     marker: 'STEP 02',
-    title: 'DARVE FILTERING.',
+    title: 'DARVE FILTERING',
     body: 'DARVE AI reviews submissions for safety, creativity, engagement, and funding potential, then creates a shortlist.',
     side: 'right' as const,
     label: 'Darve recommending the best chat challenges and flagging an unsafe one',
@@ -54,7 +54,7 @@ const HIW_STEPS = [
   },
   {
     marker: 'STEP 03',
-    title: 'PICK YOUR CHALLENGE.',
+    title: 'PICK YOUR CHALLENGE',
     body: 'The streamer chooses a challenge and sets its funding goal and deadline.',
     side: 'left' as const,
     label: 'Configure challenge window with a €50 funding goal and a 10 minute timer',
@@ -75,7 +75,7 @@ const HIW_STEPS = [
   },
   {
     marker: 'STEP 04',
-    title: 'FUNDING.',
+    title: 'FUNDING',
     body: 'Viewers contribute through a link or QR code. The OBS overlay shows progress, and if the goal is hit before the deadline, the streamer performs it live.',
     side: 'right' as const,
     label: 'Darve overlay with a QR code, viewer tips, and the donation page on a phone',
@@ -119,10 +119,12 @@ export function HowItWorks() {
     if (!section || !fill) return;
 
     const items = [...section.querySelectorAll<HTMLElement>('.dv63-item')];
+    const dots = items.map((item) => item.querySelector<HTMLElement>('.dv63-dot'));
     let frame = 0;
+    let lastCurrent = Number.NaN;
 
+    // Dot ↔ marker alignment is layout-stable while scrolling — only remeasure on resize.
     const syncDotsToMarkers = () => {
-      // Keep each rail dot vertically lined up with its STEP 0X label.
       items.forEach((item) => {
         const dot = item.querySelector<HTMLElement>('.dv63-dot');
         const marker = item.querySelector<HTMLElement>('.dv63-marker');
@@ -138,12 +140,9 @@ export function HowItWorks() {
       const track = timeline?.querySelector('.dv63-track');
       if (!timeline || !track || !items.length) return;
 
-      syncDotsToMarkers();
-
       const rail = track.getBoundingClientRect();
       const focus = window.innerHeight * 0.52;
-      const centers = items.map((item) => {
-        const dot = item.querySelector('.dv63-dot');
+      const centers = dots.map((dot) => {
         if (!dot) return 0;
         const rect = dot.getBoundingClientRect();
         return rect.top + rect.height / 2;
@@ -158,6 +157,9 @@ export function HowItWorks() {
       centers.forEach((center, index) => {
         if (center <= focus + 0.5) current = index;
       });
+      // Fill tracks every frame; class churn only when the active step changes.
+      if (current === lastCurrent) return;
+      lastCurrent = current;
       items.forEach((item, index) => {
         const passed = index <= current;
         item.classList.toggle('is-past', passed && index !== current);
@@ -172,6 +174,12 @@ export function HowItWorks() {
         frame = 0;
         updateTimeline();
       });
+    };
+
+    const onResize = () => {
+      syncDotsToMarkers();
+      lastCurrent = Number.NaN;
+      scheduleTimeline();
     };
 
     // Cards + glow: show once when ~15% of the step is in view; never hide again.
@@ -191,18 +199,20 @@ export function HowItWorks() {
         : null;
     items.forEach((item) => revealIo?.observe(item));
 
+    syncDotsToMarkers();
     updateTimeline();
-    const settle = window.setTimeout(updateTimeline, 50);
+    const settle = window.setTimeout(onResize, 50);
     window.addEventListener(LANDING_SCROLL_EVENT, scheduleTimeline);
+    // Fallback when Lenis is off (reduced motion) — coalesced with the custom event.
     window.addEventListener('scroll', scheduleTimeline, { passive: true });
-    window.addEventListener('resize', scheduleTimeline);
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
       window.clearTimeout(settle);
       cancelAnimationFrame(frame);
       revealIo?.disconnect();
       window.removeEventListener(LANDING_SCROLL_EVENT, scheduleTimeline);
       window.removeEventListener('scroll', scheduleTimeline);
-      window.removeEventListener('resize', scheduleTimeline);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 

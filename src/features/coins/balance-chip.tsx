@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Coins } from 'lucide-react';
 import { createCoinReadClient, coinAmount } from '@/services/coins/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { readCoinBalance, subscribeCoinBalance, writeCoinBalance } from './balance-store';
@@ -28,12 +29,13 @@ export function CoinBalanceChip({
   if (account.isPending && !shared) {
     return (
       <a className="coin-balance-chip is-loading" href="/coins" aria-label="Coins">
-        <span className="coin-balance-chip__mark" aria-hidden="true" />
+        <span className="coin-balance-chip__mark" aria-hidden="true">
+          <Coins size={15} strokeWidth={2.25} />
+        </span>
         <span className="coin-balance-chip__meta">
           <span className="coin-balance-chip__value">…</span>
-          <span className="coin-balance-chip__hint">Coins</span>
+          <span className="coin-balance-chip__hint">coins</span>
         </span>
-        <span className="coin-balance-chip__chevron" aria-hidden="true" />
       </a>
     );
   }
@@ -41,12 +43,13 @@ export function CoinBalanceChip({
   if ((account.isError || !account.data) && !shared) {
     return (
       <a className="coin-balance-chip is-quiet" href="/coins" aria-label="Open coins">
-        <span className="coin-balance-chip__mark" aria-hidden="true" />
+        <span className="coin-balance-chip__mark" aria-hidden="true">
+          <Coins size={15} strokeWidth={2.25} />
+        </span>
         <span className="coin-balance-chip__meta">
           <span className="coin-balance-chip__value">—</span>
-          <span className="coin-balance-chip__hint">Coins</span>
+          <span className="coin-balance-chip__hint">coins</span>
         </span>
-        <span className="coin-balance-chip__chevron" aria-hidden="true" />
       </a>
     );
   }
@@ -61,12 +64,13 @@ export function CoinBalanceChip({
       aria-label={`${balance} coins. Open coins and missions`}
       title="Open coins"
     >
-      <span className="coin-balance-chip__mark" aria-hidden="true" />
+      <span className="coin-balance-chip__mark" aria-hidden="true">
+        <Coins size={15} strokeWidth={2.25} />
+      </span>
       <span className="coin-balance-chip__meta">
         <span className="coin-balance-chip__value">{balance}</span>
-        <span className="coin-balance-chip__hint">Coins</span>
+        <span className="coin-balance-chip__hint">coins</span>
       </span>
-      <span className="coin-balance-chip__chevron" aria-hidden="true" />
     </a>
   );
 }

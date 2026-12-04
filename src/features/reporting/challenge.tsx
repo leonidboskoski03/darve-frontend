@@ -89,8 +89,8 @@ export function ChallengeDetail({
       {query.isPending ? <LoadingState label="Loading challenge details…" /> : null}
 
       {value ? (
-        <>
-          <header className={'challenge-detail__hero challenge-detail__hero--' + tone}>
+        <article className={'challenge-detail__card challenge-detail__card--' + tone}>
+          <header className="challenge-detail__hero">
             <h1 ref={heading} tabIndex={-1} className="challenge-detail__title">
               {value.contentAvailability === 'available'
                 ? value.terms.text
@@ -99,8 +99,8 @@ export function ChallengeDetail({
             {authors ? <p className="challenge-detail__authors">{authors}</p> : null}
           </header>
 
-          <section className="report-panel challenge-detail__panel">
-            <h2>Funding</h2>
+          <section className="challenge-detail__panel" aria-labelledby="challenge-funding-title">
+            <h2 id="challenge-funding-title">Funding</h2>
             {value.funding.state === 'pending' &&
               value.contentAvailability === 'available' &&
               Date.parse(value.fundingWindow?.effectiveClosesAt ?? value.terms.fundingClosesAt) >
@@ -174,7 +174,7 @@ export function ChallengeDetail({
               </p>
             )}
           </section>
-        </>
+        </article>
       ) : null}
     </div>
   );

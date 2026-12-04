@@ -71,7 +71,8 @@ export function emptyReview() {
 
 export function review() {
   const base = reviewFixture();
-  const items = titles.slice(0, 6).map((text, index) => ({
+  // 12 ideas → Recent Activity shows 10/page with a page-2 pager in design preview.
+  const items = titles.map((text, index) => ({
     ...base.items[0],
     id: reviewIds.result + '.g' + (index + 1),
     text,
@@ -81,7 +82,7 @@ export function review() {
     viralPotentialExplanation: null,
     isRecommended: index < 4,
     pinned: false,
-    dismissed: index === 5,
+    dismissed: false,
     authors: [
       {
         ...base.items[0].authors[0],

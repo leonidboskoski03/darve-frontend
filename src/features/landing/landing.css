@@ -555,13 +555,12 @@ button.landing-hero__cta {
   /* Plat4m start size before scroll scrub (avoids full→small flash). */
   transform: scale(0.982);
   transform-origin: 50% 50%;
-  will-change: transform;
+  /* will-change toggled by ScrollTrigger while scrubbing — avoids permanent layer cost. */
 }
 
 @media (prefers-reduced-motion: reduce) {
   .darve-showcase-frame {
     transform: none;
-    will-change: auto;
   }
 }
 

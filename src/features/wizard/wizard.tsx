@@ -145,9 +145,9 @@ export function Wizard({
           <section className="wizard__body" aria-labelledby="wizard-title">
             <h1 id="wizard-title">Welcome to Darve</h1>
             <p className="wizard__lead">
-              You&apos;re already signed in. Connect your Darve Overlay in OBS / Streamlabs, then
-              connect payouts (Stripe or PayPal) so contributions can reach you when challenges
-              complete.
+              You&apos;re already signed in. Accept the Terms, connect your Darve Overlay in OBS /
+              Streamlabs, then connect payouts (Stripe or PayPal) so contributions can reach you
+              when challenges complete.
             </p>
             <div className="wizard__note">
               Most streamers finish in about 1 minute. Your dashboard is behind this panel.
@@ -164,6 +164,59 @@ export function Wizard({
         ) : null}
 
         {step === 1 ? (
+          <section className="wizard__body" aria-labelledby="wizard-title">
+            <h1 id="wizard-title">Accept the Terms</h1>
+            <p className="wizard__lead">
+              Review the Terms of Service so you know which challenges are allowed on Darve, and
+              which aren&apos;t, before you set up overlay and payouts.
+            </p>
+            <div className="wizard__panel">
+              <p>
+                <strong>Generally allowed:</strong> good-faith gameplay or performance challenges
+                that fit your stream and follow Twitch, Kick, YouTube, and Darve rules.
+              </p>
+              <p>
+                <strong>Not allowed:</strong> anything illegal, harmful, harassing, or that breaks
+                Twitch, Kick, YouTube, Stripe, or Darve policies. The full Terms spell this out.
+              </p>
+            </div>
+            <a className="wizard__terms-link" href="/legal/terms" target="_blank" rel="noreferrer">
+              <span>
+                <strong>Terms of Service</strong>
+                <small>Opens in a new tab. Read at your own pace.</small>
+              </span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <div className="wizard__footer">
+              <label className="wizard__check">
+                <input
+                  type="checkbox"
+                  checked={termsDone}
+                  onChange={(event) => setTermsDone(event.target.checked)}
+                />
+                <span>
+                  I&apos;ve read the Terms of Service and understand which challenges I can run on
+                  Darve.
+                </span>
+              </label>
+              <div className="wizard__actions">
+                <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="wizard__btn wizard__btn--primary"
+                  disabled={!termsDone}
+                  onClick={continueTerms}
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {step === 2 ? (
           <section className="wizard__body" aria-labelledby="wizard-title">
             <h1 id="wizard-title">Overlay (OBS / Streamlabs)</h1>
             <p className="wizard__lead">Add Darve as a browser source in OBS / Streamlabs.</p>
@@ -285,7 +338,7 @@ export function Wizard({
           </section>
         ) : null}
 
-        {step === 2 ? (
+        {step === 3 ? (
           <section className="wizard__body" aria-labelledby="wizard-title">
             <h1 id="wizard-title">Connect payouts</h1>
             <p className="wizard__lead">
@@ -321,58 +374,6 @@ export function Wizard({
               <button type="button" className="wizard__btn wizard__btn--quiet" onClick={goNext}>
                 Skip for now
               </button>
-            </div>
-          </section>
-        ) : null}
-
-        {step === 3 ? (
-          <section className="wizard__body" aria-labelledby="wizard-title">
-            <h1 id="wizard-title">One more step before you&apos;re ready</h1>
-            <p className="wizard__lead">
-              Review the Terms of Service so you know which challenges are allowed on Darve, and
-              which aren&apos;t, before you go live.
-            </p>
-            <div className="wizard__panel">
-              <p>
-                <strong>Generally allowed:</strong> good-faith gameplay or performance challenges
-                that fit your stream and follow Twitch, Kick, YouTube, and Darve rules.
-              </p>
-              <p>
-                <strong>Not allowed:</strong> anything illegal, harmful, harassing, or that breaks
-                Twitch, Kick, YouTube, Stripe, or Darve policies. The full Terms spell this out.
-              </p>
-            </div>
-            <a className="wizard__terms-link" href="/legal/terms" target="_blank" rel="noreferrer">
-              <span>
-                <strong>Terms of Service</strong>
-                <small>Opens in a new tab. Read at your own pace.</small>
-              </span>
-              <span aria-hidden="true">↗</span>
-            </a>
-            <div className="wizard__footer">
-              <label className="wizard__check">
-                <input
-                  type="checkbox"
-                  checked={termsDone}
-                  onChange={(event) => setTermsDone(event.target.checked)}
-                />
-                <span>
-                  I&apos;ve read the Terms of Service and understand which challenges I can run on
-                  Darve.
-                </span>
-              </label>
-              <div className="wizard__actions">
-                <button type="button" className="wizard__btn wizard__btn--ghost" onClick={goBack}>
-                  Back
-                </button>
-                <button
-                  type="button"
-                  className="wizard__btn wizard__btn--primary"
-                  onClick={continueTerms}
-                >
-                  Continue
-                </button>
-              </div>
             </div>
           </section>
         ) : null}

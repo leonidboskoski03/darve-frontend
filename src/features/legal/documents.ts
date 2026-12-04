@@ -25,7 +25,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     path: '/privacy',
     tabLabel: 'Privacy',
     title: 'PRIVACY POLICY',
-    tagline: 'Your information. Your rights.',
+    tagline: '',
     effective: 'MARCH 24, 2026',
     updated: 'MARCH 24, 2026',
     docLabel: 'Privacy Policy — original document',

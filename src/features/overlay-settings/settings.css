@@ -201,7 +201,7 @@
 .obs-actions--save {
   display: grid;
   gap: 0.45rem;
-  justify-items: start;
+  justify-items: center;
   margin-top: 0.15rem;
 }
 
@@ -229,7 +229,7 @@
 }
 
 .obs-copy.is-copied {
-  border-color: color-mix(in srgb, #3ecf8e 45%, #2a2a30) !important;
+  border-color: color-mix(in srgb, #3ecf8e 45%, var(--color-border)) !important;
   color: #9fefc2 !important;
 }
 
@@ -246,7 +246,7 @@
 
 .obs-fold {
   margin: 0;
-  border: 1px solid #232328;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: #0c0c0e;
   overflow: hidden;
@@ -277,7 +277,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.55rem;
-  background: #16161a;
+  background: var(--color-surface);
   color: #cfcfd6;
 }
 
@@ -495,7 +495,7 @@
   padding: 0.9rem 1rem;
   border: 1px solid color-mix(in srgb, var(--color-brand) 35%, #2a2a32);
   border-radius: var(--radius-medium);
-  background: color-mix(in srgb, var(--color-brand) 8%, #121214);
+  background: color-mix(in srgb, var(--color-brand) 8%, var(--color-input));
 }
 
 .obs-selection-review p {
@@ -527,7 +527,7 @@
   overflow: hidden;
   border: 1px solid #1f1f23;
   border-radius: var(--radius-large);
-  background: #080809;
+  background: var(--color-outer);
   isolation: isolate;
 }
 
@@ -562,7 +562,7 @@
   z-index: 4;
   margin: 0;
   padding: 0.22rem 0.45rem;
-  border: 1px solid #2a2a30;
+  border: 1px solid var(--color-border);
   border-radius: 0.3rem;
   background: rgb(8 8 9 / 78%);
   color: #d0d0d8;
@@ -632,7 +632,7 @@
   left: 0;
   top: 0;
   border: 0;
-  background: #080809;
+  background: var(--color-outer);
   color-scheme: dark;
   transform-origin: top left;
   pointer-events: none;
@@ -678,7 +678,7 @@
   padding: 0.55rem 0.9rem;
   border: 1px solid #2a2a2f;
   border-radius: 0.85rem;
-  background: #0f0f11;
+  background: var(--color-background);
   color: #fff;
   font: inherit;
   font-size: 0.875rem;
@@ -766,7 +766,7 @@
 }
 
 .obs-style-option:hover:not(:disabled) {
-  background: #161618;
+  background: var(--color-surface);
   color: #fff;
 }
 
@@ -866,7 +866,7 @@
   padding: 0.5rem 0.65rem;
   border: 1px solid #2a2a32;
   border-radius: var(--radius-small);
-  background: #121214;
+  background: var(--color-input);
   color: #b8b8c0;
   font: inherit;
   font-size: 0.75rem;
@@ -876,7 +876,7 @@
 
 .obs-corner.is-active {
   border-color: color-mix(in srgb, var(--color-brand) 50%, #2a2a32);
-  background: color-mix(in srgb, var(--color-brand) 14%, #121214);
+  background: color-mix(in srgb, var(--color-brand) 14%, var(--color-input));
   color: #fff;
 }
 
@@ -970,7 +970,7 @@
     display: block;
     margin: 0 0 0.85rem;
     padding: 0.75rem 0.9rem;
-    border: 1px solid color-mix(in srgb, #a00070 35%, #2a2a30);
+    border: 1px solid color-mix(in srgb, #a00070 35%, var(--color-border));
     border-radius: 0.95rem;
     background: radial-gradient(120% 120% at 0% 0%, rgb(160 0 112 / 14%), transparent 60%), #161318;
     color: #ececf1;

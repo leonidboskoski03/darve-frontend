@@ -24,13 +24,7 @@ export function LegalPage({ document: doc }: { document: LegalDocument }) {
         </nav>
 
         <header className="legal-page__header">
-          <p className="legal-page__crumb">
-            <a href="/welcome">DARVE</a>
-            <span aria-hidden="true"> / </span>
-            <span>LEGAL</span>
-          </p>
           <h1>{doc.title}</h1>
-          <p className="legal-page__tagline">{doc.tagline}</p>
           <p className="legal-page__meta">
             <span>EFFECTIVE {doc.effective}</span>
             <span>LAST UPDATED {doc.updated}</span>

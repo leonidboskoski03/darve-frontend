@@ -134,7 +134,7 @@ export function Landing({ connectHref }: { connectHref: string }) {
                     muted={!soundOn}
                     loop
                     playsInline
-                    preload="metadata"
+                    preload="none"
                     src="/videos/darve-showcase.mp4"
                     aria-label="Darve product showcase"
                   />

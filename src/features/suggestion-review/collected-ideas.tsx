@@ -14,6 +14,54 @@ import {
 import { AcceptDialog } from './accept-dialog';
 import './review.css';
 
+const ACTIVITY_PAGE_SIZE = 10;
+
+function IdeasPager({
+  page,
+  pageCount,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  onPage: (next: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="challenges-board__pager" aria-label="Recent activity pages">
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page <= 0}
+        onClick={() => onPage(page - 1)}
+      >
+        Prev
+      </button>
+      <ol className="challenges-board__pager-pages">
+        {Array.from({ length: pageCount }, (_, index) => (
+          <li key={index}>
+            <button
+              type="button"
+              className={'challenges-board__pager-page' + (index === page ? ' is-active' : '')}
+              aria-current={index === page ? 'page' : undefined}
+              onClick={() => onPage(index)}
+            >
+              {index + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page >= pageCount - 1}
+        onClick={() => onPage(page + 1)}
+      >
+        Next
+      </button>
+    </nav>
+  );
+}
+
 export function CollectedIdeas({
   session,
   snapshot,
@@ -31,6 +79,7 @@ export function CollectedIdeas({
   const collection = useMemo(() => createCollectionClient(session), [session]);
   const client = useMemo(() => createSuggestionClient(session), [session]);
   const [listNotice, setListNotice] = useState<string | null>(null);
+  const [activityPage, setActivityPage] = useState(0);
   const [selected, setSelected] = useState<{ item: Suggestion; page: ReviewPage } | null>(null);
   const [accepted, setAccepted] = useState<Pick<
     AcceptedChallenge,
@@ -90,9 +139,31 @@ export function CollectedIdeas({
   );
   const activeCount = shown.filter((item) => !item.dismissed).length;
   const ordered = [...pinned, ...recommended, ...rest];
+  const activityPageCount = Math.max(1, Math.ceil(ordered.length / ACTIVITY_PAGE_SIZE));
+  const safeActivityPage = Math.min(activityPage, activityPageCount - 1);
+  const pagedOrdered = ordered.slice(
+    safeActivityPage * ACTIVITY_PAGE_SIZE,
+    safeActivityPage * ACTIVITY_PAGE_SIZE + ACTIVITY_PAGE_SIZE,
+  );
+  const pagedPinned = pagedOrdered.filter((item) => item.pinned && !item.dismissed);
+  const pagedRecommended = pagedOrdered.filter(
+    (item) => item.isRecommended && !item.dismissed && !item.pinned,
+  );
+  const pagedRest = pagedOrdered.filter(
+    (item) =>
+      !pagedPinned.some((row) => row.id === item.id) &&
+      !pagedRecommended.some((row) => row.id === item.id),
+  );
   const numbers = new Map(ordered.map((item, index) => [item.id, index + 1]));
   const roundAccepted =
     items.some((item) => item.selectedChallengeId !== null) || accepted !== null;
+
+  const activityResetKey = `${roundId ?? 'none'}:${ordered.length}`;
+  const [activityKey, setActivityKey] = useState(activityResetKey);
+  if (activityKey !== activityResetKey) {
+    setActivityKey(activityResetKey);
+    setActivityPage(0);
+  }
 
   useEffect(() => {
     if (roundPending || roundError) {
@@ -309,38 +380,38 @@ export function CollectedIdeas({
           This round already has an accepted challenge. Other ideas stay available to review.
         </p>
       ) : null}
-      {pinned.length > 0 ? (
+      {pagedPinned.length > 0 ? (
         <div className="challenges-board__group">
           <p className="challenges-board__group-label">Pinned</p>
-          <ul className="challenges-board__ideas">{pinned.map((item) => renderIdea(item))}</ul>
+          <ul className="challenges-board__ideas">{pagedPinned.map((item) => renderIdea(item))}</ul>
         </div>
       ) : null}
-      {recommended.length > 0 ? (
+      {pagedRecommended.length > 0 ? (
         <div className="challenges-board__group">
           <p className="challenges-board__group-label">Recommended</p>
-          <ul className="challenges-board__ideas">{recommended.map((item) => renderIdea(item))}</ul>
+          <ul className="challenges-board__ideas">
+            {pagedRecommended.map((item) => renderIdea(item))}
+          </ul>
         </div>
       ) : null}
-      {rest.length > 0 ? (
+      {pagedRest.length > 0 ? (
         <div className="challenges-board__group">
-          {pinned.length > 0 || recommended.length > 0 ? (
+          {pagedPinned.length > 0 || pagedRecommended.length > 0 ? (
             <p className="challenges-board__group-label">All Challenges</p>
           ) : null}
-          <ul className="challenges-board__ideas">{rest.map((item) => renderIdea(item))}</ul>
+          <ul className="challenges-board__ideas">{pagedRest.map((item) => renderIdea(item))}</ul>
         </div>
       ) : null}
-      {query.hasNextPage ? (
-        <button
-          type="button"
-          className="challenges-board__more"
-          disabled={query.isFetchingNextPage || selected !== null}
-          onClick={() => {
+      <IdeasPager
+        page={safeActivityPage}
+        pageCount={activityPageCount}
+        onPage={(next) => {
+          setActivityPage(next);
+          if (query.hasNextPage && (next + 1) * ACTIVITY_PAGE_SIZE >= ordered.length) {
             void query.fetchNextPage();
-          }}
-        >
-          {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
-        </button>
-      ) : null}
+          }
+        }}
+      />
       {selected && page ? (
         <AcceptDialog
           client={client}

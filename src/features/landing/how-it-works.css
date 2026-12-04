@@ -188,7 +188,6 @@
   position: absolute;
   inset: 10% 5%;
   background: radial-gradient(closest-side, rgb(192 26 134 / 16%), transparent);
-  filter: blur(20px);
   z-index: -1;
   pointer-events: none;
   opacity: 0;
@@ -197,6 +196,8 @@
 
 .dv63-item.dv64-revealed .hiw-stage::before,
 .dv63-item.is-active .hiw-stage::before {
+  /* Blur only while on-screen — same look, less paint while steps are idle. */
+  filter: blur(20px);
   opacity: 1;
 }
 
@@ -205,7 +206,6 @@
   display: block;
   height: auto;
   max-width: none;
-  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 55%)) drop-shadow(0 2px 6px rgb(0 0 0 / 40%));
   opacity: 0;
   translate: 0 24px;
   transition:
@@ -217,6 +217,7 @@
 .dv63-item.is-active .hiw-layer {
   opacity: 1;
   translate: 0 0;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 55%)) drop-shadow(0 2px 6px rgb(0 0 0 / 40%));
 }
 
 /* Step 01 */
@@ -261,13 +262,13 @@
   top: 0;
   width: 78%;
   z-index: 1;
-  filter: blur(1.5px);
   transition-delay: 0ms;
 }
 
 .dv63-item.dv64-revealed .hiw-layer--s3-bg,
 .dv63-item.is-active .hiw-layer--s3-bg {
   opacity: 0.35;
+  filter: blur(1.5px);
 }
 
 .hiw-layer--s3-modal {

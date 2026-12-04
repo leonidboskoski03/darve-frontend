@@ -19,7 +19,7 @@
   padding: 0.55rem 0.9rem;
   border: 1px solid #2a2a2f;
   border-radius: 0.85rem;
-  background: #0f0f11;
+  background: var(--color-background);
   color: #fff;
   font: inherit;
   font-size: 0.875rem;
@@ -108,7 +108,7 @@
 
 .ds-menu-select__menu button:hover,
 .ds-menu-select__menu button.is-active {
-  background: #161618;
+  background: var(--color-surface);
   color: #fff;
 }
 
@@ -133,7 +133,7 @@ select.ds-menu-select-native {
   padding: 0.55rem 2.25rem 0.55rem 0.9rem;
   border: 1px solid #2a2a2f;
   border-radius: 0.85rem;
-  background-color: #0f0f11;
+  background-color: var(--color-background);
   background-image:
     linear-gradient(45deg, transparent 50%, #b4b4be 50%),
     linear-gradient(135deg, #b4b4be 50%, transparent 50%);

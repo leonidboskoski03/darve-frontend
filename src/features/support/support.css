@@ -135,7 +135,7 @@
   resize: vertical;
   line-height: var(--line-height-body);
   border-radius: 0.85rem;
-  background: #0f0f11;
+  background: var(--color-background);
 }
 .support-actions,
 .support-pagination {
@@ -275,7 +275,7 @@
   width: 100%;
   max-width: none;
   padding: 1rem 1.15rem;
-  border: 1px solid #232328;
+  border: 1px solid var(--color-border);
   border-radius: 1.05rem;
   background: #17171a;
   position: relative;
@@ -285,12 +285,12 @@
   justify-self: stretch;
 }
 .support-message.is-you {
-  border-color: #232328;
+  border-color: var(--color-border);
   background: #17171a;
 }
 .support-message.is-staff {
-  border-color: color-mix(in srgb, #a00070 40%, #232328);
-  background: color-mix(in srgb, #a00070 24%, #141416);
+  border-color: color-mix(in srgb, #a00070 40%, var(--color-border));
+  background: color-mix(in srgb, #a00070 24%, var(--color-surface));
 }
 .support-message__meta {
   display: flex;
@@ -331,7 +331,7 @@
   margin: 0;
   padding: 0.85rem 1.15rem 0.95rem;
   border-top: 1px solid #1f1f23;
-  background: #0f0f11;
+  background: var(--color-background);
 }
 .support-reply__field {
   margin: 0;
@@ -342,7 +342,7 @@
   max-height: 10rem;
   margin: 0;
   border-radius: 0.85rem;
-  background: #161618;
+  background: var(--color-surface);
 }
 .support-reply__bar {
   display: flex;

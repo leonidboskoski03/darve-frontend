@@ -96,7 +96,7 @@ export function StreamersSay() {
               <strong>
                 LIVE
                 <br />
-                ON AIR.
+                ON AIR
               </strong>
             </div>
             <div className="dv62-voice-person">
@@ -117,9 +117,9 @@ export function StreamersSay() {
 
           <article className="dv62-voice-card dv62-voice-dark">
             <p>
-              LESS SCROLLING.
+              LESS SCROLLING
               <br />
-              MORE <em>CHAOS.</em>
+              MORE <em>CHAOS</em>
             </p>
             <div className="dv62-voice-person">
               <small>LUKA HORVAT · LIVE</small>
@@ -139,7 +139,7 @@ export function StreamersSay() {
               <strong>
                 THE
                 <br />
-                MOMENT.
+                MOMENT
               </strong>
             </div>
             <div className="dv62-voice-person">

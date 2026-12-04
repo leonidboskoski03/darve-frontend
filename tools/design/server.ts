@@ -86,22 +86,24 @@ function liveChallenge(mode: DesignState) {
   const challenge = reportingChallenge();
   challenge.id = reportingIds.challenge;
   challenge.terms.text = 'Design a postcard from a fictional city';
-  challenge.terms.goal = { amountMinor: '1000', currency: 'EUR' };
+  // Goal / raised must match DESIGN_DEMO_DONORS_* tip totals in challenge-donors-demo.ts.
+  challenge.terms.goal = { amountMinor: '5000', currency: 'EUR' };
   challenge.terms.fundingClosesAt = time(1_800_000);
   challenge.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
   if (mode === 'dashboardGoalReached') {
     challenge.funding.state = 'funded';
-    challenge.funding.confirmedGross = '1000';
-    challenge.funding.eligibleGross = '1000';
+    challenge.funding.confirmedGross = '5000';
+    challenge.funding.eligibleGross = '5000';
     challenge.funding.remainingContributions = '0';
     challenge.funding.goalReachedAt = time(-60_000);
     challenge.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
     challenge.performance.state = 'awaiting_performance';
   } else {
+    // €28.50 raised — same sum as DESIGN_DEMO_DONORS_PENDING tip amounts.
     challenge.funding.state = 'pending';
-    challenge.funding.confirmedGross = '0';
-    challenge.funding.eligibleGross = '0';
-    challenge.funding.remainingContributions = '1000';
+    challenge.funding.confirmedGross = '2850';
+    challenge.funding.eligibleGross = '2850';
+    challenge.funding.remainingContributions = '2150';
     challenge.funding.goalReachedAt = null;
     challenge.funding.checkoutAvailability = { available: true };
     challenge.performance.state = 'awaiting_funding';
@@ -443,7 +445,7 @@ export function designPreview(origin: string): Plugin {
       return row;
     };
     // Always build demo past rows so detail URLs work even if the list state is empty.
-    const demoPastChallenges = [
+    const demoPastSeed = [
       pastChallenge('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeee9', {
         text: 'Play a match with eyes closed challenge',
         author: 'NextLevelTV',
@@ -475,6 +477,49 @@ export function designPreview(origin: string): Plugin {
         kind: 'missed',
       }),
     ];
+    const extraPastTitles = [
+      'Only use melee weapons for one match',
+      'Let chat pick your loadout every round',
+      'No HUD challenge for 10 minutes',
+      'Play left-handed until first win',
+      'React to three chat voice notes live',
+      'Build a base using only scrap',
+      'Win with randomized sensitivity',
+      'Cook a snack while queueing ranked',
+      'Speak only in rhymes for one game',
+      'Finish a raid with chat as shot-caller',
+      'Draw the boss before fighting it',
+      'Trade inventory with a random teammate',
+      'Hardcore mode until first death',
+      'Narrate the match like a documentary',
+    ] as const;
+    const extraPastAuthors = [
+      'pixelotter',
+      'mossandink',
+      'NextLevelTV',
+      'Avery Draws',
+      'chatlord',
+      'miraplays',
+    ] as const;
+    const extraPastKinds = ['complete', 'funded', 'missed'] as const;
+    const demoPastExtras = showsHistoryExamples(mode)
+      ? extraPastTitles.map((text, index) =>
+          pastChallenge(
+            `bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeee${String(index + 10).padStart(2, '0')}`,
+            {
+              text,
+              author: extraPastAuthors[index % extraPastAuthors.length],
+              amountMinor: String(800 + index * 175),
+              acceptedAt: time(-(432_000_000 + index * 86_400_000)),
+              kind: extraPastKinds[index % extraPastKinds.length],
+              ...(extraPastKinds[index % extraPastKinds.length] === 'complete'
+                ? { declarationId: contributionIds.other }
+                : {}),
+            },
+          ),
+        )
+      : [];
+    const demoPastChallenges = [...demoPastSeed, ...demoPastExtras];
     const historyItems = showsHistoryExamples(mode) ? demoPastChallenges : [];
     const history = demoPastChallenges[0];
     const challenge = challengeFixture();

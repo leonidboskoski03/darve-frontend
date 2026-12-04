@@ -51,8 +51,69 @@ if (new URLSearchParams(location.search).get('designEmbed') !== '1') {
   margin:0 0 0.35rem;color:#b4b4be;font-size:0.75rem;font-weight:700;
   letter-spacing:0.06em;text-transform:uppercase;
 }
+.darve-design-switcher__palette {
+  display:flex;align-items:center;justify-content:space-between;gap:0.75rem;
+  width:100%;min-height:2.45rem;margin:0 0 0.45rem;padding:0.5rem 0.85rem;
+  border:1px solid #2a2a2f;border-radius:0.85rem;background:#161618;color:#fff;
+  font:inherit;font-weight:600;text-align:left;cursor:pointer;
+}
+.darve-design-switcher__palette:hover { border-color:#3f3f46;background:#1c1c1f; }
+.darve-design-switcher__palette[hidden] { display:none !important; }
+.darve-design-switcher__palette-meta {
+  color:#b4b4be;font-size:0.75rem;font-weight:600;letter-spacing:0.02em;
+}
 `;
   document.head.append(style);
+
+  const PALETTE_KEY = 'darve-design-palette';
+  type Palette = 'graphite' | 'classic';
+
+  function isLandingRoute() {
+    const path = location.pathname;
+    return path === '/' || path === '/welcome' || Boolean(document.querySelector('.landing'));
+  }
+
+  function readPalette(): Palette {
+    const raw = sessionStorage.getItem(PALETTE_KEY);
+    return raw === 'classic' ? 'classic' : 'graphite';
+  }
+
+  function applyPalette(next: Palette) {
+    if (isLandingRoute()) {
+      document.documentElement.removeAttribute('data-darve-palette');
+      return;
+    }
+    document.documentElement.setAttribute('data-darve-palette', next);
+    sessionStorage.setItem(PALETTE_KEY, next);
+  }
+
+  function syncPaletteControl() {
+    const landing = isLandingRoute();
+    paletteBtn.hidden = landing;
+    if (landing) {
+      document.documentElement.removeAttribute('data-darve-palette');
+      return;
+    }
+    const mode = readPalette();
+    applyPalette(mode);
+    paletteBtn.setAttribute('aria-pressed', mode === 'classic' ? 'true' : 'false');
+    paletteLabel.textContent = mode === 'classic' ? 'Classic (old)' : 'Graphite (new)';
+    paletteMeta.textContent = 'Tap to compare';
+  }
+
+  const paletteBtn = document.createElement('button');
+  paletteBtn.type = 'button';
+  paletteBtn.className = 'darve-design-switcher__palette';
+  paletteBtn.setAttribute('aria-label', 'Toggle app color palette');
+  const paletteLabel = document.createElement('span');
+  const paletteMeta = document.createElement('span');
+  paletteMeta.className = 'darve-design-switcher__palette-meta';
+  paletteBtn.append(paletteLabel, paletteMeta);
+  paletteBtn.addEventListener('click', () => {
+    const next: Palette = readPalette() === 'classic' ? 'graphite' : 'classic';
+    applyPalette(next);
+    syncPaletteControl();
+  });
 
   const hint = document.createElement('p');
   hint.className = 'darve-design-switcher__hint';
@@ -71,8 +132,9 @@ if (new URLSearchParams(location.search).get('designEmbed') !== '1') {
   menu.setAttribute('role', 'listbox');
   menu.setAttribute('aria-label', 'Design preview state');
 
-  panel.append(hint, control, menu);
+  panel.append(paletteBtn, hint, control, menu);
   document.body.append(panel);
+  syncPaletteControl();
 
   type Menu = { current: string; states: Record<string, [string, string]> };
   const designMenu = (await fetch('/__design/menu').then((response) => response.json())) as Menu;
@@ -149,6 +211,7 @@ if (new URLSearchParams(location.search).get('designEmbed') !== '1') {
   }
 
   async function syncFromLocation() {
+    syncPaletteControl();
     const next = stateForLocation(currentValue || designMenu.current);
     if (!next) {
       setChoice('');

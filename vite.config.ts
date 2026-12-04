@@ -7,6 +7,9 @@ export default defineConfig(({ mode }) => {
   if (mode === 'design') throw new Error('Use npm run dev:design for the local design preview.');
   return {
     cacheDir: `node_modules/.cache/vite-${mode}`,
+    define: {
+      __DARVE_DESIGN_PREVIEW__: 'false',
+    },
     plugins: [
       react(),
       tailwindcss(),

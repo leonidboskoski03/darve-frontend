@@ -22,8 +22,56 @@ function pastStatus(item: {
 
 export type { ChallengesView } from './challenges-view';
 
+const ACTIVITY_PAGE_SIZE = 10;
+
 function challengeHref(id: string, origin: 'dashboard' | 'challenges', view: ChallengesView) {
   return `/challenges/${id}?from=${origin}&view=${view}`;
+}
+
+function ActivityPager({
+  page,
+  pageCount,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  onPage: (next: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="challenges-board__pager" aria-label="Recent activity pages">
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page <= 0}
+        onClick={() => onPage(page - 1)}
+      >
+        Prev
+      </button>
+      <ol className="challenges-board__pager-pages">
+        {Array.from({ length: pageCount }, (_, index) => (
+          <li key={index}>
+            <button
+              type="button"
+              className={'challenges-board__pager-page' + (index === page ? ' is-active' : '')}
+              aria-current={index === page ? 'page' : undefined}
+              onClick={() => onPage(index)}
+            >
+              {index + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page >= pageCount - 1}
+        onClick={() => onPage(page + 1)}
+      >
+        Next
+      </button>
+    </nav>
+  );
 }
 
 function ChallengesMenu({
@@ -137,6 +185,7 @@ export function ChallengesBoard({
   const scope = snapshot.scope;
   const [client] = useState(() => createReportingClient(session));
   const [collectedCount, setCollectedCount] = useState<number | null>(null);
+  const [activityPage, setActivityPage] = useState(0);
   const past = useChallengePages(client, scope, false);
   const pastItems = [
     ...new Map(
@@ -145,8 +194,21 @@ export function ChallengesBoard({
   ];
   const pastCount = past.isPending ? null : pastItems.length;
   const activeView: ChallengesView = pastOnly ? 'past' : collectedOnly ? 'collected' : view;
+  const activityResetKey = `${activeView}:${pastItems.length}`;
+  const [activityKey, setActivityKey] = useState(activityResetKey);
+  if (activityKey !== activityResetKey) {
+    setActivityKey(activityResetKey);
+    setActivityPage(0);
+  }
+  const activityPageCount = Math.max(1, Math.ceil(pastItems.length / ACTIVITY_PAGE_SIZE));
+  const safeActivityPage = Math.min(activityPage, activityPageCount - 1);
+  const pagedPastItems = pastItems.slice(
+    safeActivityPage * ACTIVITY_PAGE_SIZE,
+    safeActivityPage * ACTIVITY_PAGE_SIZE + ACTIVITY_PAGE_SIZE,
+  );
   const badge =
     activeView === 'collected' ? (collectedCount ?? '…') : past.isPending ? '…' : pastItems.length;
+
   // One page header + one filter control — avoid repeating "Collected challenges".
   const boardTitle = pastOnly
     ? 'Past challenges'
@@ -236,7 +298,7 @@ export function ChallengesBoard({
         ) : (
           <>
             <ol className="challenges-board__past">
-              {pastItems.map((item, index) => {
+              {pagedPastItems.map((item, index) => {
                 const author = item.authors[0]?.displayName ?? 'Viewer';
                 const title =
                   item.contentAvailability === 'available'
@@ -244,6 +306,7 @@ export function ChallengesBoard({
                     : 'Challenge content unavailable';
                 const status = pastStatus(item);
                 const amount = moneyDisplay(item.funding.eligibleGross, item.terms.goal.currency);
+                const absoluteIndex = safeActivityPage * ACTIVITY_PAGE_SIZE + index;
                 return (
                   <li key={item.id}>
                     <a
@@ -251,7 +314,7 @@ export function ChallengesBoard({
                       href={challengeHref(item.id, origin, activeView)}
                     >
                       <span className="challenges-board__past-num" aria-hidden="true">
-                        {index + 1}
+                        {absoluteIndex + 1}
                       </span>
                       <span className="challenges-board__past-copy">
                         <span className="challenges-board__past-title">
@@ -282,18 +345,16 @@ export function ChallengesBoard({
                 );
               })}
             </ol>
-            {past.hasNextPage ? (
-              <button
-                type="button"
-                className="challenges-board__more"
-                disabled={past.isFetchingNextPage}
-                onClick={() => {
+            <ActivityPager
+              page={safeActivityPage}
+              pageCount={activityPageCount}
+              onPage={(next) => {
+                setActivityPage(next);
+                if (past.hasNextPage && (next + 1) * ACTIVITY_PAGE_SIZE >= pastItems.length) {
                   void past.fetchNextPage();
-                }}
-              >
-                {past.isFetchingNextPage ? 'Loading…' : 'Load more'}
-              </button>
-            ) : null}
+                }
+              }}
+            />
           </>
         )}
       </div>

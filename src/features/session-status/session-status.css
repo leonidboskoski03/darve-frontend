@@ -36,7 +36,7 @@
 
 .session-status__toggle:hover,
 .session-status__toggle:focus-visible {
-  background: #161618;
+  background: var(--color-surface);
 }
 
 .session-status__name {
@@ -81,7 +81,7 @@
   display: grid;
   min-width: 12rem;
   padding: 0.4rem;
-  border: 1px solid #2a2a2e;
+  border: 1px solid var(--color-border);
   border-radius: 0.75rem;
   background: #0b0b0c;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
@@ -128,7 +128,7 @@
 .session-status__divider {
   height: 1px;
   margin: 0.3rem 0.45rem;
-  background: #2a2a2e;
+  background: var(--color-border);
 }
 
 .session-status__item--danger {
