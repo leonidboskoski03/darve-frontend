@@ -98,12 +98,15 @@ export function WizardPayouts({
   const [handedOff, setHandedOff] = useState<Provider | null>(null);
   const awaiting = useRef<Provider | null>(null);
   const checking = useRef(false);
+  // Shown while that check runs, so the button does not look stale.
+  const [checkingNow, setCheckingNow] = useState<Provider | null>(null);
   // A PayPal link left pending by an earlier visit is checked once when the step opens.
   const pendingChecked = useRef(false);
   useEffect(() => {
     const check = async (provider = awaiting.current) => {
       if (!provider || document.hidden || checking.current) return;
       checking.current = true;
+      setCheckingNow(provider);
       try {
         let reading = (await queries[provider].refetch()).data;
         if (client.scope.signal.aborted) return;
@@ -118,6 +121,7 @@ export function WizardPayouts({
         }
       } finally {
         checking.current = false;
+        if (!client.scope.signal.aborted) setCheckingNow(null);
       }
     };
     if (!pendingChecked.current && queries.paypal.data?.status.state === 'pending') {
@@ -235,7 +239,6 @@ export function WizardPayouts({
               >
                 {marks[provider]}
                 {name} connected
-                {query.data?.status.accountLabel ? ' · ' + query.data.status.accountLabel : ''}
                 <Check size={16} aria-hidden="true" />
               </button>
             );
@@ -262,7 +265,9 @@ export function WizardPayouts({
                 type="button"
                 className="wizard__btn wizard__btn--secondary wizard__btn--block"
                 disabled={!linkable || !!working}
-                aria-busy={next.kind === 'loading' || working === provider}
+                aria-busy={
+                  next.kind === 'loading' || working === provider || checkingNow === provider
+                }
                 aria-expanded={provider === 'paypal' && linkable ? consentOpen : undefined}
                 onClick={() =>
                   provider === 'paypal' ? setAsking((open) => !open) : void link(provider)
@@ -295,7 +300,11 @@ export function WizardPayouts({
                   </button>
                 </div>
               ) : null}
-              {handedOff === provider && !problem ? (
+              {checkingNow === provider && !problem ? (
+                <p className="wizard__overlay-status" role="status">
+                  Checking your {name} account…
+                </p>
+              ) : handedOff === provider && !problem ? (
                 <p className="wizard__overlay-status" role="status">
                   {name} opened in a new tab. Finish there, then come back here: this page checks
                   the result by itself.
