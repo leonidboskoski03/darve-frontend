@@ -1,6 +1,6 @@
 import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
-import { LayoutTemplate, Check, Sparkles } from 'lucide-react';
+import { LayoutTemplate, Check, Sparkles, CircleCheck, CircleAlert, Info, X } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -13,7 +13,6 @@ import {
   type RefObject,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { showToast } from '@/design-system/toast-store';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
@@ -620,29 +619,37 @@ function PurchaseNotice({
     void client.scope.queryClient.invalidateQueries({
       queryKey: client.scope.key(['templates', 'resources']),
     });
-    showToast({ title: 'Payment received', body: 'The look is yours.', tone: 'success' });
   }, [settled, client]);
   const name =
     resources.catalogue.data.templates.find((item) => item.id === query.data?.templateId)
       ?.displayName ?? 'This look';
   const view = purchaseNotice(purchase.outcome, settled, query.isError, timedOut, name);
+  const Icon = view.tone === 'success' ? CircleCheck : view.tone === 'error' ? CircleAlert : Info;
+  // Fixed notification card (same look as the app's toasts), not part of the page flow.
   return (
     <div
-      className={'shop-purchase shop-purchase--' + view.tone}
+      className={'shop-purchase ds-toast ds-toast--' + view.tone}
       role={view.tone === 'error' ? 'alert' : 'status'}
     >
-      <p>{view.message}</p>
+      <Icon className="ds-toast__icon" size={18} aria-hidden="true" />
+      <div className="ds-toast__text">
+        <p className="ds-toast__title">{view.title}</p>
+        {view.message ? <p className="ds-toast__body">{view.message}</p> : null}
+        {settled === 'paid' ? (
+          <NavigationLink className="shop-purchase__link" to="/obs">
+            Use on OBS
+          </NavigationLink>
+        ) : null}
+      </div>
       {view.finished ? (
-        <div className="shop-purchase__actions">
-          {settled === 'paid' && (
-            <NavigationLink className="shop-product__primary" to="/obs">
-              Use on OBS
-            </NavigationLink>
-          )}
-          <Button tone="quiet" onClick={onDone}>
-            Dismiss
-          </Button>
-        </div>
+        <button
+          type="button"
+          className="ds-toast__close"
+          aria-label="Dismiss notification"
+          onClick={onDone}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
       ) : null}
     </div>
   );

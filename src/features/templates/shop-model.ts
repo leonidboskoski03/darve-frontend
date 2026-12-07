@@ -92,9 +92,14 @@ export const purchaseTerminal: readonly string[] = [
 ];
 export const PURCHASE_WAIT_MS = 180_000;
 
-type NoticeView = { tone: 'info' | 'success' | 'error'; message: string; finished: boolean };
+type NoticeView = {
+  tone: 'info' | 'success' | 'error';
+  title: string;
+  message: string | null;
+  finished: boolean;
+};
 
-/** What the return banner says for the purchase as the backend reports it. */
+/** What the return notification says for the purchase as the backend reports it. */
 export function purchaseNotice(
   outcome: 'success' | 'cancel',
   state: TemplatePurchase['state'] | undefined,
@@ -105,36 +110,54 @@ export function purchaseNotice(
   if (failed)
     return {
       tone: 'error',
-      message: "We couldn't check this payment yet. Refresh in a moment.",
+      title: 'Payment not checked yet',
+      message: 'Refresh in a moment.',
       finished: true,
     };
   if (!state || (outcome === 'success' && !purchaseTerminal.includes(state)))
-    return {
-      tone: 'info',
-      message:
-        outcome === 'cancel'
-          ? 'Checking the checkout…'
-          : timedOut
-            ? 'Still waiting for the payment. Refresh this page in a minute.'
-            : 'Verifying payment…',
-      finished: timedOut,
-    };
+    return outcome === 'cancel'
+      ? { tone: 'info', title: 'Checking the checkout…', message: null, finished: false }
+      : timedOut
+        ? {
+            tone: 'info',
+            title: 'Still waiting for the payment',
+            message: 'Refresh this page in a minute.',
+            finished: true,
+          }
+        : { tone: 'info', title: 'Verifying payment…', message: null, finished: false };
   if (state === 'paid')
     return {
       tone: 'success',
-      message: name + ' is yours, with every colour. Pick it on the Overlay page.',
+      title: 'Payment received',
+      message: name + ' is yours, with every colour.',
       finished: true,
     };
   if (state === 'already_owned')
-    return { tone: 'info', message: name + ' is already yours.', finished: true };
+    return {
+      tone: 'info',
+      title: 'Already yours',
+      message: name + ' is already yours.',
+      finished: true,
+    };
   if (state === 'paid_unfulfilled')
     return {
       tone: 'error',
+      title: 'Payment not applied',
       message:
-        'Payment received, but it was not applied (the look was already yours or the amount did not match). Contact support for a refund.',
+        'The look was already yours or the amount did not match. Contact support for a refund.',
       finished: true,
     };
   if (state === 'expired')
-    return { tone: 'info', message: 'This checkout expired. Nothing was charged.', finished: true };
-  return { tone: 'info', message: 'Payment cancelled. Nothing was charged.', finished: true };
+    return {
+      tone: 'info',
+      title: 'Checkout expired',
+      message: 'Nothing was charged.',
+      finished: true,
+    };
+  return {
+    tone: 'info',
+    title: 'Payment cancelled',
+    message: 'Nothing was charged.',
+    finished: true,
+  };
 }
