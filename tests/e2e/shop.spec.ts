@@ -53,7 +53,8 @@ async function scenario(page: Page) {
     const templates = [
       template('standalone', 'Standalone', '0', true),
       template('minimal_glass', 'Glass', '25', state.glassOwned),
-      template('glass_twitch', 'Glass Twitch', '25'),
+      // The server reports a family price and family ownership on every colour.
+      template('glass_twitch', 'Glass Twitch', '25', state.glassOwned),
       template('drift', 'Drift', null),
     ];
     if (path === '/api/coins/account') {
@@ -113,6 +114,7 @@ test('a product shows its colours and moments, and unlocking opens the coin revi
   await expect(page).toHaveURL(/look=glass/);
   const colours = page.getByRole('group', { name: 'Colour' });
   await expect(colours.getByRole('button')).toHaveCount(2);
+  await expect(page.getByText('One unlock includes all 2 colours.')).toBeVisible();
   await colours.getByRole('button', { name: 'Twitch' }).click();
   await page
     .getByRole('group', { name: 'Preview moment' })
@@ -145,5 +147,9 @@ test('short balances link to coins and owned looks link to OBS', async ({ page }
   state.glassOwned = true;
   await page.goto(glass);
   await expect(page.getByRole('link', { name: 'Use on OBS' })).toHaveAttribute('href', '/obs');
+  await page.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Twitch' }).click();
+  await expect(page.getByText('All 2 colours are yours.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Use on OBS' })).toHaveAttribute('href', '/obs');
+  await expect(page.getByText('Price not set')).toHaveCount(0);
   expect(state.posts).toEqual([]);
 });

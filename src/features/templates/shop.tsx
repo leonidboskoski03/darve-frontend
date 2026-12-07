@@ -264,6 +264,11 @@ function ProductPage({
                   ))}
                 </div>
                 <p className="shop-product__variant-name">{active.label}</p>
+                <p className="shop-product__note">
+                  {owned
+                    ? `All ${family.colours.length} colours are yours.`
+                    : `One unlock includes all ${family.colours.length} colours.`}
+                </p>
               </div>
             )}
           </div>

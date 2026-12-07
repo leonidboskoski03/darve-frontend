@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
+import { templateFamily } from '@/entities/overlay-template/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
 import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm } from './forms';
 import { feeText, minorText } from './model';
@@ -195,6 +196,21 @@ export function Prices({
   if (!read.data || read.isFetching) return <p role="status">Reading available template prices…</p>;
   const { catalogue, history } = read.data,
     item = catalogue.find((row) => row.id === template);
+  // One price per look: colours follow their family's default template.
+  const known = new Set(catalogue.map((row) => row.id));
+  const colourOf = (id: string) => {
+    const match = templateFamily(id);
+    return match && match.colour !== 'default' && known.has(match.family.ids.default)
+      ? match.family
+      : null;
+  };
+  const colours = (id: string) =>
+    templateFamily(id)?.colour === 'default'
+      ? Object.values(templateFamily(id)!.family.ids).filter(
+          (value) => value !== id && known.has(value),
+        ).length
+      : 0;
+  const familyOfItem = item ? colourOf(item.id) : null;
   return (
     <>
       <section>
@@ -207,14 +223,24 @@ export function Prices({
           onChange={(event) => choose(event.target.value)}
         >
           <option value="">Choose a template</option>
-          {catalogue.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.displayName} ({row.id})
-            </option>
-          ))}
+          {catalogue
+            .filter((row) => !colourOf(row.id))
+            .map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.displayName} ({row.id})
+                {colours(row.id) ? ` · price covers ${colours(row.id)} colours` : ''}
+              </option>
+            ))}
         </select>
         {!catalogue.length ? <p>No templates are available to inspect.</p> : null}
-        {item ? (
+        {item && familyOfItem ? (
+          <p role="status">
+            {item.id} is a {familyOfItem.label} colour. Its price follows{' '}
+            <Button tone="secondary" onClick={() => choose(familyOfItem.ids.default)}>
+              {familyOfItem.ids.default}
+            </Button>
+          </p>
+        ) : item ? (
           <>
             <p>
               Template {item.id} · Version {item.assetVersion} ·{' '}
@@ -225,6 +251,9 @@ export function Prices({
               {item.amount === null ? 'Not configured' : coinAmount(item.amount) + ' coins'} · Price
               revision: {item.priceRevision ?? 'none'}
             </p>
+            {colours(item.id) ? (
+              <p>This price also applies to its {colours(item.id)} colour versions.</p>
+            ) : null}
             <PriceForm
               key={item.id + ':' + item.priceRevision}
               client={client}

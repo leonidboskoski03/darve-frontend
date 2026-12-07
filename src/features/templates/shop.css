@@ -353,6 +353,11 @@
   color: var(--color-muted);
   font-size: var(--font-size-sm);
 }
+.shop-product__note {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
 
 .shop-product__buy {
   display: flex;

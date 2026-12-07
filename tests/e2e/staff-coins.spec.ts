@@ -15,6 +15,7 @@ async function scenario(page: Page, owner = true) {
     configuration: configuration(),
     account: account(),
     item: item(),
+    extra: [] as ReturnType<typeof item>[],
     writes: [] as { path: string; key: string | null; body: Record<string, unknown> }[],
     mode: 'ok' as 'ok' | 'stale' | 'lost',
     expired: false,
@@ -149,7 +150,8 @@ async function scenario(page: Page, owner = true) {
         state.account.state = 'synchronized';
       return send(state.account);
     }
-    if (path === '/admin/v1/coins/templates') return send(envelope({ templates: [state.item] }));
+    if (path === '/admin/v1/coins/templates')
+      return send(envelope({ templates: [state.item, ...state.extra] }));
     if (path.endsWith('/configuration-history'))
       return send(envelope({ items: state.configuration.configurations, nextCursor: null }));
     if (path.endsWith('/ledger')) {
@@ -418,4 +420,26 @@ test('finds a creator by prefix and loads the selected coin account', async ({ p
     ids.creator,
   );
   expect(state.reads).toContain('/admin/v1/coins/accounts');
+});
+test('template prices are set once per look and colours point to it', async ({ page }) => {
+  const state = await scenario(page);
+  state.extra = ['comet', 'comet_kick', 'comet_twitch'].map((id) => ({
+    ...item(),
+    id,
+    displayName: 'Comet ' + id,
+  }));
+  await page.goto(base + '?view=prices&template=comet');
+  await expect(
+    page.getByRole('option', { name: 'Comet comet (comet) · price covers 2 colours' }),
+  ).toHaveCount(1);
+  await expect(page.getByRole('option', { name: /comet_kick/ })).toHaveCount(0);
+  await expect(page.getByText('This price also applies to its 2 colour versions.')).toBeVisible();
+  await page.goto(base + '?view=prices&template=comet_kick');
+  await expect(page.getByRole('status')).toContainText(
+    'comet_kick is a Comet colour. Its price follows',
+  );
+  await expect(page.getByLabel('New template price in coins')).toHaveCount(0);
+  await page.getByRole('button', { name: 'comet', exact: true }).click();
+  await expect(page.getByLabel('Template to inspect')).toHaveValue('comet');
+  await expect(page.getByLabel('New template price in coins')).toBeVisible();
 });
