@@ -44,7 +44,7 @@
 
 .coins-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(12rem, 0.7fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem 1.75rem;
   align-items: center;
   padding: 1.35rem 1.35rem 1.3rem;

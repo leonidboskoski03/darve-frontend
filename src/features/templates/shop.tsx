@@ -51,6 +51,7 @@ import {
   type ShopFamily,
   type ShopScene,
 } from './shop-model';
+import { announcePurchase, listenForPurchases, type PurchaseReturn } from './purchase-channel';
 import './shop.css';
 
 const CARD_WIDTH = 960;
@@ -588,12 +589,15 @@ function PurchaseNotice({
   purchase,
   resources,
   onDone,
+  closeTab,
 }: {
   session: CreatorSession;
   client: TemplateClient;
-  purchase: { id: string; outcome: 'success' | 'cancel' };
+  purchase: PurchaseReturn;
   resources: TemplateResources;
   onDone: () => void;
+  /** True in the tab Stripe returned to: tell the shop tab, then close this one. */
+  closeTab: boolean;
 }) {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
@@ -623,6 +627,14 @@ function PurchaseNotice({
     resources.catalogue.data.templates.find((item) => item.id === query.data?.templateId)
       ?.displayName ?? 'This look';
   const view = purchaseNotice(purchase.outcome, settled, query.isError, timedOut, name);
+  const done = view.finished && !query.isError && !timedOut;
+  useEffect(() => {
+    if (!closeTab || !done) return;
+    announcePurchase({ id: purchase.id, outcome: purchase.outcome });
+    // Browsers only let a script close a tab a script opened; otherwise the notice stays here.
+    const timer = window.setTimeout(() => window.close(), 400);
+    return () => window.clearTimeout(timer);
+  }, [closeTab, done, purchase.id, purchase.outcome]);
   const Icon = view.tone === 'success' ? CircleCheck : view.tone === 'error' ? CircleAlert : Info;
   // Fixed notification card (same look as the app's toasts), not part of the page flow.
   return (
@@ -720,6 +732,17 @@ export function Shop({
         : false,
   });
   const refetch = query.refetch;
+  // A checkout tab that finished reports back here, so this tab shows the result.
+  const [relayed, setRelayed] = useState<PurchaseReturn | null>(null);
+  useEffect(
+    () =>
+      listenForPurchases((message) => {
+        setRelayed(message);
+        void refetch();
+      }),
+    [refetch],
+  );
+  const notice = purchase ?? relayed;
   useEffect(() => {
     if (['pending', 'uncertain', 'rejected'].includes(state.phase)) void refetch();
   }, [state.phase, refetch]);
@@ -774,7 +797,7 @@ export function Shop({
     window.addEventListener('focus', () => void refetch(), { once: true });
     showToast({
       title: 'Checkout opened in a new tab',
-      body: 'Finish the payment there. This page updates when you come back.',
+      body: 'Finish the payment there. That tab closes itself when it is done.',
     });
     return null;
   };
@@ -798,13 +821,18 @@ export function Shop({
 
   return (
     <div className="shop-page">
-      {purchase ? (
+      {notice ? (
         <PurchaseNotice
+          key={notice.id}
           session={session}
           client={client}
-          purchase={purchase}
+          purchase={notice}
           resources={data}
-          onDone={onPurchaseSeen}
+          closeTab={notice === purchase}
+          onDone={() => {
+            if (notice === purchase) onPurchaseSeen();
+            setRelayed(null);
+          }}
         />
       ) : null}
       {open ? (

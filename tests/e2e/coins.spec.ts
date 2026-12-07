@@ -174,7 +174,7 @@ test('unconfigured rewards, confirmed zero and empty history stay distinct', asy
   await expect(page.getByText('Rewards not configured', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
-  ).toHaveText(['0 coins', '0 coins']);
+  ).toHaveText(['0 coins']);
   await expect(page.getByText('Not set', { exact: true })).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'No coin activity yet' })).toBeVisible();
 });
@@ -202,23 +202,15 @@ test('a backend with the coin feature off shows unavailable information without 
   await expect(page.getByRole('definition')).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Recorded coin activity' })).toHaveCount(0);
 });
-test('failed reads hide old amounts and a keyboard refresh recovers safely', async ({ page }) => {
+test('failed reads show no amounts and no refresh control', async ({ page }) => {
   const state = await scenario(page);
-  await page.goto(base);
-  const balance = page.getByRole('region', { name: 'Your balance' }),
-    refresh = page.getByRole('button', { name: 'Refresh coins', exact: true });
-  await expect(balance.getByRole('definition')).toHaveCount(2);
-  await expect(refresh).toBeEnabled();
   state.accountFailure = true;
-  await refresh.focus();
-  await page.keyboard.press('Enter');
+  await page.goto(base);
+  const balance = page.getByRole('region', { name: 'Your balance' });
   await expect(balance.getByRole('alert')).toContainText('temporarily unavailable');
   await expect(balance.getByRole('definition')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('private fixture diagnostic');
-  state.accountFailure = false;
-  await expect(refresh).toBeEnabled();
-  await refresh.click();
-  await expect(balance.getByRole('definition')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Refresh coins' })).toHaveCount(0);
 });
 test('an expired cursor clears the history view and reload starts from the first page', async ({
   page,
@@ -254,7 +246,7 @@ test('large exact balances, reduced motion, mobile sizing and accessibility hold
   await page.goto(base);
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
-  ).toHaveText(['9,223,372,036,854,775,807 coins', '9,223,372,036,854,775,807 coins']);
+  ).toHaveText(['9,223,372,036,854,775,807 coins']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

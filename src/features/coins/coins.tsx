@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery, useInfiniteQuery, useIsFetching } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
@@ -57,13 +57,6 @@ const ideaIds = [
   'suggestions.1000',
 ] as const satisfies MissionId[];
 
-function Checked({ time }: { time: string }) {
-  return (
-    <p className="coins-checked">
-      Last checked <time dateTime={time}>{coinTime(time)}</time>
-    </p>
-  );
-}
 function Problem({ error }: { error: unknown }) {
   return (
     <p role="alert" className="coins-problem">
@@ -84,20 +77,25 @@ function Balance({ value }: { value: CoinAccountResponse }) {
             {value.data.spendableBalance !== null && <span> coins</span>}
           </dd>
         </div>
-        <div className="coins-hero__recorded">
-          <dt>Recorded balance</dt>
-          <dd>{coinAmount(value.data.balance)} coins</dd>
-        </div>
+        {/* Only while some coins are still being verified does the recorded total differ. */}
+        {value.data.spendableBalance !== value.data.balance && (
+          <div className="coins-hero__recorded">
+            <dt>Recorded balance</dt>
+            <dd>{coinAmount(value.data.balance)} coins</dd>
+          </div>
+        )}
       </dl>
       {!value.data.redemptionAllowed && (
         <p className="coins-hero__meta">
           New template redemptions are currently unavailable for this account.
         </p>
       )}
-      <div className="coins-hero__state">
-        <span className={'coins-pill coins-pill--' + state.tone}>{state.label}</span>
-        {value.data.state !== 'synchronized' && <p>{state.description}</p>}
-      </div>
+      {value.data.state !== 'synchronized' && (
+        <div className="coins-hero__state">
+          <span className={'coins-pill coins-pill--' + state.tone}>{state.label}</span>
+          <p>{state.description}</p>
+        </div>
+      )}
     </>
   );
 }
@@ -156,10 +154,6 @@ function Missions({ value }: { value: CoinMissionsResponse }) {
       ) : (
         <p className="coins-ideas__done">Every suggestion milestone is reached.</p>
       )}
-      <p className="coins-ideas__note">
-        Repeated messages for the same idea from the same viewer in one round count once.
-      </p>
-      <Checked time={value.serverTime} />
     </>
   );
 }
@@ -210,7 +204,6 @@ export function Coins({
   snapshot: CreatorSnapshot;
 }) {
   const client = useMemo(() => createCoinReadClient(session), [session]);
-  const prefix = snapshot.scope.key(['coins']);
   const account = useQuery({
     queryKey: snapshot.scope.key(['coins', 'account']),
     queryFn: ({ signal }) => client.account(signal),
@@ -232,7 +225,6 @@ export function Coins({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const fetching = useIsFetching({ queryKey: prefix }) > 0;
   const rows = ledgerRows(history.data?.pages ?? []);
   const reloadHistory = () => {
     void snapshot.scope.queryClient.resetQueries({ queryKey: historyKey, exact: true });
@@ -244,15 +236,6 @@ export function Coins({
           <ArrowLeft size={17} aria-hidden="true" />
           Back to Shop
         </NavigationLink>
-        <Button
-          tone="secondary"
-          disabled={fetching}
-          onClick={() => {
-            void snapshot.scope.queryClient.resetQueries({ queryKey: prefix });
-          }}
-        >
-          {fetching ? 'Refreshing coins…' : 'Refresh coins'}
-        </Button>
       </div>
       <section
         className={'coins-hero' + (account.isPending ? ' coins-hero--loading' : '')}
@@ -272,10 +255,6 @@ export function Coins({
               <Balance value={account.data} />
             )}
           </div>
-        </div>
-        <div className="coins-hero__aside">
-          <p>Coins have no cash value. They cannot be purchased or transferred.</p>
-          {account.data && !account.isError && <Checked time={account.data.serverTime} />}
         </div>
       </section>
       <section className="coins-block coins-block--light" aria-labelledby="coins-missions-heading">
@@ -346,7 +325,6 @@ export function Coins({
             </Button>
           )}
         </div>
-        {history.data?.pages[0] && <Checked time={history.data.pages[0].serverTime} />}
       </section>
     </div>
   );
