@@ -12,6 +12,7 @@ import {
   ConfigurationForm,
   AdjustmentForm,
   PriceForm,
+  CashPriceForm,
   FeeForm,
   VisibilityForm,
   PaletteForm,
@@ -277,6 +278,13 @@ export function Prices({
               {item.amount === null ? 'Not configured' : coinAmount(item.amount) + ' coins'} · Price
               revision: {item.priceRevision ?? 'none'}
             </p>
+            <p>
+              Card price (test mode):{' '}
+              {item.cashPrice
+                ? '€' + (Number(item.cashPrice.amountMinor) / 100).toFixed(2)
+                : 'Not for sale'}{' '}
+              · Cash revision: {item.cashRevision ?? 0}
+            </p>
             {colours(item.id) ? (
               <p>This price also applies to its {colours(item.id)} colour versions.</p>
             ) : null}
@@ -286,6 +294,16 @@ export function Prices({
               item={item}
               disabled={blocked || !client.access.getSnapshot().permissions.includes('coins.price')}
             />
+            {item.id !== 'standalone' ? (
+              <CashPriceForm
+                key={'cash:' + item.id + ':' + String(item.cashRevision)}
+                client={client}
+                item={item}
+                disabled={
+                  blocked || !client.access.getSnapshot().permissions.includes('coins.price')
+                }
+              />
+            ) : null}
             {item.id !== 'standalone' ? (
               <VisibilityForm
                 key={'visibility:' + item.id + ':' + String(item.hidden)}

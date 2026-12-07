@@ -15,6 +15,7 @@ import {
   feeText,
   minorText,
   percentToBasisPoints,
+  euroToMinor,
 } from './model';
 function ReviewForm({
   label,
@@ -212,6 +213,57 @@ export function PriceForm({
         onChange={(event) => setAmount(event.target.value)}
       />
       <p>Zero is an explicit free price. Price changes do not remove existing ownership.</p>
+    </ReviewForm>
+  );
+}
+const euro = (minor: string) => (Number(minor) / 100).toFixed(2);
+/** B15-08: the look's card price in EUR (Stripe test mode only); empty = not for sale. */
+export function CashPriceForm({
+  client,
+  item,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  item: StaffCoinTemplate;
+  disabled: boolean;
+}) {
+  const current = item.cashPrice?.amountMinor ?? null;
+  const [value, setValue] = useState(current ? euro(current) : '');
+  const minor = value.trim() ? euroToMinor(value) : null;
+  return (
+    <ReviewForm
+      label="Cash price"
+      disabled={disabled || (!item.available && !item.hidden)}
+      prepare={(reason) => {
+        if (value.trim() && !minor) throw new Error('invalid');
+        client.prepare(
+          'cash_price',
+          item.id,
+          {
+            expectedRevision: item.cashRevision ?? 0,
+            amountMinor: minor,
+            currency: 'EUR',
+            reason,
+            confirmation: { templateId: item.id },
+          },
+          `Look ${item.id} (${item.displayName}). New card price: ${minor ? '€' + euro(minor) : 'not for sale'}. Current: ${current ? '€' + euro(current) : 'not for sale'}. Stripe test mode only.`,
+        );
+      }}
+    >
+      <TextField
+        label="Card price in EUR"
+        inputMode="decimal"
+        placeholder="7.99"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      {value.trim() && !minor ? (
+        <p role="alert">Enter an amount from 0.50 to 1000.00, e.g. 7.99.</p>
+      ) : null}
+      <p>
+        Leave empty to stop card sales. Test payments only: no real money moves until VAT, invoices,
+        the withdrawal waiver and refunds are approved.
+      </p>
     </ReviewForm>
   );
 }

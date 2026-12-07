@@ -13,3 +13,10 @@ export {
   type TemplateSelectionClient,
   type TemplateSelectionState,
 } from './selection';
+export {
+  openTemplatePurchase,
+  readTemplatePurchase,
+  cashPurchasable,
+  euroAmount,
+  type TemplatePurchase,
+} from './purchase';

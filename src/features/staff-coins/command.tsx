@@ -6,6 +6,7 @@ import { staffCoinMessage } from './model';
 const recordedTitles: Partial<Record<string, string>> = {
   configured: 'Rewards saved',
   priced: 'Price saved',
+  cash_priced: 'Cash price saved',
   hidden: 'Look hidden',
   shown: 'Look shown',
   palette_added: 'Colour added',

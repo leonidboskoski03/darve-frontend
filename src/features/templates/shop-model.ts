@@ -5,7 +5,7 @@ import {
   validPalette,
   type PaletteColours,
 } from '@/entities/overlay-template/index';
-import type { TemplateItem, TemplateResources } from '@/services/templates/index';
+import type { TemplateItem, TemplatePurchase, TemplateResources } from '@/services/templates/index';
 
 export type ShopScene = 'auto' | 'collecting' | 'funding' | 'funded';
 export const shopScenes: { id: ShopScene; label: string }[] = [
@@ -82,4 +82,59 @@ export function previewUrl(templateId: string, scene: ShopScene) {
   return (
     '/template-preview.html?' + new URLSearchParams({ template: templateId, scene }).toString()
   );
+}
+
+export const purchaseTerminal: readonly string[] = [
+  'paid',
+  'expired',
+  'paid_unfulfilled',
+  'already_owned',
+];
+export const PURCHASE_WAIT_MS = 180_000;
+
+type NoticeView = { tone: 'info' | 'success' | 'error'; message: string; finished: boolean };
+
+/** What the return banner says for the purchase as the backend reports it. */
+export function purchaseNotice(
+  outcome: 'success' | 'cancel',
+  state: TemplatePurchase['state'] | undefined,
+  failed: boolean,
+  timedOut: boolean,
+  name: string,
+): NoticeView {
+  if (failed)
+    return {
+      tone: 'error',
+      message: "We couldn't check this payment yet. Refresh in a moment.",
+      finished: true,
+    };
+  if (!state || (outcome === 'success' && !purchaseTerminal.includes(state)))
+    return {
+      tone: 'info',
+      message:
+        outcome === 'cancel'
+          ? 'Checking the checkout…'
+          : timedOut
+            ? 'Still waiting for the payment. Refresh this page in a minute.'
+            : 'Verifying payment…',
+      finished: timedOut,
+    };
+  if (state === 'paid')
+    return {
+      tone: 'success',
+      message: name + ' is yours, with every colour. Pick it on the Overlay page.',
+      finished: true,
+    };
+  if (state === 'already_owned')
+    return { tone: 'info', message: name + ' is already yours.', finished: true };
+  if (state === 'paid_unfulfilled')
+    return {
+      tone: 'error',
+      message:
+        'Payment received, but it was not applied (the look was already yours or the amount did not match). Contact support for a refund.',
+      finished: true,
+    };
+  if (state === 'expired')
+    return { tone: 'info', message: 'This checkout expired. Nothing was charged.', finished: true };
+  return { tone: 'info', message: 'Payment cancelled. Nothing was charged.', finished: true };
 }

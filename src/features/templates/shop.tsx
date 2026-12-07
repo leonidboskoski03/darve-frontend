@@ -1,6 +1,6 @@
 import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
-import { LayoutTemplate, Check, Sparkles } from 'lucide-react';
+import { LayoutTemplate, Check, Sparkles, FlaskConical } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { showToast } from '@/design-system/toast-store';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
@@ -24,6 +25,11 @@ import { coinAmount } from '@/services/coins/index';
 import {
   createTemplateClient,
   redemptionBlock,
+  openTemplatePurchase,
+  readTemplatePurchase,
+  cashPurchasable,
+  euroAmount,
+  type TemplateItem,
   type TemplateClient,
   type TemplateResources,
   type RedemptionState,
@@ -34,6 +40,9 @@ import { Outcome, Review } from './redemption';
 import { redemptionTitle } from './redemption-title';
 import {
   ownership,
+  purchaseNotice,
+  purchaseTerminal,
+  PURCHASE_WAIT_MS,
   gridPreviewUrl,
   previewUrl,
   shopFamilies,
@@ -130,7 +139,25 @@ function Preview({
 
 function priceLabel(option: ShopColourOption, owned: boolean) {
   if (owned) return 'Owned';
-  return option.item.amount === null ? 'Price not set' : coinAmount(option.item.amount) + ' coins';
+  const { amount, cashPrice } = option.item;
+  const parts = [
+    amount !== null ? coinAmount(amount) + ' coins' : null,
+    cashPrice ? euroAmount(cashPrice.amountMinor) : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Price not set';
+}
+
+/** Only a Stripe-hosted checkout page is ever opened. */
+function stripeCheckout(url: string | null) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && parsed.hostname === 'checkout.stripe.com'
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 type Slot = { key: string; templateId: string; x: number; y: number; width: number };
@@ -278,7 +305,9 @@ function ProductCard({
               ? 'Open'
               : amount !== null
                 ? 'Unlock · ' + coinAmount(amount) + ' coins'
-                : 'Preview'}
+                : cover.item.cashPrice
+                  ? 'Buy · ' + euroAmount(cover.item.cashPrice.amountMinor)
+                  : 'Preview'}
           </span>
         </div>
       </button>
@@ -293,6 +322,7 @@ function BuyPanel({
   state,
   busy,
   onPrepareError,
+  onBuy,
 }: {
   option: ShopColourOption;
   resources: TemplateResources;
@@ -300,8 +330,11 @@ function BuyPanel({
   state: RedemptionState;
   busy: boolean;
   onPrepareError: (failed: boolean) => void;
+  onBuy: (item: TemplateItem) => Promise<string | null>;
 }) {
   const { item } = option;
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState<string | null>(null);
   const owned = ownership(resources, item);
   if (owned === 'owned')
     return (
@@ -320,25 +353,59 @@ function BuyPanel({
     item.amount !== null &&
     resources.account.data.spendableBalance !== null &&
     BigInt(resources.account.data.spendableBalance) < BigInt(item.amount);
+  const cash = item.cashPrice && cashPurchasable(item) ? item.cashPrice : null;
   return (
     <>
-      <Button
-        id={'template-' + item.id}
-        className="shop-product__primary"
-        disabled={Boolean(block) || busy || Boolean(state.attempt)}
-        onClick={() => {
-          try {
-            client.prepare(resources, item.id);
-            onPrepareError(false);
-          } catch {
-            onPrepareError(true);
-          }
-        }}
-      >
-        {item.amount === null
-          ? 'Not for sale yet'
-          : 'Unlock · ' + coinAmount(item.amount) + ' coins'}
-      </Button>
+      {item.amount === null && cash ? null : (
+        <Button
+          id={'template-' + item.id}
+          className="shop-product__primary"
+          disabled={Boolean(block) || busy || Boolean(state.attempt)}
+          onClick={() => {
+            try {
+              client.prepare(resources, item.id);
+              onPrepareError(false);
+            } catch {
+              onPrepareError(true);
+            }
+          }}
+        >
+          {item.amount === null
+            ? 'Not for sale yet'
+            : 'Unlock · ' + coinAmount(item.amount) + ' coins'}
+        </Button>
+      )}
+      {cash ? (
+        <>
+          <Button
+            tone="secondary"
+            className="shop-product__primary"
+            busy={buying}
+            disabled={buying || Boolean(state.attempt) || !resources.account.data.redemptionAllowed}
+            onClick={() => {
+              setBuying(true);
+              setBuyError(null);
+              void onBuy(item).then((problem) => {
+                // On success the page leaves for Stripe; stay busy until it does.
+                if (problem) {
+                  setBuying(false);
+                  setBuyError(problem);
+                }
+              });
+            }}
+          >
+            {buying ? 'Opening checkout…' : 'Buy · ' + euroAmount(cash.amountMinor)}
+          </Button>
+          <Badge size="sm" tone="warning" icon={FlaskConical} className="shop-product__test">
+            Test payments only
+          </Badge>
+          {buyError ? (
+            <p className="shop-product__note" role="alert">
+              {buyError}
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {short ? (
         <p className="shop-product__note">
           Not enough coins. <NavigationLink to="/coins">Earn coins with missions</NavigationLink>
@@ -358,6 +425,7 @@ function ProductPage({
   busy,
   balance,
   onBack,
+  onBuy,
 }: {
   family: ShopFamily;
   resources: TemplateResources;
@@ -366,6 +434,7 @@ function ProductPage({
   busy: boolean;
   balance: ReactNode;
   onBack: () => void;
+  onBuy: (item: TemplateItem) => Promise<string | null>;
 }) {
   const [colour, setColour] = useState(family.colours[0]!.id);
   const [scene, setScene] = useState<ShopScene>('auto');
@@ -416,7 +485,7 @@ function ProductPage({
                 <p className="shop-product__note">
                   {owned
                     ? `All ${family.colours.length} colours are yours.`
-                    : `One unlock includes all ${family.colours.length} colours.`}
+                    : `One unlock or purchase includes all ${family.colours.length} colours.`}
                 </p>
               </div>
             )}
@@ -437,6 +506,7 @@ function ProductPage({
               state={state}
               busy={busy}
               onPrepareError={setPrepareError}
+              onBuy={onBuy}
             />
           </div>
           <SegmentedControl
@@ -513,6 +583,74 @@ function RedemptionDialog({ client, state }: { client: TemplateClient; state: Re
 
 const momentOptions = shopScenes.map(({ id, label }) => ({ value: id, label }));
 
+/**
+ * After Stripe sends the creator back: asks the backend (which asks Stripe) until the
+ * payment is settled. Ownership comes only from the backend; nothing is assumed here.
+ */
+function PurchaseNotice({
+  session,
+  client,
+  purchase,
+  resources,
+  onDone,
+}: {
+  session: CreatorSession;
+  client: TemplateClient;
+  purchase: { id: string; outcome: 'success' | 'cancel' };
+  resources: TemplateResources;
+  onDone: () => void;
+}) {
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTimedOut(true), PURCHASE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [purchase.id]);
+  const query = useQuery({
+    queryKey: client.scope.key(['templates', 'purchase', purchase.id]),
+    queryFn: ({ signal }) => readTemplatePurchase(session, purchase.id, signal),
+    retry: 2,
+    // Poll while a paid return is still settling, for at most three minutes.
+    refetchInterval: (q) =>
+      purchase.outcome === 'success' &&
+      !timedOut &&
+      !purchaseTerminal.includes(q.state.data?.state ?? '')
+        ? 1500
+        : false,
+  });
+  const settled = query.data?.state;
+  useEffect(() => {
+    if (settled !== 'paid') return;
+    void client.scope.queryClient.invalidateQueries({
+      queryKey: client.scope.key(['templates', 'resources']),
+    });
+    showToast({ title: 'Payment received', body: 'The look is yours.', tone: 'success' });
+  }, [settled, client]);
+  const name =
+    resources.catalogue.data.templates.find((item) => item.id === query.data?.templateId)
+      ?.displayName ?? 'This look';
+  const view = purchaseNotice(purchase.outcome, settled, query.isError, timedOut, name);
+  return (
+    <div
+      className={'shop-purchase shop-purchase--' + view.tone}
+      role={view.tone === 'error' ? 'alert' : 'status'}
+    >
+      <p>{view.message}</p>
+      {view.finished ? (
+        <div className="shop-purchase__actions">
+          {settled === 'paid' && (
+            <NavigationLink className="shop-product__primary" to="/obs">
+              Use on OBS
+            </NavigationLink>
+          )}
+          <Button tone="quiet" onClick={onDone}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Card-shaped placeholders in the grid's own layout, so the page does not jump on load. */
 function ShopSkeleton() {
   return (
@@ -553,11 +691,16 @@ export function Shop({
   balance,
   selected,
   onSelect,
+  purchase = null,
+  onPurchaseSeen = () => undefined,
 }: {
   session: CreatorSession;
   balance: ReactNode;
   selected: string | null;
   onSelect: (family: string | null) => void;
+  /** Set when Stripe returns here: the purchase id and how the checkout ended. */
+  purchase?: { id: string; outcome: 'success' | 'cancel' } | null;
+  onPurchaseSeen?: () => void;
 }) {
   const client = useMemo(() => createTemplateClient(session), [session]);
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot);
@@ -594,6 +737,22 @@ export function Shop({
   const slotKey = families.map((family) => family.id + ':' + family.colours[0]!.item.id).join('|');
   const open = families.find((family) => family.id === selected) ?? null;
   const busy = query.isFetching || state.phase === 'sending';
+  const buy = async (item: TemplateItem) => {
+    const result = await openTemplatePurchase(session, item);
+    if (result.kind !== 'data')
+      return result.code === 'PRICE_CHANGED'
+        ? 'The price changed. Check the new price, then try again.'
+        : 'The checkout could not be opened. Try again in a moment.';
+    const { purchase: opened } = result;
+    if (opened.state === 'already_owned') {
+      void refetch();
+      return 'This look is already yours.';
+    }
+    const url = stripeCheckout(opened.checkoutUrl);
+    if (opened.state !== 'open' || !url) return 'The checkout could not be opened. Try again.';
+    window.location.assign(url.href);
+    return null;
+  };
 
   if (!data)
     return (
@@ -614,6 +773,15 @@ export function Shop({
 
   return (
     <div className="shop-page">
+      {purchase ? (
+        <PurchaseNotice
+          session={session}
+          client={client}
+          purchase={purchase}
+          resources={data}
+          onDone={onPurchaseSeen}
+        />
+      ) : null}
       {open ? (
         <ProductPage
           key={open.id}
@@ -627,6 +795,7 @@ export function Shop({
             if (state.attempt) client.cancelReview();
             onSelect(null);
           }}
+          onBuy={buy}
         />
       ) : (
         <>

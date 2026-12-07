@@ -14,6 +14,8 @@ import {
   CoinConfigurationItemSchema,
   CoinPriceItemSchema,
   CoinPriceDataSchema,
+  TemplateCashPriceInputSchema,
+  CoinCashPriceDataSchema,
   CoinStaffLedgerItemSchema,
   CoinCreatorListQuerySchema,
   CoinCreatorListSchema,
@@ -34,7 +36,8 @@ export type StaffCoinAccount = ReturnType<typeof CoinAccountViewSchema.parse>;
 export type StaffCoinTemplate = ReturnType<
   typeof CoinStaffCatalogueDataSchema.parse
 >['templates'][number];
-export type CoinCommandKind = 'configure' | 'adjust' | 'price' | 'visibility' | 'palette' | 'fee';
+export type CoinCommandKind =
+  'configure' | 'adjust' | 'price' | 'cash_price' | 'visibility' | 'palette' | 'fee';
 export type StaffFeeAgreements = ReturnType<typeof FeeAgreementHistoryResponseSchema.parse>['data'];
 export type StaffCoinAttempt = Readonly<{
   kind: CoinCommandKind;
@@ -51,6 +54,7 @@ export type StaffCoinCommandState = Readonly<{
     | 'configured'
     | 'synchronization_pending'
     | 'priced'
+    | 'cash_priced'
     | 'hidden'
     | 'shown'
     | 'palette_added'
@@ -74,6 +78,7 @@ const schemas = {
   configure: CoinConfigurationInputSchema,
   adjust: CoinAdjustmentInputSchema,
   price: TemplatePriceInputSchema,
+  cash_price: TemplateCashPriceInputSchema,
   visibility: TemplateVisibilityInputSchema,
   palette: CoinPaletteInputSchema,
   fee: FeeAgreementInputSchema,
@@ -82,6 +87,8 @@ const permissions = {
   configure: 'coins.configure',
   adjust: 'coins.adjust',
   price: 'coins.price',
+  // B15-08 cash prices (Stripe test mode only) are held by the same price authority.
+  cash_price: 'coins.price',
   // Hiding a look is a catalogue decision held by the same reviewed price authority.
   visibility: 'coins.price',
   // Staff colours (B76) are catalogue data held by the same authority.
@@ -303,7 +310,7 @@ function build(access: StaffAccess) {
           (!('programId' in body.confirmation) || body.confirmation.programId !== uuid(target))) ||
         (kind === 'adjust' &&
           (!('ownerId' in body.confirmation) || body.confirmation.ownerId !== uuid(target))) ||
-        ((kind === 'price' || kind === 'visibility') &&
+        ((kind === 'price' || kind === 'cash_price' || kind === 'visibility') &&
           (!('templateId' in body.confirmation) ||
             body.confirmation.templateId !== template(target))) ||
         (kind === 'palette' &&
@@ -352,9 +359,11 @@ function build(access: StaffAccess) {
                 ? '/admin/v1/payments/creators/' + attempt.target + '/fee-agreements'
                 : attempt.kind === 'palette'
                   ? '/admin/v1/coins/palettes'
-                  : attempt.kind === 'visibility'
-                    ? '/admin/v1/coins/templates/' + attempt.target + '/visibility'
-                    : '/admin/v1/coins/templates/' + attempt.target + '/prices';
+                  : attempt.kind === 'cash_price'
+                    ? '/admin/v1/coins/templates/' + attempt.target + '/cash-prices'
+                    : attempt.kind === 'visibility'
+                      ? '/admin/v1/coins/templates/' + attempt.target + '/visibility'
+                      : '/admin/v1/coins/templates/' + attempt.target + '/prices';
         const input = {
           path,
           method: 'POST' as const,
@@ -377,6 +386,19 @@ function build(access: StaffAccess) {
             .data;
           if (added.paletteId !== attempt.target) mismatch();
           publish({ phase: 'recorded', attempt: null, error: null, outcome: 'palette_added' });
+          return;
+        }
+        if (attempt.kind === 'cash_price') {
+          const priced = (
+            await request({ ...input, schema: coinEnvelope(CoinCashPriceDataSchema) })
+          ).data;
+          if (
+            priced.templateId !== attempt.target ||
+            priced.revision !== Number(attempt.body.expectedRevision) + 1 ||
+            priced.amountMinor !== attempt.body.amountMinor
+          )
+            mismatch();
+          publish({ phase: 'recorded', attempt: null, error: null, outcome: 'cash_priced' });
           return;
         }
         if (attempt.kind === 'visibility') {
