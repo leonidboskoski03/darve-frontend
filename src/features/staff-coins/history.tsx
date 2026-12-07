@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { History as HistoryIcon } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { coinAmount, coinTime } from '@/services/coins/index';
 import { StaffCoinError } from '@/services/staff-coins/index';
@@ -74,7 +76,11 @@ export function History({
           </li>
         ))}
       </ol>
-      {!items.length ? <p>No recorded changes on this page.</p> : null}
+      {!items.length ? (
+        <ContentState kind="empty" title="No changes yet" icon={HistoryIcon} compact>
+          Recorded coin changes appear here.
+        </ContentState>
+      ) : null}
       <div className="staff-coins-actions">
         <Button tone="quiet" disabled={disabled} onClick={first}>
           Reload first history page

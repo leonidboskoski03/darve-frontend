@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { LayoutTemplate } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -651,7 +653,9 @@ export function Shop({
               ))}
             </section>
           ) : (
-            <p>No templates are currently listed.</p>
+            <ContentState kind="empty" title="No looks yet" icon={LayoutTemplate}>
+              New overlay looks appear here as soon as they are added.
+            </ContentState>
           )}
         </>
       )}

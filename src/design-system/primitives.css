@@ -318,22 +318,44 @@
 
 /* ── Empty / content states ────────────────────────────────────────────── */
 .ds-content-state {
+  display: grid;
+  justify-items: center;
   text-align: center;
   padding: var(--space-10) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-large);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
 }
-.ds-content-state > svg {
+.ds-content-state__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--color-raised);
   color: var(--color-muted);
-  margin-inline: auto;
 }
-.ds-content-state--error > svg {
+.ds-content-state--error .ds-content-state__icon {
+  background: var(--color-danger-surface);
   color: var(--color-danger);
 }
-.ds-content-state h3 {
+.ds-content-state :is(h2, h3, h4) {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.02em;
   margin-block: var(--space-3) var(--space-2);
   overflow-wrap: anywhere;
+}
+.ds-content-state--compact {
+  padding: var(--space-6) var(--space-4);
+}
+.ds-content-state--compact .ds-content-state__icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.ds-content-state--compact :is(h2, h3, h4) {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--font-size-sm);
 }
 .ds-content-state__body {
   color: var(--color-muted);

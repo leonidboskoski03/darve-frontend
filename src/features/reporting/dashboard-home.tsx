@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { Timer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/design-system/button';
 import { NavigationLink } from '@/design-system/navigation-link';
@@ -40,7 +42,9 @@ function CurrentChallenges({
       ) : query.isPending || query.isRefetching ? (
         <p role="status">Checking current funding windows…</p>
       ) : items.size === 0 ? (
-        <p>No open funding windows were returned.</p>
+        <ContentState kind="empty" title="Nothing open right now" icon={Timer} compact>
+          No open funding windows were returned.
+        </ContentState>
       ) : (
         <ul className="dashboard-challenges">
           {[...items.values()].map(({ challenge, serverTime }) => {

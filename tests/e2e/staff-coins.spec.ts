@@ -488,7 +488,7 @@ test('staff hide a look for everyone and show it again', async ({ page }) => {
 test('staff add a colour that every look gets', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(base + '?view=prices&template=synthetic_template');
-  await expect(page.getByText('No staff colours yet.')).toBeVisible();
+  await expect(page.getByText('No staff colours yet')).toBeVisible();
   await page.getByLabel('Colour id').fill('sunset');
   await page.getByLabel('Colour name').fill('Sunset');
   await page.getByLabel('Staff colour reason').fill('Seasonal colour');

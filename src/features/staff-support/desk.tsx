@@ -1,3 +1,4 @@
+import { ContentState } from '@/design-system/content-state';
 import { subscribeSupportList } from '@/services/support-live-list/index';
 import {
   isSupportSoundMuted,
@@ -265,7 +266,9 @@ export function StaffDesk({
             ))}
           </ul>
           {!page.data.items.length ? (
-            <p>No tickets on this page. Refresh to check for new work.</p>
+            <ContentState kind="empty" title="No tickets" compact>
+              Refresh to check for new work.
+            </ContentState>
           ) : null}
           <div className="staff-work-toolbar">
             <Button

@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { LayoutTemplate, Palette } from 'lucide-react';
 import { SkeletonRows } from '@/design-system/skeleton';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -245,7 +247,11 @@ export function Prices({
               </option>
             ))}
         </select>
-        {!catalogue.length ? <p>No templates are available to inspect.</p> : null}
+        {!catalogue.length ? (
+          <ContentState kind="empty" title="No templates yet" icon={LayoutTemplate} compact>
+            The catalogue is empty.
+          </ContentState>
+        ) : null}
         {item && familyOfItem ? (
           <p role="status">
             {item.id} is a {familyOfItem.label} colour. Its price follows{' '}
@@ -307,7 +313,9 @@ export function Prices({
             ))}
           </ul>
         ) : (
-          <p>No staff colours yet. Each look offers its built-in colours only.</p>
+          <ContentState kind="empty" title="No staff colours yet" icon={Palette} compact>
+            Each look offers its built-in colours only. Add one below.
+          </ContentState>
         )}
         <PaletteForm
           client={client}

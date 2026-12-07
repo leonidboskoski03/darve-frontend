@@ -1,3 +1,4 @@
+import { ContentState } from '@/design-system/content-state';
 import { subscribeSupportList } from '@/services/support-live-list/index';
 import {
   isSupportSoundMuted,
@@ -280,13 +281,9 @@ export function TicketList({
                 ))}
               </ul>
             ) : (
-              <div className="support-empty">
-                <MessageSquare size={28} aria-hidden="true" />
-                <h3>No conversations on this page</h3>
-                <p>
-                  Open a ticket to ask for help. Your conversation will stay here when you return.
-                </p>
-              </div>
+              <ContentState kind="empty" title="No conversations on this page" icon={MessageSquare}>
+                Open a ticket to ask for help. Your conversation will stay here when you return.
+              </ContentState>
             )}
             <div className="support-pagination">
               <Button

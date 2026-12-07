@@ -1,6 +1,7 @@
+import { ContentState } from '@/design-system/content-state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { Pin, X, RotateCcw } from 'lucide-react';
+import { Pin, X, RotateCcw, Lightbulb } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { SegmentedControl } from '@/design-system/segmented-control';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
@@ -262,7 +263,9 @@ export function SuggestionReview({
           )}
           <section className="review-panel review-list" aria-label="Viewer ideas">
             {shown.length === 0 ? (
-              <p>No matching ideas in the loaded pages.</p>
+              <ContentState kind="empty" title="No matching ideas" icon={Lightbulb} compact>
+                Try another filter, or load more ideas.
+              </ContentState>
             ) : (
               shown.map((item) => (
                 <article className="review-row" key={item.id} aria-label={`Idea ${item.rank}`}>

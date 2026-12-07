@@ -1,3 +1,4 @@
+import { ContentState } from '@/design-system/content-state';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -60,7 +61,11 @@ export function AdminLists({
           <p>
             Showing this authorized page only. Refresh to check current access and newer records.
           </p>
-          {!data.items.length ? <p>No records on this page.</p> : null}
+          {!data.items.length ? (
+            <ContentState kind="empty" title="No records" compact>
+              Nothing on this page yet.
+            </ContentState>
+          ) : null}
           <ul className="staff-admin-records">
             {data.kind === 'challenges'
               ? data.items.map((row) => (

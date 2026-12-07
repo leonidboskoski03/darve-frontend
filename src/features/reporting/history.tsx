@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { History as HistoryIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { Button } from '@/design-system/button';
 import { SegmentedControl } from '@/design-system/segmented-control';
@@ -116,15 +118,17 @@ export function History({
           </p>
           <div className="report-history">
             {shown.length === 0 ? (
-              <section className="report-panel">
-                <h2>No matching challenges</h2>
-                <p>
-                  {items.length === 0
-                    ? 'No retained accepted challenges were returned in this scope.'
-                    : 'Change the filter or load more pages to inspect other challenges.'}
-                </p>
-                <a href="/collection">Start a collection</a>
-              </section>
+              <ContentState
+                kind="empty"
+                level={2}
+                title="No matching challenges"
+                icon={HistoryIcon}
+                action={<a href="/collection">Start a collection</a>}
+              >
+                {items.length === 0
+                  ? 'Accepted challenges appear here once you run a collection.'
+                  : 'Change the filter or load more pages to see other challenges.'}
+              </ContentState>
             ) : (
               shown.map((item) => (
                 <article className="report-panel" key={item.id}>
