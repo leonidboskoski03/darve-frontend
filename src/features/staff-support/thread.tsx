@@ -1,3 +1,5 @@
+import { ticketStatus } from './ticket-status';
+import { Badge } from '@/design-system/badge';
 import { ticketCode } from '@/shared/ticket-code';
 import { useVisibleMessageRead } from '@/design-system/use-visible-message-read';
 import { playSupportSound } from '@/services/support-sound/index';
@@ -186,7 +188,9 @@ export function StaffThread({
           <div className="staff-work-ticket-meta">
             {data.ticket.subject ? <span>{ticketCode(id)}</span> : null}
             <span>{data.ticket.category}</span>
-            <strong>{data.ticket.status.replaceAll('_', ' ')}</strong>
+            <Badge tone={ticketStatus[data.ticket.status].tone}>
+              {ticketStatus[data.ticket.status].label}
+            </Badge>
             <span>Assignment: {assignmentLabel(data.ticket)}</span>
           </div>
           <div className="staff-work-columns">

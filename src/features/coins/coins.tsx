@@ -1,3 +1,4 @@
+import { Badge } from '@/design-system/badge';
 import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery, useIsFetching } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -113,9 +114,9 @@ function Reward({ completed, amount }: { completed: boolean; amount: string | nu
 
 function MissionState({ completed }: { completed: boolean }) {
   return (
-    <span className={'coins-state ' + (completed ? 'is-complete' : 'is-open')}>
+    <Badge size="sm" tone={completed ? 'success' : 'neutral'} icon={completed ? Check : undefined}>
       {completed ? 'Completed' : 'Not completed'}
-    </span>
+    </Badge>
   );
 }
 

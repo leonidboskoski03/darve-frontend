@@ -1,5 +1,6 @@
+import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
-import { LayoutTemplate } from 'lucide-react';
+import { LayoutTemplate, Check, Sparkles } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -254,14 +255,14 @@ function ProductCard({
         </div>
         <div className="shop-card__body">
           <div className="shop-card__copy">
-            <p
-              className={
-                'shop-card__kind' +
-                (owned ? ' shop-card__kind--included' : ' shop-card__kind--premium')
-              }
+            <Badge
+              size="sm"
+              className="shop-card__kind"
+              tone={owned ? 'success' : 'brand'}
+              icon={owned ? Check : Sparkles}
             >
               {owned ? 'Owned' : 'Premium'}
-            </p>
+            </Badge>
             <h2>{family.name}</h2>
             <p className="shop-card__price">
               {priceLabel(cover, owned)}
@@ -382,14 +383,14 @@ function ProductPage({
       <div className="shop-product__panel">
         <div className="shop-product__layout">
           <div className="shop-product__info">
-            <p
-              className={
-                'shop-card__kind' +
-                (owned ? ' shop-card__kind--included' : ' shop-card__kind--premium')
-              }
+            <Badge
+              size="sm"
+              className="shop-card__kind"
+              tone={owned ? 'success' : 'brand'}
+              icon={owned ? Check : Sparkles}
             >
               {owned ? 'Owned' : 'Premium'}
-            </p>
+            </Badge>
             <h1>{family.name}</h1>
             <p className="shop-product__price">{priceLabel(active, owned)}</p>
             {!active.item.available && <StatusBadge tone="warning">Unavailable</StatusBadge>}

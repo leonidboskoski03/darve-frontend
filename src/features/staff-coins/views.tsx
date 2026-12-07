@@ -1,5 +1,6 @@
+import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
-import { LayoutTemplate, Palette } from 'lucide-react';
+import { LayoutTemplate, Palette, EyeOff } from 'lucide-react';
 import { SkeletonRows } from '@/design-system/skeleton';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -262,8 +263,14 @@ export function Prices({
         ) : item ? (
           <>
             <p>
-              Template {item.id} · Version {item.assetVersion} ·{' '}
-              {item.hidden ? 'Hidden for everyone' : item.available ? 'Available' : 'Unavailable'}
+              Template {item.id} · Version {item.assetVersion}{' '}
+              <Badge
+                size="sm"
+                tone={item.hidden ? 'warning' : item.available ? 'success' : 'neutral'}
+                icon={item.hidden ? EyeOff : undefined}
+              >
+                {item.hidden ? 'Hidden for everyone' : item.available ? 'Available' : 'Unavailable'}
+              </Badge>
             </p>
             <p>
               Current price:{' '}

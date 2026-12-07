@@ -100,15 +100,6 @@
   color: var(--color-muted);
   font-size: var(--font-size-small);
 }
-.support-ticket__status {
-  display: grid;
-  gap: var(--space-2);
-  text-align: right;
-  font-size: var(--font-size-small);
-}
-.support-ticket__status strong {
-  color: var(--color-brand-readable);
-}
 .support-thread-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;

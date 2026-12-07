@@ -279,17 +279,38 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-small);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
   background: var(--color-raised);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  vertical-align: middle;
   max-width: 100%;
+}
+.ds-badge--sm {
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.6875rem;
+}
+.ds-badge__icon {
+  flex: none;
+}
+.ds-badge__dot {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ds-badge--brand {
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-text);
+  border-color: color-mix(in srgb, var(--color-brand) 35%, transparent);
 }
 .ds-badge--neutral {
   background: var(--color-raised);
