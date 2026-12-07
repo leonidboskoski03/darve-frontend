@@ -126,7 +126,11 @@ async function scenario(page: Page) {
         );
         return;
       }
-      await json(route, envelope({ items: [row(2)], nextCursor: 'private-opaque-page' }));
+      // First backend page: revisions 7..2 (six rows), so the second view page needs the cursor.
+      await json(
+        route,
+        envelope({ items: [7, 6, 5, 4, 3, 2].map(row), nextCursor: 'private-opaque-page' }),
+      );
       return;
     }
     await json(route, error('NOT_FOUND'), 404);
@@ -150,17 +154,17 @@ test('shows six real-contract mission states and exact paginated history', async
   ).toHaveAttribute('aria-valuenow', '11');
   const history = page.getByRole('list', { name: 'Recorded coin activity' });
   const pager = page.getByRole('navigation', { name: 'Coin history pages' });
-  await expect(history.getByRole('listitem')).toHaveCount(1);
-  await expect(history.getByText('+10', { exact: true })).toBeVisible();
+  // Five rows per page: revisions 7..3, then 2 and 1 (1 comes from the cursor page).
+  await expect(history.getByRole('listitem')).toHaveCount(5);
   await expect(pager.getByRole('button', { name: 'Newer entries' })).toBeDisabled();
   await pager.getByRole('button', { name: 'Older entries' }).click();
   await expect(pager).toContainText('Page 2');
-  await expect(history.getByRole('listitem')).toHaveCount(1);
-  await expect(history.getByText('+20', { exact: true })).toBeVisible();
-  await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(1);
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+  await expect(history.getByText('+10', { exact: true })).toBeVisible();
+  await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(2);
   await expect(pager.getByRole('button', { name: 'Older entries' })).toBeDisabled();
   await pager.getByRole('button', { name: 'Newer entries' }).click();
-  await expect(history.getByText('+10', { exact: true })).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(5);
   expect(state.reads.some((r) => r.includes('cursor=private-opaque-page'))).toBe(true);
   expect(page.url()).not.toContain('opaque');
   expect(state.mutations).toEqual([]);
@@ -232,7 +236,7 @@ test('an expired cursor clears the history view and the first page can be loaded
   await page.getByRole('button', { name: 'Back to the first page' }).click();
   await expect(
     page.getByRole('list', { name: 'Recorded coin activity' }).getByRole('listitem'),
-  ).toHaveCount(1);
+  ).toHaveCount(5);
   expect(state.reads.at(-1)).toBe('/api/coins/ledger');
 });
 test('overlapping pages fail verification instead of hiding a duplicate', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
@@ -115,16 +115,68 @@ function Reward({ completed, amount }: { completed: boolean; amount: string | nu
   );
 }
 
+/** Rows shown per page in Milestones and Coin history. */
+const PAGE_SIZE = 5;
+
+function Pager({
+  label,
+  page,
+  hasNext,
+  busy = false,
+  previous,
+  next,
+  previousLabel,
+  nextLabel,
+}: {
+  label: string;
+  page: number;
+  hasNext: boolean;
+  busy?: boolean;
+  previous: () => void;
+  next: () => void;
+  previousLabel: string;
+  nextLabel: string;
+}) {
+  return (
+    <nav className="coins-pager" aria-label={label}>
+      <button
+        type="button"
+        className="coins-pager__arrow"
+        aria-label={previousLabel}
+        disabled={page === 0 || busy}
+        onClick={previous}
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <span className="coins-pager__label" aria-live="polite">
+        {busy ? 'Loading…' : 'Page ' + (page + 1)}
+      </span>
+      <button
+        type="button"
+        className="coins-pager__arrow"
+        aria-label={nextLabel}
+        disabled={!hasNext || busy}
+        onClick={next}
+      >
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+    </nav>
+  );
+}
+
 function Missions({ value }: { value: CoinMissionsResponse }) {
   const mission = (id: MissionId) => value.data.missions.find((item) => item.id === id)!;
   const progress = value.data.progress;
   // Reached suggestion milestones join the list; only the next one shows progress.
   const rows = [...firstIds, ...ideaIds.filter((id) => mission(id).completed)];
   const nextIdea = ideaIds.find((id) => !mission(id).completed) ?? null;
+  const [page, setPage] = useState(0);
+  const pageCount = Math.ceil(rows.length / PAGE_SIZE);
+  const current = Math.min(page, pageCount - 1);
   return (
     <>
       <ul className="coins-track coins-track--compact" aria-label="Milestones">
-        {rows.map((id) => {
+        {rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((id) => {
           const row = mission(id);
           return (
             <li key={id} className={'coins-track__item' + (row.completed ? ' is-complete' : '')}>
@@ -144,6 +196,17 @@ function Missions({ value }: { value: CoinMissionsResponse }) {
           );
         })}
       </ul>
+      {pageCount > 1 ? (
+        <Pager
+          label="Milestone pages"
+          page={current}
+          hasNext={current < pageCount - 1}
+          previous={() => setPage(current - 1)}
+          next={() => setPage(current + 1)}
+          previousLabel="Previous milestones"
+          nextLabel="More milestones"
+        />
+      ) : null}
       {nextIdea ? (
         <NextMilestone
           title={missionDetails[nextIdea].title}
@@ -229,15 +292,19 @@ export function Coins({
   // Every loaded page is still checked together, so overlaps are never hidden.
   const rows = ledgerRows(pages);
   const [pageIndex, setPageIndex] = useState(0);
-  const page = Math.min(pageIndex, Math.max(pages.length - 1, 0));
-  const shown = pages[page]?.data.items ?? [];
-  const hasNext = page < pages.length - 1 || Boolean(history.hasNextPage);
-  const nextPage = () => {
-    if (page < pages.length - 1) return setPageIndex(page + 1);
-    void history.fetchNextPage().then((result) => {
-      if (!result.isError) setPageIndex(page + 1);
-    });
-  };
+  const loaded = rows ?? [];
+  const page = Math.min(pageIndex, Math.max(Math.ceil(loaded.length / PAGE_SIZE) - 1, 0));
+  const start = page * PAGE_SIZE;
+  const shown = loaded.slice(start, start + PAGE_SIZE);
+  const hasNext = loaded.length > start + PAGE_SIZE || Boolean(history.hasNextPage);
+  // Keep loading backend pages until the shown page is full or the history ends.
+  const { hasNextPage, isFetching, isError, fetchNextPage } = history;
+  const wanted = (pageIndex + 1) * PAGE_SIZE;
+  useEffect(() => {
+    if (rows !== null && loaded.length < wanted && hasNextPage && !isFetching && !isError)
+      void fetchNextPage();
+  }, [rows, loaded.length, wanted, hasNextPage, isFetching, isError, fetchNextPage]);
+  const nextPage = () => setPageIndex(page + 1);
   const firstPage = () => {
     setPageIndex(0);
     void snapshot.scope.queryClient.resetQueries({ queryKey: historyKey, exact: true });
@@ -273,7 +340,7 @@ export function Coins({
       <section className="coins-block coins-block--light" aria-labelledby="coins-missions-heading">
         <header className="coins-block__head">
           <h2 id="coins-missions-heading">Milestones</h2>
-          <p>One-time coin rewards for streaming with Darve, added automatically.</p>
+          <p>Small rewards for streaming with Darve.</p>
         </header>
         {missions.isPending ? (
           <LoadingState label="Loading coin missions…" />
@@ -329,29 +396,16 @@ export function Coins({
             </Button>
           </div>
         ) : hasNext || page > 0 ? (
-          <nav className="coins-pager" aria-label="Coin history pages">
-            <button
-              type="button"
-              className="coins-pager__arrow"
-              aria-label="Newer entries"
-              disabled={page === 0 || history.isFetching}
-              onClick={() => setPageIndex(page - 1)}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-            <span className="coins-pager__label" aria-live="polite">
-              {history.isFetchingNextPage ? 'Loading…' : 'Page ' + (page + 1)}
-            </span>
-            <button
-              type="button"
-              className="coins-pager__arrow"
-              aria-label="Older entries"
-              disabled={!hasNext || history.isFetching}
-              onClick={nextPage}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </nav>
+          <Pager
+            label="Coin history pages"
+            page={page}
+            hasNext={hasNext}
+            busy={history.isFetching}
+            previous={() => setPageIndex(page - 1)}
+            next={nextPage}
+            previousLabel="Newer entries"
+            nextLabel="Older entries"
+          />
         ) : null}
       </section>
     </div>
