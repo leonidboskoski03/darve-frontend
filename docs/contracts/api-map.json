@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "0ff3a0dbce7dce3d021a67ae6c01e946ff5553fb",
-  "status": "Adds the optional contributor name on checkout and opt-in latest/top donor names on the public challenge.",
+  "sourceRevision": "6678530c3c0bc021b2ad0e4f5dd44c0ced3d7f69",
+  "status": "Adds staff colours: audited palette data (POST /admin/v1/coins/palettes) that gives every look a colour on its verified renderer; catalogue and selection carry the palette.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
@@ -1886,7 +1886,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 8,
         "handler": "c.catalogue",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -1912,7 +1912,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 9,
         "handler": "c.price",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -1938,7 +1938,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 10,
         "handler": "c.prices",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -1964,7 +1964,28 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 11,
         "handler": "c.visibility",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
+      },
+      "frontend": "F09"
+    },
+    {
+      "id": "staff-api:POST /admin/v1/coins/palettes",
+      "origin": "staff-api",
+      "method": "POST",
+      "path": "/admin/v1/coins/palettes",
+      "authority": "staff",
+      "csrf": "Origin + x-staff-csrf; auth start is intent/session-dependent",
+      "idempotency": "bounded idempotency key (service)",
+      "request": "CoinPaletteInputSchema",
+      "query": "empty",
+      "response": "coinEnvelope(CoinPaletteDataSchema)",
+      "successStatuses": [200],
+      "publicExports": ["CoinPaletteInputSchema", "coinEnvelope", "CoinPaletteDataSchema"],
+      "source": {
+        "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
+        "line": 12,
+        "handler": "c.palette",
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -1985,7 +2006,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 11,
         "handler": "c.ledger",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -2006,7 +2027,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 12,
         "handler": "c.configuration",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -2027,7 +2048,7 @@
         "file": "apps/admin-api/src/modules/coins/templates.routes.ts",
         "line": 13,
         "handler": "c.assigned",
-        "sha256": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727"
+        "sha256": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39"
       },
       "frontend": "F09"
     },
@@ -3425,9 +3446,9 @@
     "apps/admin-api/src/index.ts": "4fe2f02e11e40cbb97a98c5d77ed61f4c52654935defe56389f81b861ac32a4e",
     "apps/admin-api/src/modules/coins/coins.controller.ts": "1ded68a8e42d2e4a5f1d6d2615dbdc8db00c267346160b83c878cf2cab52bdbf",
     "apps/admin-api/src/modules/coins/coins.routes.ts": "1766703b28b2777778acf4d5dca4d8b73c39c0e12734b08ab40284ff31882cf2",
-    "apps/admin-api/src/modules/coins/templates.controller.ts": "1a2684031726a663f20f80aa7dbc86c8ce9b520367848e19fd511ed918f85c7b",
-    "apps/admin-api/src/modules/coins/templates.mapper.ts": "fc6a395225f3e3204b691134c9ab3921f051fa34f1d26d4e35cba2e26dc91760",
-    "apps/admin-api/src/modules/coins/templates.routes.ts": "00e690a10acb1d9879914e9af503fa426e66e1eaf8eef30da3f1330e605cf727",
+    "apps/admin-api/src/modules/coins/templates.controller.ts": "973ba20b54f0cfefbb35a12b5b151a50d962d4a089b7f6336308ab03db844403",
+    "apps/admin-api/src/modules/coins/templates.mapper.ts": "8b6e7c77741cc62568821a4f3eae72ee0c6b31d04bb2446db3e676c3d913d781",
+    "apps/admin-api/src/modules/coins/templates.routes.ts": "8a9489022248d3c6eb9efc3fcb96819455815d449a89f7c23d76eee16796aa39",
     "apps/admin-api/src/modules/moderation/moderation.controller.ts": "e07666d717af41d39a2164f9ff72e636c0daa2e7dd1411c0ea6db7c2007644e9",
     "apps/admin-api/src/modules/moderation/moderation.routes.ts": "1824320d21f65aa3b36ea2a4687cb530af407bd59ad6b444da582eb4b42b5486",
     "apps/admin-api/src/modules/staff/staff.controller.ts": "2740a55a6449ac2474b93622e3cdfc0bc7ff6cbd91e773b0603a0353e9e4de94",

@@ -19,6 +19,7 @@ const template = (id: string, displayName: string, amount: string | null, owned 
   available: true,
   owned,
   ownershipState: owned ? 'owned' : 'not_owned',
+  palette: null as null | Record<'id' | 'name' | 'accent' | 'soft' | 'mid' | 'deep', string>,
 });
 
 async function scenario(page: Page) {
@@ -27,6 +28,7 @@ async function scenario(page: Page) {
     glassOwned: false,
     redeem: false,
     pendingReads: 0,
+    palette: false,
     posts: [] as string[],
   };
   const json = (route: Route, value: unknown) =>
@@ -81,6 +83,21 @@ async function scenario(page: Page) {
       // The server reports a family price and family ownership on every colour.
       template('glass_twitch', 'Glass Twitch', '25', state.glassOwned),
       template('drift', 'Drift', null),
+      ...(state.palette
+        ? [
+            {
+              ...template('minimal_glass_p_sunset', 'Glass · Sunset', '25', state.glassOwned),
+              palette: {
+                id: 'sunset',
+                name: 'Sunset',
+                accent: '#ff7a1a',
+                soft: '#ffd2a8',
+                mid: '#3a1d0c',
+                deep: '#140904',
+              },
+            },
+          ]
+        : []),
     ];
     if (path === '/api/coins/account') {
       await json(
@@ -208,4 +225,24 @@ test('unlocking opens a dialog and the colours become usable without a reload', 
   await expect(page.getByText('All 2 colours are yours.')).toBeVisible();
   await expect(page.getByRole('link', { name: '75 Coins' })).toBeVisible();
   expect(state.posts.length).toBe(1);
+});
+
+test('a staff colour is offered with the look and previews on its own design', async ({ page }) => {
+  const state = await scenario(page);
+  state.palette = true;
+  await page.goto(base);
+  await expect(page.getByText('25 coins · 3 colours')).toBeVisible();
+  await page.getByRole('button', { name: /Glass/ }).click();
+  const colours = page.getByRole('group', { name: 'Colour' });
+  await expect(colours.getByRole('button')).toHaveCount(3);
+  await colours.getByRole('button', { name: 'Sunset' }).click();
+  await expect(page.locator('.shop-product__variant-name')).toHaveText('Sunset');
+  const frame = page.frameLocator('.shop-product iframe');
+  await expect(frame.locator('.obs-palette[data-palette]')).toHaveAttribute(
+    'style',
+    /--pal-accent: #ff7a1a/,
+  );
+  await expect(frame.locator('[data-preview-template="minimal_glass"]')).toBeAttached();
+  await page.getByRole('button', { name: 'Unlock · 25 coins' }).click();
+  await expect(page.getByText('Glass · Sunset')).toBeVisible();
 });

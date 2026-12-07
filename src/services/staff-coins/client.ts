@@ -4,6 +4,8 @@ import {
   TemplatePriceInputSchema,
   TemplateVisibilityInputSchema,
   CoinVisibilityDataSchema,
+  CoinPaletteInputSchema,
+  CoinPaletteDataSchema,
   CoinStaffCatalogueDataSchema,
   TemplateIdSchema,
   CoinCommandResponseSchema,
@@ -32,7 +34,7 @@ export type StaffCoinAccount = ReturnType<typeof CoinAccountViewSchema.parse>;
 export type StaffCoinTemplate = ReturnType<
   typeof CoinStaffCatalogueDataSchema.parse
 >['templates'][number];
-export type CoinCommandKind = 'configure' | 'adjust' | 'price' | 'visibility' | 'fee';
+export type CoinCommandKind = 'configure' | 'adjust' | 'price' | 'visibility' | 'palette' | 'fee';
 export type StaffFeeAgreements = ReturnType<typeof FeeAgreementHistoryResponseSchema.parse>['data'];
 export type StaffCoinAttempt = Readonly<{
   kind: CoinCommandKind;
@@ -51,6 +53,7 @@ export type StaffCoinCommandState = Readonly<{
     | 'priced'
     | 'hidden'
     | 'shown'
+    | 'palette_added'
     | 'fee_recorded'
     | null;
 }>;
@@ -72,6 +75,7 @@ const schemas = {
   adjust: CoinAdjustmentInputSchema,
   price: TemplatePriceInputSchema,
   visibility: TemplateVisibilityInputSchema,
+  palette: CoinPaletteInputSchema,
   fee: FeeAgreementInputSchema,
 };
 const permissions = {
@@ -80,6 +84,8 @@ const permissions = {
   price: 'coins.price',
   // Hiding a look is a catalogue decision held by the same reviewed price authority.
   visibility: 'coins.price',
+  // Staff colours (B76) are catalogue data held by the same authority.
+  palette: 'coins.price',
   fee: 'payments.fees.write',
 };
 function build(access: StaffAccess) {
@@ -300,6 +306,11 @@ function build(access: StaffAccess) {
         ((kind === 'price' || kind === 'visibility') &&
           (!('templateId' in body.confirmation) ||
             body.confirmation.templateId !== template(target))) ||
+        (kind === 'palette' &&
+          (!('paletteId' in body.confirmation) ||
+            !('paletteId' in body) ||
+            body.paletteId !== target ||
+            body.confirmation.paletteId !== target)) ||
         (kind === 'fee' &&
           (!('ownerId' in body.confirmation) || body.confirmation.ownerId !== uuid(target)))
       )
@@ -339,9 +350,11 @@ function build(access: StaffAccess) {
               ? '/admin/v1/coins/accounts/' + attempt.target + '/adjustments'
               : attempt.kind === 'fee'
                 ? '/admin/v1/payments/creators/' + attempt.target + '/fee-agreements'
-                : attempt.kind === 'visibility'
-                  ? '/admin/v1/coins/templates/' + attempt.target + '/visibility'
-                  : '/admin/v1/coins/templates/' + attempt.target + '/prices';
+                : attempt.kind === 'palette'
+                  ? '/admin/v1/coins/palettes'
+                  : attempt.kind === 'visibility'
+                    ? '/admin/v1/coins/templates/' + attempt.target + '/visibility'
+                    : '/admin/v1/coins/templates/' + attempt.target + '/prices';
         const input = {
           path,
           method: 'POST' as const,
@@ -357,6 +370,13 @@ function build(access: StaffAccess) {
           )
             mismatch();
           publish({ phase: 'recorded', attempt: null, error: null, outcome: 'fee_recorded' });
+          return;
+        }
+        if (attempt.kind === 'palette') {
+          const added = (await request({ ...input, schema: coinEnvelope(CoinPaletteDataSchema) }))
+            .data;
+          if (added.paletteId !== attempt.target) mismatch();
+          publish({ phase: 'recorded', attempt: null, error: null, outcome: 'palette_added' });
           return;
         }
         if (attempt.kind === 'visibility') {

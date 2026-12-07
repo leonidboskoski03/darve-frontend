@@ -1,7 +1,9 @@
 import {
+  paletteMember,
   templateColours,
   templateFamilies,
-  type TemplateColour,
+  validPalette,
+  type PaletteColours,
 } from '@/entities/overlay-template/index';
 import type { TemplateItem, TemplateResources } from '@/services/templates/index';
 
@@ -14,10 +16,13 @@ export const shopScenes: { id: ShopScene; label: string }[] = [
 ];
 
 export type ShopColourOption = {
-  id: TemplateColour;
+  /** A built-in colour ('default', 'twitch', …) or 'p:<palette>' for a staff colour. */
+  id: string;
   label: string;
   swatch: string;
   item: TemplateItem;
+  /** Staff colours preview on the look's own renderer with these colours. */
+  preview: { templateId: string; palette: PaletteColours | null };
 };
 export type ShopFamily = { id: string; name: string; colours: ShopColourOption[] };
 export type Ownership = TemplateItem['ownershipState'];
@@ -31,17 +36,35 @@ export function shopFamilies(templates: TemplateItem[]): ShopFamily[] {
       // Unavailable colours (withdrawn, or a look staff hid for everyone) are not listed.
       if (!item?.available) return [];
       grouped.add(item.id);
-      return [{ ...colour, item }];
+      return [{ ...colour, item, preview: { templateId: item.id, palette: null } }];
     });
-    return colours.length ? [{ id: family.id, name: family.label, colours }] : [];
+    if (!colours.length) return [];
+    // Staff colours (B76) of this look follow its built-in colours.
+    const look = family.ids.default;
+    const palettes = templates.flatMap((item) => {
+      const member = paletteMember(item.id);
+      if (member?.lookId !== look || !item.available || !validPalette(item.palette)) return [];
+      grouped.add(item.id);
+      const { accent, soft, mid, deep } = item.palette;
+      return [
+        {
+          id: 'p:' + member.paletteId,
+          label: item.palette.name,
+          swatch: accent,
+          item,
+          preview: { templateId: look, palette: { accent, soft, mid, deep } },
+        },
+      ];
+    });
+    return [{ id: family.id, name: family.label, colours: [...colours, ...palettes] }];
   });
   // A catalogue entry without a known look still shows, as a one-colour product.
   const rest = templates
-    .filter((item) => !grouped.has(item.id) && item.available)
+    .filter((item) => !grouped.has(item.id) && item.available && !paletteMember(item.id))
     .map((item) => ({
       id: item.id,
       name: item.displayName,
-      colours: [{ ...templateColours[0]!, item }],
+      colours: [{ ...templateColours[0]!, item, preview: { templateId: item.id, palette: null } }],
     }));
   return [...families, ...rest];
 }

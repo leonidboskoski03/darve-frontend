@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { registeredTemplates } from '@/entities/overlay-template/index';
 import {
+  registeredTemplates,
+  validPalette,
+  type PaletteColours,
+} from '@/entities/overlay-template/index';
+import {
+  PaletteFrame,
   TemplatePreview,
   showcaseScenes,
   type ShowcaseLayout,
@@ -13,7 +18,8 @@ import {
  * crop the frame to the card. Query: ?template=<id>&scene=<auto|collecting|funding|funded>
  *
  * The parent shop may switch the template or moment with a same-origin message
- * ({ type: 'darve-preview', templateId?, scene? }) instead of reloading the frame,
+ * ({ type: 'darve-preview', templateId?, scene?, palette? }) instead of reloading the frame,
+ * where palette is a staff colour (four #rrggbb values) or null for the look's own colours,
  * and is told once the first card has painted ({ type: 'darve-preview-ready' }).
  *
  * With ?mode=grid one frame draws a whole catalogue: the parent lays the frame over its
@@ -21,7 +27,7 @@ import {
  * boots this app once instead of once per card. The frame says hello when it can listen.
  */
 type Scene = ShowcaseScene | 'auto';
-type Shown = { templateId: string; scene: Scene };
+type Shown = { templateId: string; scene: Scene; palette: PaletteColours | null };
 
 const known = (id: unknown): id is string =>
   typeof id === 'string' && registeredTemplates().some((value) => value.id === id);
@@ -33,6 +39,7 @@ const requested = params.get('template');
 const initial: Shown = {
   templateId: known(requested) ? requested : registeredTemplates()[0].id,
   scene: sceneOf(params.get('scene')) ?? 'auto',
+  palette: null,
 };
 const layout: ShowcaseLayout = { position: 'top_left', marginX: 0, marginY: 0 };
 const FADE_MS = 160;
@@ -55,13 +62,28 @@ export function PreviewHost() {
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent || event.origin !== window.location.origin) return;
-      const data = event.data as { type?: unknown; templateId?: unknown; scene?: unknown } | null;
+      const data = event.data as {
+        type?: unknown;
+        templateId?: unknown;
+        scene?: unknown;
+        palette?: unknown;
+      } | null;
       if (!data || data.type !== 'darve-preview') return;
       const next: Shown = {
         templateId: known(data.templateId) ? data.templateId : target.current.templateId,
         scene: sceneOf(data.scene) ?? target.current.scene,
+        palette:
+          data.palette === null
+            ? null
+            : validPalette(data.palette)
+              ? data.palette
+              : target.current.palette,
       };
-      if (next.templateId === target.current.templateId && next.scene === target.current.scene)
+      if (
+        next.templateId === target.current.templateId &&
+        next.scene === target.current.scene &&
+        JSON.stringify(next.palette) === JSON.stringify(target.current.palette)
+      )
         return;
       target.current = next;
       window.clearTimeout(timer.current);
@@ -92,7 +114,9 @@ export function PreviewHost() {
         transition: reducedMotion ? undefined : `opacity ${FADE_MS}ms ease-out`,
       }}
     >
-      <TemplatePreview templateId={shown.templateId} scene={shown.scene} layout={layout} />
+      <PaletteFrame palette={shown.palette}>
+        <TemplatePreview templateId={shown.templateId} scene={shown.scene} layout={layout} />
+      </PaletteFrame>
     </div>
   );
 }

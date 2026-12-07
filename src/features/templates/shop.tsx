@@ -25,7 +25,7 @@ import {
   type RedemptionState,
 } from '@/services/templates/index';
 import type { CreatorSession } from '@/services/creator-session/index';
-import type { TemplateColour } from '@/entities/overlay-template/index';
+import type { PaletteColours } from '@/entities/overlay-template/index';
 import { Outcome, Review } from './redemption';
 import { redemptionTitle } from './redemption-title';
 import {
@@ -50,10 +50,12 @@ const CARD_HEIGHT = 236;
  */
 function Preview({
   templateId,
+  palette = null,
   scene,
   className,
 }: {
   templateId: string;
+  palette?: PaletteColours | null;
   scene: ShopScene;
   className?: string;
 }) {
@@ -83,10 +85,10 @@ function Preview({
   useEffect(() => {
     if (!ready) return;
     frameRef.current?.contentWindow?.postMessage(
-      { type: 'darve-preview', templateId, scene },
+      { type: 'darve-preview', templateId, scene, palette },
       window.location.origin,
     );
-  }, [ready, templateId, scene]);
+  }, [ready, templateId, scene, palette]);
   useLayoutEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
@@ -361,7 +363,7 @@ function ProductPage({
   balance: ReactNode;
   onBack: () => void;
 }) {
-  const [colour, setColour] = useState<TemplateColour>(family.colours[0]!.id);
+  const [colour, setColour] = useState(family.colours[0]!.id);
   const [scene, setScene] = useState<ShopScene>('auto');
   const [prepareError, setPrepareError] = useState(false);
   const active = family.colours.find((value) => value.id === colour) ?? family.colours[0]!;
@@ -416,7 +418,12 @@ function ProductPage({
             )}
           </div>
           <div className="shop-product__visual">
-            <Preview templateId={active.item.id} scene={scene} className="shop-preview--hero" />
+            <Preview
+              templateId={active.preview.templateId}
+              palette={active.preview.palette}
+              scene={scene}
+              className="shop-preview--hero"
+            />
           </div>
           <div className="shop-product__buy">
             <BuyPanel

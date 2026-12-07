@@ -156,6 +156,7 @@ async function scenario(page: Page) {
           ? 'synchronization_pending'
           : 'owned'
         : 'not_owned',
+      palette: null,
     };
     const free = {
       id: 'standalone',
@@ -166,6 +167,7 @@ async function scenario(page: Page) {
       available: true,
       owned: true,
       ownershipState: 'owned',
+      palette: null,
     };
     if (path === '/api/coins/account') {
       await json(
@@ -196,6 +198,7 @@ async function scenario(page: Page) {
                     assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
+                    palette: null,
                   },
                 ]
               : []),
@@ -219,6 +222,7 @@ async function scenario(page: Page) {
                     assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
+                    palette: null,
                   },
                 ]
               : []),

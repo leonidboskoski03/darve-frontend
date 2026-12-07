@@ -20,7 +20,8 @@ export type TemplateSelectionState = Readonly<{
 }>;
 const idle: TemplateSelectionState = { phase: 'idle', attempt: null, error: null },
   schema = coinEnvelope(TemplateSelectionSchema);
-function build(session: CreatorSession, supports: (id: string, version: number) => boolean) {
+type Supports = (id: string, version: number, palette?: unknown) => boolean;
+function build(session: CreatorSession, supports: Supports) {
   const scope = session.getSnapshot().scope,
     readers = createCoinReadClient(session),
     listeners = new Set<() => void>();
@@ -82,7 +83,7 @@ function build(session: CreatorSession, supports: (id: string, version: number) 
         !item?.available ||
         !owned?.owned ||
         owned.ownershipState !== 'owned' ||
-        !supports(id, item.assetVersion) ||
+        !supports(id, item.assetVersion, item.palette) ||
         selection.data.templateId === id
       )
         invalid();
@@ -134,10 +135,7 @@ function build(session: CreatorSession, supports: (id: string, version: number) 
 }
 export type TemplateSelectionClient = ReturnType<typeof build>;
 const clients = new WeakMap<AuthorityScope, TemplateSelectionClient>();
-export function createTemplateSelectionClient(
-  session: CreatorSession,
-  supports: (id: string, version: number) => boolean,
-) {
+export function createTemplateSelectionClient(session: CreatorSession, supports: Supports) {
   const scope = session.getSnapshot().scope;
   let client = clients.get(scope);
   if (!client) {

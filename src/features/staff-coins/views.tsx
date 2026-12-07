@@ -2,9 +2,16 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
-import { templateFamily } from '@/entities/overlay-template/index';
+import { paletteMember, templateFamily } from '@/entities/overlay-template/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
-import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm, VisibilityForm } from './forms';
+import {
+  ConfigurationForm,
+  AdjustmentForm,
+  PriceForm,
+  FeeForm,
+  VisibilityForm,
+  PaletteForm,
+} from './forms';
 import { feeText, minorText } from './model';
 import { History, ReadFailure } from './history';
 import { useAccountSync } from './use-account-sync';
@@ -204,12 +211,15 @@ export function Prices({
       ? match.family
       : null;
   };
+  const palettes = new Map(
+    catalogue.flatMap((row) => (row.palette ? [[row.palette.id, row.palette] as const] : [])),
+  );
   const colours = (id: string) =>
-    templateFamily(id)?.colour === 'default'
+    (templateFamily(id)?.colour === 'default'
       ? Object.values(templateFamily(id)!.family.ids).filter(
           (value) => value !== id && known.has(value),
         ).length
-      : 0;
+      : 0) + catalogue.filter((row) => paletteMember(row.id)?.lookId === id).length;
   const familyOfItem = item ? colourOf(item.id) : null;
   return (
     <>
@@ -224,7 +234,7 @@ export function Prices({
         >
           <option value="">Choose a template</option>
           {catalogue
-            .filter((row) => !colourOf(row.id))
+            .filter((row) => !colourOf(row.id) && !paletteMember(row.id))
             .map((row) => (
               <option key={row.id} value={row.id}>
                 {row.displayName} ({row.id})
@@ -275,6 +285,33 @@ export function Prices({
         ) : template ? (
           <p role="alert">The requested template is not in the current catalogue.</p>
         ) : null}
+      </section>
+      <section aria-labelledby={selectId + '-palettes'}>
+        <h2 id={selectId + '-palettes'}>Staff colours</h2>
+        {palettes.size ? (
+          <ul className="staff-palette-list">
+            {[...palettes.values()].map((palette) => (
+              <li key={palette.id}>
+                {[palette.accent, palette.soft, palette.mid, palette.deep].map((hex, index) => (
+                  <span
+                    key={index}
+                    className="staff-palette-chip"
+                    style={{ background: hex }}
+                    aria-hidden="true"
+                  />
+                ))}
+                {palette.name} ({palette.id})
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No staff colours yet. Each look offers its built-in colours only.</p>
+        )}
+        <PaletteForm
+          client={client}
+          taken={[...palettes.keys()]}
+          disabled={blocked || !client.access.getSnapshot().permissions.includes('coins.price')}
+        />
       </section>
       {history ? (
         <History

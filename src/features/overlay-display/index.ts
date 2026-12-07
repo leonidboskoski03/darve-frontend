@@ -9,3 +9,4 @@ export {
   type ShowcasePosition,
   type ShowcaseScene,
 } from './showcase-data';
+export { PaletteFrame, PalettedOverlayDisplay } from './palette';

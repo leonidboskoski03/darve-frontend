@@ -96,6 +96,19 @@ async function scenario(page: Page, owner = true) {
           data: { revision: 2, state: 'synchronization_pending', transactionId: ids.ticket },
         });
       }
+      if (path.endsWith('/coins/palettes')) {
+        const paletteId = String(body.paletteId);
+        const colours = body.colours as Record<'accent' | 'soft' | 'mid' | 'deep', string>;
+        state.extra = [
+          ...state.extra,
+          {
+            ...state.item,
+            id: state.item.id + '_p_' + paletteId,
+            palette: { id: paletteId, name: String(body.name), ...colours },
+          },
+        ];
+        return send(envelope({ paletteId, templates: 1 }));
+      }
       if (path.endsWith('/visibility')) {
         const hidden = Boolean(body.hidden);
         state.item = { ...state.item, hidden, available: !hidden };
@@ -470,4 +483,29 @@ test('staff hide a look for everyone and show it again', async ({ page }) => {
   await confirm(page);
   expect(state.writes.at(-1)?.body).toMatchObject({ expectedHidden: true, hidden: false });
   await expect(page.getByRole('option', { name: /· hidden/ })).toHaveCount(0);
+});
+
+test('staff add a colour that every look gets', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(base + '?view=prices&template=synthetic_template');
+  await expect(page.getByText('No staff colours yet.')).toBeVisible();
+  await page.getByLabel('Colour id').fill('sunset');
+  await page.getByLabel('Colour name').fill('Sunset');
+  await page.getByLabel('Staff colour reason').fill('Seasonal colour');
+  await page.getByRole('button', { name: 'Review staff colour', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)).toMatchObject({
+    path: '/admin/v1/coins/palettes',
+    body: {
+      paletteId: 'sunset',
+      name: 'Sunset',
+      colours: { accent: '#ff7a1a', soft: '#ffd2a8', mid: '#3a1d0c', deep: '#140904' },
+      confirmation: { paletteId: 'sunset' },
+    },
+  });
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sunset (sunset)' })).toBeVisible();
+  // A palette colour is not a separate template to price.
+  await expect(page.getByRole('option', { name: /_p_sunset/ })).toHaveCount(0);
+  await page.getByLabel('Colour id').fill('sunset');
+  await expect(page.getByText('This colour id already exists.')).toBeVisible();
 });

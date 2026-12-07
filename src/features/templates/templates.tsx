@@ -11,7 +11,7 @@ import {
   redemptionBlock,
 } from '@/services/templates/index';
 import type { CreatorSession } from '@/services/creator-session/index';
-import { catalogueTemplate } from '@/entities/overlay-template/index';
+import { supportedTemplate } from '@/entities/overlay-template/index';
 import { TemplateSelection } from './selection';
 import { Outcome, Review, displayNotice } from './redemption';
 import './templates.css';
@@ -30,8 +30,8 @@ export function Templates({
   const client = useMemo(() => createTemplateClient(session), [session]);
   const selector = useMemo(
     () =>
-      createTemplateSelectionClient(session, (id, version) =>
-        Boolean(catalogueTemplate(id, version)),
+      createTemplateSelectionClient(session, (id, version, palette) =>
+        Boolean(supportedTemplate(id, version, palette)),
       ),
     [session],
   );
@@ -169,7 +169,7 @@ export function Templates({
                     </p>
                     {item.id !== 'standalone' ? (
                       <p className="templates-warning">
-                        {catalogueTemplate(item.id, item.assetVersion)
+                        {supportedTemplate(item.id, item.assetVersion, item.palette)
                           ? 'This build includes the card design. Availability and its verified descriptor are rechecked when selected.'
                           : displayNotice}
                       </p>

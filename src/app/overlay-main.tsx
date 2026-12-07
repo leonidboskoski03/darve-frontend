@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { createOverlayReader, readOverlayLocation } from '@/services/overlay/index';
 import { environment } from '@/services/config/index';
-import { OverlayDisplay } from '@/features/overlay-display/index';
+import { PalettedOverlayDisplay } from '@/features/overlay-display/index';
 
 const entry = readOverlayLocation(window.location.href);
 // Strip all fragments/query, including invalid input, before mounting or starting any request.
@@ -17,6 +17,6 @@ const reader = createOverlayReader({
 });
 const root = document.getElementById('root');
 if (!root) throw new Error('Display root is missing.');
-createRoot(root).render(<OverlayDisplay reader={reader} />);
+createRoot(root).render(<PalettedOverlayDisplay reader={reader} />);
 reader.start();
 if (import.meta.hot) import.meta.hot.dispose(() => reader.dispose());

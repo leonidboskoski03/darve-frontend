@@ -215,6 +215,87 @@ export function PriceForm({
     </ReviewForm>
   );
 }
+type PaletteKey = 'accent' | 'soft' | 'mid' | 'deep';
+const paletteFields: { key: PaletteKey; label: string; hint: string }[] = [
+  { key: 'accent', label: 'Accent', hint: 'Main colour: borders, progress, highlights' },
+  { key: 'soft', label: 'Soft', hint: 'Light tint for text accents' },
+  { key: 'mid', label: 'Mid', hint: 'Dark tone behind the card' },
+  { key: 'deep', label: 'Deep', hint: 'Darkest background tone' },
+];
+/** B76: add a staff colour that every look gets, on its own verified design. */
+export function PaletteForm({
+  client,
+  taken,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  taken: string[];
+  disabled: boolean;
+}) {
+  const [paletteId, setPaletteId] = useState('');
+  const [name, setName] = useState('');
+  const [colours, setColours] = useState<Record<PaletteKey, string>>({
+    accent: '#ff7a1a',
+    soft: '#ffd2a8',
+    mid: '#3a1d0c',
+    deep: '#140904',
+  });
+  const duplicate = taken.includes(paletteId);
+  return (
+    <ReviewForm
+      label="Staff colour"
+      disabled={disabled}
+      prepare={(reason) => {
+        if (duplicate) throw new Error('taken');
+        client.prepare(
+          'palette',
+          paletteId,
+          { paletteId, name: name.trim(), colours, reason, confirmation: { paletteId } },
+          `Add colour ${name.trim()} (${paletteId}) to every look: accent ${colours.accent}, soft ${colours.soft}, mid ${colours.mid}, deep ${colours.deep}. Owners of a look get it at no cost. Colours are permanent and cannot be edited or removed yet.`,
+        );
+      }}
+    >
+      <TextField
+        label="Colour id"
+        required
+        pattern="[a-z][a-z0-9]{1,15}"
+        maxLength={16}
+        value={paletteId}
+        onChange={(event) => setPaletteId(event.target.value.toLowerCase())}
+      />
+      <p>2–16 lowercase letters or digits, starting with a letter. It can't be changed later.</p>
+      {duplicate ? <p role="alert">This colour id already exists.</p> : null}
+      <TextField
+        label="Colour name"
+        required
+        maxLength={40}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <div className="staff-palette-fields">
+        {paletteFields.map((field) => (
+          <label key={field.key} className="staff-palette-field">
+            <input
+              type="color"
+              value={colours[field.key]}
+              onChange={(event) =>
+                setColours((value) => ({ ...value, [field.key]: event.target.value.toLowerCase() }))
+              }
+            />
+            <span>
+              <strong>{field.label}</strong> {colours[field.key]}
+              <small>{field.hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p>
+        Every look gets this colour on its own verified design. Owners of a look get it at no cost.
+        It can't be edited or removed yet.
+      </p>
+    </ReviewForm>
+  );
+}
 /** B75: hide or show a whole look (all its colours) for everyone. */
 export function VisibilityForm({
   client,

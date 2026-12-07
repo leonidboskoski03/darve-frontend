@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
 import type { TemplateClient, RedemptionState } from '@/services/templates/index';
-import { catalogueTemplate } from '@/entities/overlay-template/index';
+import { hasCardDesign } from '@/entities/overlay-template/index';
 import { redemptionTitle } from './redemption-title';
 import './templates.css';
 
@@ -31,8 +31,7 @@ export function Review({
   const attempt = state.attempt;
   if (!attempt) return null;
   const supported =
-    attempt.templateId === 'standalone' ||
-    !!catalogueTemplate(attempt.templateId, attempt.assetVersion);
+    attempt.templateId === 'standalone' || hasCardDesign(attempt.templateId, attempt.assetVersion);
   const pending = state.phase === 'pending',
     uncertain = state.phase === 'uncertain',
     sending = state.phase === 'sending';

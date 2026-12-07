@@ -75,6 +75,14 @@ export const item = () => ({
   available: true,
   owned: false,
   ownershipState: 'not_owned',
+  palette: null as null | {
+    id: string;
+    name: string;
+    accent: string;
+    soft: string;
+    mid: string;
+    deep: string;
+  },
   hidden: false,
 });
 export const configurationInput = () => ({

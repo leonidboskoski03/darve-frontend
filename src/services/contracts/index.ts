@@ -7,6 +7,8 @@ export {
   TemplatePriceInputSchema,
   TemplateVisibilityInputSchema,
   CoinVisibilityDataSchema,
+  CoinPaletteInputSchema,
+  CoinPaletteDataSchema,
   CoinStaffCatalogueDataSchema,
   TemplateIdSchema,
   CoinCommandResponseSchema,
