@@ -25,6 +25,8 @@ async function scenario(page: Page) {
   const state = {
     balance: '100',
     glassOwned: false,
+    redeem: false,
+    pendingReads: 0,
     posts: [] as string[],
   };
   const json = (route: Route, value: unknown) =>
@@ -43,6 +45,23 @@ async function scenario(page: Page) {
     }
     if (request.method() !== 'GET') {
       state.posts.push(path);
+      if (state.redeem) {
+        // The purchase is recorded; ownership is confirmed on a later read.
+        state.glassOwned = true;
+        state.balance = '75';
+        state.pendingReads = 1;
+        await json(
+          route,
+          envelope({
+            templateId: 'minimal_glass',
+            state: 'synchronization_pending',
+            charged: '25',
+            transactionId: '11223344-1234-4234-8234-112233445566',
+            redemptionId: '22334455-1234-4234-8234-112233445566',
+          }),
+        );
+        return;
+      }
       await route.fulfill({ status: 500, headers: cors });
       return;
     }
@@ -50,6 +69,12 @@ async function scenario(page: Page) {
       await json(route, syntheticTemplateSession);
       return;
     }
+    const pending = path === '/api/templates' && state.pendingReads > 0;
+    if (pending) state.pendingReads--;
+    const settle = (value: ReturnType<typeof template>) =>
+      pending && value.owned && value.id !== 'standalone'
+        ? { ...value, ownershipState: 'synchronization_pending' }
+        : value;
     const templates = [
       template('standalone', 'Standalone', '0', true),
       template('minimal_glass', 'Glass', '25', state.glassOwned),
@@ -71,7 +96,7 @@ async function scenario(page: Page) {
       return;
     }
     if (path === '/api/templates') {
-      await json(route, envelope({ templates }));
+      await json(route, envelope({ templates: templates.map(settle) }));
       return;
     }
     if (path === '/api/template-entitlements') {
@@ -101,6 +126,9 @@ test('the shop groups the real catalogue into looks with looping previews and a 
     /\/template-preview\.html\?template=standalone&scene=auto/,
   );
   await expect(page.frameLocator('iframe').first().locator('.obs-card')).toBeVisible();
+  // Every catalogue frame starts (one by one) and fades in once painted.
+  await expect(catalogue.locator('iframe')).toHaveCount(3);
+  await expect(catalogue.locator('.shop-preview.is-ready')).toHaveCount(3);
   expect((await new AxeBuilder({ page }).exclude('iframe').analyze()).violations).toEqual([]);
   expect(state.posts).toEqual([]);
 });
@@ -120,10 +148,16 @@ test('a product shows its colours and moments, and unlocking opens the coin revi
     .getByRole('group', { name: 'Preview moment' })
     .getByRole('button', { name: 'Funded' })
     .click();
-  await expect(page.locator('.shop-product iframe')).toHaveAttribute(
-    'src',
-    /template=glass_twitch&scene=funded/,
-  );
+  // The hero frame is reused: the colour and moment switch by message, not by reload.
+  const hero = page.locator('.shop-product iframe');
+  await expect(hero).toHaveCount(1);
+  await expect(page.locator('.shop-product .shop-preview')).toHaveClass(/is-ready/);
+  await expect(
+    page
+      .frameLocator('.shop-product iframe')
+      .locator('[data-preview-template="glass_twitch"][data-preview-scene="funded"]'),
+  ).toBeAttached();
+  await expect(hero).toHaveAttribute('src', /template=minimal_glass&scene=auto/);
   await page.getByRole('button', { name: 'Unlock · 25 coins' }).click();
   await expect(page.getByRole('heading', { name: 'Review redemption' })).toBeVisible();
   await expect(page.getByText('Glass Twitch')).toBeVisible();
@@ -152,4 +186,26 @@ test('short balances link to coins and owned looks link to OBS', async ({ page }
   await expect(page.getByRole('link', { name: 'Use on OBS' })).toHaveAttribute('href', '/obs');
   await expect(page.getByText('Price not set')).toHaveCount(0);
   expect(state.posts).toEqual([]);
+});
+
+test('unlocking opens a dialog and the colours become usable without a reload', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  state.redeem = true;
+  await page.goto(base + '&look=glass');
+  await page.getByRole('button', { name: 'Unlock · 25 coins' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Review redemption' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Confirm redemption', exact: true }).click();
+  const done = page.getByRole('dialog', { name: 'Ownership verified' });
+  await expect(done).toBeVisible({ timeout: 10_000 });
+  await expect(done.getByRole('link', { name: 'Use on OBS' })).toHaveAttribute('href', '/obs');
+  await done.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(done).toHaveCount(0);
+  await page.getByRole('group', { name: 'Colour' }).getByRole('button', { name: 'Twitch' }).click();
+  await expect(page.getByText('All 2 colours are yours.')).toBeVisible();
+  await expect(page.getByRole('link', { name: '75 Coins' })).toBeVisible();
+  expect(state.posts.length).toBe(1);
 });

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
+import { Dialog } from '@/design-system/dialog';
 import { LoadingState } from '@/design-system/loading-state';
 import { NavigationLink } from '@/design-system/navigation-link';
 import { PageIntro } from '@/design-system/page-intro';
@@ -25,6 +26,7 @@ import {
 import type { CreatorSession } from '@/services/creator-session/index';
 import type { TemplateColour } from '@/entities/overlay-template/index';
 import { Outcome, Review } from './redemption';
+import { redemptionTitle } from './redemption-title';
 import {
   ownership,
   previewUrl,
@@ -39,17 +41,62 @@ import './shop.css';
 const CARD_WIDTH = 960;
 const CARD_HEIGHT = 236;
 
+/**
+ * One isolated preview frame. The frame boots once; later template or moment changes are
+ * sent as messages so the card crossfades instead of reloading. It fades in once the
+ * frame reports its first paint, and `delay` staggers start-up across the catalogue.
+ */
+/** Gap between catalogue frames starting, so cards appear one by one. */
+const STAGGER_MS = 110;
+
 function Preview({
   templateId,
   scene,
   className,
+  delay = 0,
 }: {
   templateId: string;
   scene: ShopScene;
   className?: string;
+  delay?: number;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const [scale, setScale] = useState(0.25);
+  const [src] = useState(() => previewUrl(templateId, scene));
+  const [started, setStarted] = useState(delay <= 0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (started) return;
+    const timer = window.setTimeout(() => setStarted(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [delay, started]);
+  useEffect(() => {
+    if (!started) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown } | null;
+      if (
+        event.origin === window.location.origin &&
+        event.source === frameRef.current?.contentWindow &&
+        data?.type === 'darve-preview-ready'
+      )
+        setReady(true);
+    };
+    window.addEventListener('message', onMessage);
+    // Never leave a frame invisible if its ready message is lost.
+    const fallback = window.setTimeout(() => setReady(true), 5000);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(fallback);
+    };
+  }, [started]);
+  useEffect(() => {
+    if (!ready) return;
+    frameRef.current?.contentWindow?.postMessage(
+      { type: 'darve-preview', templateId, scene },
+      window.location.origin,
+    );
+  }, [ready, templateId, scene]);
   useLayoutEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
@@ -62,21 +109,27 @@ function Preview({
     return () => observer.disconnect();
   }, []);
   return (
-    <div className={['shop-preview', className].filter(Boolean).join(' ')} ref={shellRef}>
-      <iframe
-        className="shop-preview__frame"
-        src={previewUrl(templateId, scene)}
-        title="Overlay preview"
-        loading="lazy"
-        tabIndex={-1}
-        aria-hidden="true"
-        style={{
-          width: CARD_WIDTH,
-          height: CARD_HEIGHT,
-          transform: `scale(${scale})`,
-          background: '#080809',
-        }}
-      />
+    <div
+      className={['shop-preview', ready && 'is-ready', className].filter(Boolean).join(' ')}
+      ref={shellRef}
+      data-ready={ready ? 'true' : undefined}
+    >
+      {started && (
+        <iframe
+          ref={frameRef}
+          className="shop-preview__frame"
+          src={src}
+          title="Overlay preview"
+          loading="lazy"
+          tabIndex={-1}
+          aria-hidden="true"
+          style={{
+            width: CARD_WIDTH,
+            height: CARD_HEIGHT,
+            transform: `scale(${scale})`,
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -90,10 +143,12 @@ function ProductCard({
   family,
   resources,
   onOpen,
+  order = 0,
 }: {
   family: ShopFamily;
   resources: TemplateResources;
   onOpen: () => void;
+  order?: number;
 }) {
   const cover = family.colours[0]!;
   const owned = family.colours.some((value) => ownership(resources, value.item) === 'owned');
@@ -102,7 +157,7 @@ function ProductCard({
     <article className="shop-card">
       <button type="button" className="shop-card__hit" onClick={onOpen}>
         <div className="shop-card__media">
-          <Preview templateId={cover.item.id} scene="auto" />
+          <Preview templateId={cover.item.id} scene="auto" delay={order * STAGGER_MS} />
         </div>
         <div className="shop-card__body">
           <div className="shop-card__copy">
@@ -163,7 +218,7 @@ function BuyPanel({
   if (owned === 'synchronization_pending')
     return (
       <p className="shop-product__note" role="status">
-        Ownership is recorded and awaiting verification. Refresh; no new unlock is needed.
+        Unlock recorded. Checking ownership automatically — no new unlock is needed.
       </p>
     );
   const block = redemptionBlock(resources, item);
@@ -273,12 +328,7 @@ function ProductPage({
             )}
           </div>
           <div className="shop-product__visual">
-            <Preview
-              key={active.item.id + scene}
-              templateId={active.item.id}
-              scene={scene}
-              className="shop-preview--hero"
-            />
+            <Preview templateId={active.item.id} scene={scene} className="shop-preview--hero" />
           </div>
           <div className="shop-product__buy">
             <BuyPanel
@@ -309,14 +359,71 @@ function ProductPage({
           </div>
         </div>
       </div>
-      {state.attempt && (
-        <Review key={state.attempt.key + state.phase} client={client} state={state} />
-      )}
-      <Outcome state={state} />
+      <RedemptionDialog client={client} state={state} />
       {prepareError && (
         <p role="alert">A current review could not be prepared. Refresh and try again.</p>
       )}
     </div>
+  );
+}
+
+/**
+ * The coin review, its progress and its result in one modal. It cannot be closed while
+ * a request is being sent or its result is unknown; verification may be left running.
+ */
+function RedemptionDialog({ client, state }: { client: TemplateClient; state: RedemptionState }) {
+  const [hidden, setHidden] = useState<string | null>(null);
+  const attempt = state.attempt;
+  const finished = state.phase === 'confirmed' || state.phase === 'rejected';
+  const open = (attempt !== null && hidden !== attempt.key) || finished;
+  const close = () => {
+    if (state.phase === 'review') client.cancelReview();
+    else if (finished) client.dismissOutcome();
+    else if (state.phase === 'pending' && attempt) setHidden(attempt.key);
+  };
+  return (
+    <Dialog
+      open={open}
+      title={redemptionTitle(state)}
+      description={
+        attempt
+          ? `${attempt.name} · ${coinAmount(attempt.input.amount)} coins`
+          : state.phase === 'confirmed'
+            ? 'Every colour of this look is now yours.'
+            : 'Nothing was charged for this attempt.'
+      }
+      onDismiss={close}
+      className="shop-redemption"
+    >
+      {attempt ? (
+        <Review key={attempt.key + state.phase} client={client} state={state} bare />
+      ) : (
+        <Outcome state={state} bare />
+      )}
+      {finished && (
+        <div className="templates-actions">
+          {state.phase === 'confirmed' && (
+            <NavigationLink className="shop-product__primary" to="/obs">
+              Use on OBS
+            </NavigationLink>
+          )}
+          <Button tone="secondary" onClick={close}>
+            Close
+          </Button>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+/** True while a purchase is recorded but its ownership or coins are not verified yet. */
+function verifying(resources: TemplateResources | undefined) {
+  return (
+    !!resources &&
+    (resources.account.data.state === 'synchronization_pending' ||
+      resources.catalogue.data.templates.some(
+        (item) => item.ownershipState === 'synchronization_pending',
+      ))
   );
 }
 
@@ -340,6 +447,11 @@ export function Shop({
     retry: false,
     staleTime: 0,
     refetchOnMount: 'always',
+    // Re-check every 1.5 s while a purchase is being verified, so no manual refresh is needed.
+    refetchInterval: (query) =>
+      verifying(query.state.data) || ['pending', 'uncertain'].includes(client.getSnapshot().phase)
+        ? 1500
+        : false,
   });
   const refetch = query.refetch;
   useEffect(() => {
@@ -348,11 +460,13 @@ export function Shop({
   useEffect(() => {
     if (query.data && !query.isError && !client.scope.signal.aborted) client.reconcile(query.data);
   }, [query.data, query.isError, client, state.phase]);
+  const settled = !verifying(query.data);
   useEffect(() => {
-    // The coin chip and Coins page read their own account query; refresh it after an unlock.
-    if (state.phase === 'confirmed' && !client.scope.signal.aborted)
+    // The coin chip and Coins page read their own account query; refresh it after an unlock
+    // and again once verification settles, so the balance never stays on "—".
+    if ((state.phase === 'confirmed' || settled) && !client.scope.signal.aborted)
       void client.scope.queryClient.invalidateQueries({ queryKey: client.scope.key(['coins']) });
-  }, [state.phase, client]);
+  }, [state.phase, settled, client]);
   const data = !query.isError ? query.data : undefined;
   const families = useMemo(() => (data ? shopFamilies(data.catalogue.data.templates) : []), [data]);
   const open = families.find((family) => family.id === selected) ?? null;
@@ -406,9 +520,10 @@ export function Shop({
           )}
           {families.length ? (
             <section className="shop-grid" aria-label="Catalogue">
-              {families.map((family) => (
+              {families.map((family, index) => (
                 <ProductCard
                   key={family.id}
+                  order={index}
                   family={family}
                   resources={data}
                   onOpen={() => onSelect(family.id)}

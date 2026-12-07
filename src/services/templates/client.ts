@@ -144,6 +144,11 @@ function buildClient(session: CreatorSession) {
       active();
       if (state.phase === 'review') publish(idle);
     },
+    /** Closes a finished result; an open or unconfirmed request is never dropped. */
+    dismissOutcome() {
+      active();
+      if (state.phase === 'confirmed' || state.phase === 'rejected') publish(idle);
+    },
     async redeem(confirmed: boolean) {
       active();
       if (
