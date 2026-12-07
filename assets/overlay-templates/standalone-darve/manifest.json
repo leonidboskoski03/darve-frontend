@@ -1,8 +1,8 @@
 {
   "id": "standalone_darve",
   "displayName": "Standalone · Darve",
-  "version": 2,
+  "version": 4,
   "rendererKey": "standalone_darve",
-  "assetHash": "44fa6ecf2c8b3d97aa3d2fe1d9591367ecf6a4c98af8af24538906df26647488",
+  "assetHash": "bcce4b68f2a80ad36a53d2bdeec49028110dedced614b2ac2ce7010e04a3c4a8",
   "approvalHash": "e5470ab5ea4a5d7ae544d1fb32c3508d106f0bd3555f1b83779e6a376f1e5172"
 }

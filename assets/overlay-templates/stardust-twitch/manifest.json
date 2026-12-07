@@ -1,8 +1,8 @@
 {
   "id": "stardust_twitch",
   "displayName": "Stardust · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "stardust_twitch",
-  "assetHash": "c9201b9c604b8d46af889d678bdfd04d63af4eb0d2addc0cbdb1bedc91aba0b4",
+  "assetHash": "64f480a17f3fa6541cd0cb42fca53fe264d77f3d8dc335c7ffb358e4a87f97b6",
   "approvalHash": "c7c81d7f2fe7b2dd8264c2d83430bdb302a9daa945484a1885f40752ba89e8ce"
 }

@@ -1,8 +1,8 @@
 {
   "id": "drift_kick",
   "displayName": "Drift · Kick",
-  "version": 2,
+  "version": 4,
   "rendererKey": "drift_kick",
-  "assetHash": "4c7b0219088a18e7dde5a4f8429ffc17d433ca3114538e3b853579beb0bb4f8b",
+  "assetHash": "d241e0d7cce2799a920ee0f6bf14562870db2b484f8e518b6ed6fb95f2a39fc4",
   "approvalHash": "ae1cf7125f29b4467a33f0965a4a94b3edf5b31a50638e71dd3b8e4b19088a1f"
 }

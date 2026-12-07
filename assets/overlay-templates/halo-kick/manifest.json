@@ -1,8 +1,8 @@
 {
   "id": "halo_kick",
   "displayName": "Halo · Kick",
-  "version": 2,
+  "version": 4,
   "rendererKey": "halo_kick",
-  "assetHash": "9462c7bea412c6be4e4e7f189562eae29fc086b08bf0f01e94305211cb6c1eb6",
+  "assetHash": "46a5f29207715e398e8dfa2d7c007f40e1ba5b070fb5d90ca8633cc3dd173c27",
   "approvalHash": "31937b931de9c237fbe088e2505ff72426307c8f9760fff5bc1fa4f4dda30323"
 }

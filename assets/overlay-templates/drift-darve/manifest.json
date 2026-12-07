@@ -1,8 +1,8 @@
 {
   "id": "drift_darve",
   "displayName": "Drift · Darve",
-  "version": 2,
+  "version": 4,
   "rendererKey": "drift_darve",
-  "assetHash": "0228e4757d90fee8f9ac149d661f3980fd33f6c9dd6092f3b4440d8f29e30163",
+  "assetHash": "93041ffe5eb6c54b05f480868939145956ee2e38da86a8401d45abd7d17bea5d",
   "approvalHash": "9a38c0531b54ae1a28648309dcb0ab4b4af0f0607effb49b63bd54c1597490f7"
 }

@@ -1,8 +1,8 @@
 {
   "id": "comet_youtube",
   "displayName": "Comet · YouTube",
-  "version": 2,
+  "version": 4,
   "rendererKey": "comet_youtube",
-  "assetHash": "a4f70713b14dd0855c224e2bb8811f6dacf1b994716df2830fb259ec3fdf0a65",
+  "assetHash": "a8fead693d7a528723da73961da39f63af4f854feedf312a8a4d9e060a92585a",
   "approvalHash": "79ccc4c8987f723f0106e7170fe2155c404545ca3d7d627a57f7606c6514f4cf"
 }

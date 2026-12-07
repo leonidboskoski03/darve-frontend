@@ -1,8 +1,8 @@
 {
   "id": "ripple_darve",
   "displayName": "Ripple · Darve",
-  "version": 2,
+  "version": 4,
   "rendererKey": "ripple_darve",
-  "assetHash": "e232bcc43c095f1e9efe22da1e953113ed7ca371b5760730e0c656dbab5baef9",
+  "assetHash": "c6dfb7b332cb067fc2b64ad9e83bcee7f275bcf7df5ddd221b2378c6f2500190",
   "approvalHash": "7d6aeaeb4b1a3aea64f5428b51924135e51dd788904afdd0c1dc87739000db87"
 }

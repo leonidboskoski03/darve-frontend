@@ -1,8 +1,8 @@
 {
   "id": "halo_twitch",
   "displayName": "Halo · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "halo_twitch",
-  "assetHash": "e48c3576dde0b864cac0e34cdade09e1c39737b75634e1b1a3c8d877a19559f4",
+  "assetHash": "90db9cf222a86f74bd7b4368937239c9563a45591b095d49d6655a94549783fe",
   "approvalHash": "993642a5dd97f5bc04ab78da11c89c133e74c6149eeb9659106d4efedd4349e9"
 }

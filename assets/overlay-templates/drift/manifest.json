@@ -1,8 +1,8 @@
 {
   "id": "drift",
   "displayName": "Drift",
-  "version": 2,
+  "version": 4,
   "rendererKey": "drift",
-  "assetHash": "af47ca91ce049a9f4016617bc4b1e2ec21840588b4b46d2127135d1602b454ad",
+  "assetHash": "0586070370c673f77950b85212a9d881ab9e3f7a0a52e78cfe9c1afa41dfd936",
   "approvalHash": "7740a9e9e1efce4022d251b811bbfc04074dd9337191698f0d83fc7044a173b2"
 }

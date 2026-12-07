@@ -1,8 +1,8 @@
 {
   "id": "halo",
   "displayName": "Halo",
-  "version": 2,
+  "version": 4,
   "rendererKey": "halo",
-  "assetHash": "40b6e63bec6b3a45e282dceb6c3c6c46b0625a5aeb23802204b348562aa2fd1e",
+  "assetHash": "d8a6868504c23d99ad4d89b35b8943768cc27beb2d69305fa928970d520b21b2",
   "approvalHash": "e45816bb3be8e4c8536775cc348aa621232d6ae6101b26f518b57718f10df6e2"
 }

@@ -9,6 +9,7 @@ import {
   type PublicChallengeDto,
   type QuickPayAttempt,
 } from '@/services/contributions/index';
+import { ContributionSuccess } from './success-panel';
 import type { PrimaryAmount, PrimaryQuotes } from './primary-quotes';
 
 const sdkError = 'Quick Pay could not open. You can use the checkout options below.';
@@ -205,9 +206,12 @@ export function QuickPay({
     <section className="contribution-checkout" aria-labelledby="quick-pay-heading">
       <h2 id="quick-pay-heading">Quick Pay</h2>
       {progress === 'confirmed' ? (
-        <p role="status">
-          <strong>Payment confirmed</strong> — <a href={'/receipts/' + receiptId}>View receipt</a>
-        </p>
+        <ContributionSuccess
+          amountMinor={quickPayMinor(amount.text)}
+          currency={challenge?.terms.goal.currency}
+          donorName={amount.donorName}
+          receiptHref={receiptId ? '/receipts/' + receiptId : null}
+        />
       ) : (
         <>
           {!locked && quoteQuery.isFetching && <p role="status">Checking the fee…</p>}

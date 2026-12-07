@@ -1,8 +1,8 @@
 {
   "id": "contour_kick",
   "displayName": "Contour · Kick",
-  "version": 2,
+  "version": 4,
   "rendererKey": "contour_kick",
-  "assetHash": "6521e88754cabc23e367ed3a39ee5ed264b981b8a3c7de85e52720e346fb0bdf",
+  "assetHash": "eae605d289815f6a81798438102f3bb654db405fc21d07978820c782bd26f61f",
   "approvalHash": "65dbf5425f411bacefd8d81a241f8b0de1982c4dfce27731a66f92e75534d300"
 }

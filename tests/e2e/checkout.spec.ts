@@ -274,6 +274,11 @@ test('M3-2 embedded Stripe waits for verified status', async ({ page }) => {
   state.embeddedPaid = true;
   await section.getByRole('button', { name: 'Check this payment' }).click();
   await expect(section.getByText('Payment confirmed')).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Payment confirmed' })).toBeFocused();
+  await expect(section.getByRole('status')).toContainText(
+    'Thank you!Payment confirmedYour 10.00 EUR contribution went through.',
+  );
+  await expect(section.getByRole('status')).toContainText('Your name is not shown on stream.');
   await expect(section.getByRole('link', { name: 'View receipt' })).toHaveAttribute(
     'href',
     '/receipts/' + ids.checkout,
@@ -331,6 +336,10 @@ test('M3-1 Quick Pay confirms a card contribution and links to the private recei
   await reviewQuick(page);
   await page.getByRole('button', { name: 'PayPal card' }).click();
   await expect(page.getByText('Payment confirmed', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Your 10.00 EUR contribution went through.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'View receipt', exact: true })).toHaveAttribute(
     'href',
     '/receipts/' + ids.checkout,

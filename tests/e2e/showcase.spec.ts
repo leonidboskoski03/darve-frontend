@@ -163,3 +163,46 @@ test('funding bar glides to a new total instead of jumping', async ({ page }) =>
   // At least one donation step lands and is spread over several frames.
   expect(steps.length).toBeGreaterThanOrEqual(3);
 });
+test('long titles, names and the review notice never overlap the funding row', async ({ page }) => {
+  await open(page, 'darve_compact', 'funding');
+  const rows = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const title = document.querySelector<HTMLElement>('.obs-card h1')!;
+      return {
+        titleBottom: box('.obs-card h1').bottom,
+        titleClipped: title.scrollHeight - title.clientHeight,
+        lineHeight: parseFloat(getComputedStyle(title).lineHeight),
+        titleHeight: title.clientHeight,
+        fundingTop: box('.obs-funding').top,
+        metaBottom: box('.obs-meta-line').bottom,
+        metaHeight: box('.obs-meta-line').height,
+        lastBottom: box('.obs-main > :last-child').bottom,
+        cardBottom: box('.obs-card').bottom,
+      };
+    });
+  await page.evaluate(() => {
+    document.querySelector('.obs-card h1')!.textContent =
+      'Win the next three rounds using only the pistol while chat picks every map and loadout for the whole team';
+    const values = document.querySelectorAll('.obs-meta-line__value');
+    values[0].textContent = 'pixel_rider_longname, nightowl_streams, captain_kappa_99, zoe.plays';
+    values[1].textContent = 'a_really_long_donor_nm';
+    values[2].textContent = 'another_long_top_donor';
+  });
+  const long = await rows();
+  expect(long.titleHeight).toBeCloseTo(long.lineHeight * 2, 0);
+  expect(long.titleBottom).toBeLessThanOrEqual(long.fundingTop);
+  expect(long.metaHeight).toBeLessThan(long.lineHeight);
+  expect(long.lastBottom).toBeLessThanOrEqual(long.cardBottom);
+  await page.evaluate(() => {
+    const review = document.createElement('p');
+    review.className = 'obs-review';
+    review.textContent = 'Some verified contributions await timing or financial review.';
+    document.querySelector('.obs-meta-line')!.after(review);
+  });
+  const reviewed = await rows();
+  expect(reviewed.titleHeight).toBeCloseTo(reviewed.lineHeight, 0);
+  expect(reviewed.titleBottom).toBeLessThanOrEqual(reviewed.fundingTop);
+  expect(reviewed.lastBottom).toBeLessThanOrEqual(reviewed.cardBottom);
+});

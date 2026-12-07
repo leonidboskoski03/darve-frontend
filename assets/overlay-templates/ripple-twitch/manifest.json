@@ -1,8 +1,8 @@
 {
   "id": "ripple_twitch",
   "displayName": "Ripple · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "ripple_twitch",
-  "assetHash": "ec61a2ebbc75302e6080acc0d1ac516848ce4ecf71540cebc71c4b9ab530cf3d",
+  "assetHash": "6202015f6107c38ec04b4afe624daa29c3b5342714968c80d454ee9c420f2dc8",
   "approvalHash": "983f6cb51d92236703f361053a95958c13da87fa5618767b8daa406e8c4e3d36"
 }

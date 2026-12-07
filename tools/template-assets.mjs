@@ -40,7 +40,7 @@ const colourSources = [
 ];
 // Version 2: the founder card (IDEAS / LATEST / TOP, celebration screen) replaced
 // every renderer's bytes. Installed catalogues move each template to the next version.
-export const assetVersion = 2;
+export const assetVersion = 4;
 const platformNames = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick', darve: 'Darve' };
 const camel = (id) => id.replace(/_(\w)/g, (_, letter) => letter.toUpperCase());
 const experimental = (id, displayName, variant, sources) => ({

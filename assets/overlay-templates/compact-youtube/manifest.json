@@ -1,8 +1,8 @@
 {
   "id": "compact_youtube",
   "displayName": "Compact · YouTube",
-  "version": 2,
+  "version": 4,
   "rendererKey": "compact_youtube",
-  "assetHash": "2ce310c853ab2d9c580ddd81d7bccf94dc810f074a625b747370ceb6eb598d9a",
+  "assetHash": "78f874316777221720e45fde391b7d4efd1b84ee0af5a5c57919e8db6c1110b4",
   "approvalHash": "56d2f0cb3ddb81b6bc0bf2ba10f69b8fb2fa2b247272b8aaec0eb8ed5fbf5226"
 }

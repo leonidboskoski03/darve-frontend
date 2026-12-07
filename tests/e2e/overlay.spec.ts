@@ -29,7 +29,7 @@ async function display(page: Page, compact = false) {
   const frame = OverlaySnapshotV2ResponseSchema.parse(acceptedFrame(2));
   frame.data.viewerUrl = 'https://example.test/s/synthetic-creator';
   if (compact) {
-    const asset = catalogueTemplate('darve_compact', 2)!;
+    const asset = catalogueTemplate('darve_compact', 4)!;
     frame.data.preferences.template = {
       revision: 2,
       templateId: asset.id,
@@ -210,7 +210,7 @@ test('compact descriptor changes hide unsupported updates, wrong hashes and with
     good = structuredClone(frame.data.preferences.template);
   for (const change of [
     { assetVersion: 1 },
-    { assetVersion: 3 },
+    { assetVersion: 5 },
     { renderer: { key: 'darve_compact', hash: 'a'.repeat(64) } },
     { available: false },
   ]) {

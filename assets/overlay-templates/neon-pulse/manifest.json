@@ -1,8 +1,8 @@
 {
   "id": "neon_pulse",
   "displayName": "Neon Pulse",
-  "version": 2,
+  "version": 4,
   "rendererKey": "neon_pulse",
-  "assetHash": "1951f26cab51088dc5f0d9e1283d4251442ec9670118b60bef3de54f48f48f99",
+  "assetHash": "644eed180212559b18b7ffd86bbe365c05770422af07c4fa02c8f98310da1f71",
   "approvalHash": "471a42a5e24d4c99c4d6172c42733f87c5f04e989ebea78e155e7074a4535092"
 }

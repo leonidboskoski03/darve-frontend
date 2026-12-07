@@ -1,8 +1,8 @@
 {
   "id": "standalone_twitch",
   "displayName": "Standalone · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "standalone_twitch",
-  "assetHash": "98e62eb86762fafbcf81d1533a81b48bdba5f780c28bb85796c9be7c5af959d9",
+  "assetHash": "c2a6d943832df1a730e5cc20b527c3cfc36eb89175f5fb03bafbd6c5d7b72d89",
   "approvalHash": "4fd6ccd557a88d4b79a913721bad90b8c9f5e662700e1fcd63b9be96861a952f"
 }

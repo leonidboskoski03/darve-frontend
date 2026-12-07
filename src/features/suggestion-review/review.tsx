@@ -440,6 +440,7 @@ export function SuggestionReview({
           }}
           onAccepted={onAccepted}
           onReconcile={refresh}
+          session={session}
         />
       )}
     </>

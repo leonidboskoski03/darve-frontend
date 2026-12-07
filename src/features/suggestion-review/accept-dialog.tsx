@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { consumerMoney } from '@/services/contracts/index';
+import type { CreatorSession } from '@/services/creator-session/index';
 import {
   reviewMessage,
   uncertainReview,
@@ -13,6 +14,7 @@ import {
   type AcceptedChallenge,
   type AcceptancePolicy,
 } from '@/services/suggestions/index';
+import { useReceivableCurrencies } from './receivable';
 export function AcceptDialog({
   client,
   page,
@@ -22,6 +24,7 @@ export function AcceptDialog({
   onDismiss,
   onAccepted,
   onReconcile,
+  session,
 }: {
   client: SuggestionClient;
   page: ReviewPage;
@@ -31,9 +34,12 @@ export function AcceptDialog({
   onDismiss: () => void;
   onAccepted: (value: AcceptedChallenge) => void;
   onReconcile: () => Promise<unknown>;
+  session: CreatorSession;
 }) {
+  // Read when the dialog opens: the creator is signed in by then and the hint is fresh.
+  const receivable = useReceivableCurrencies(session);
   const [decimal, setDecimal] = useState('');
-  const [currency, setCurrency] = useState('EUR');
+  const [currency, setCurrency] = useState<string | null>(null);
   const [seconds, setSeconds] = useState('');
   const [attempt, setAttempt] = useState<AcceptanceAttempt | null>(null);
   const [inputError, setInputError] = useState<unknown>(null);
@@ -48,7 +54,11 @@ export function AcceptDialog({
   const currencies = Object.keys(policy?.currencies ?? {}).filter((value) =>
     ['EUR', 'USD'].includes(value),
   );
-  const chosenCurrency = currencies.includes(currency) ? currency : (currencies[0] ?? '');
+  // Until the creator picks one, prefer a currency a ready payout account can receive.
+  const preferred = currency ?? receivable?.find((value) => currencies.includes(value)) ?? 'EUR';
+  const chosenCurrency = currencies.includes(preferred) ? preferred : (currencies[0] ?? '');
+  const unreceivable =
+    receivable !== null && !!chosenCurrency && !receivable.includes(chosenCurrency);
   const limits = policy?.currencies[chosenCurrency];
   const mutation = useMutation({
     mutationFn: (value: AcceptanceAttempt) => client.accept(value),
@@ -137,11 +147,22 @@ export function AcceptDialog({
             >
               {currencies.map((value) => (
                 <option key={value} value={value}>
-                  {value}
+                  {receivable && !receivable.includes(value)
+                    ? `${value} (no ready payout account)`
+                    : value}
                 </option>
               ))}
             </select>
           </label>
+          {unreceivable ? (
+            <p role="alert">
+              No ready Stripe or PayPal account can receive {chosenCurrency}.{' '}
+              {receivable?.length
+                ? `Choose ${receivable.join(' or ')}, or finish payout setup.`
+                : 'Finish payout setup first.'}{' '}
+              <a href="/account/payments">Open payout settings</a>
+            </p>
+          ) : null}
           <label className="ds-field">
             <span className="ds-field__label">Funding duration in seconds</span>
             <input
@@ -200,6 +221,7 @@ export function AcceptDialog({
               disabled={
                 changed ||
                 !limits ||
+                unreceivable ||
                 policyRead.isError ||
                 Boolean(policy?.extensionPolicy && consentedPolicy !== policy)
               }

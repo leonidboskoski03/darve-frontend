@@ -1,8 +1,8 @@
 {
   "id": "glass_twitch",
   "displayName": "Glass · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "glass_twitch",
-  "assetHash": "3dd6ae8906a9c0b3c459d67e3fa08bd9f035a58ed4501f040ce4855500de67fb",
+  "assetHash": "4e0322531752be72d29504b6c0157320587d0f2cf6f5ad61d696c76a2c862f04",
   "approvalHash": "b2ad2e812811ba289dd9f9e8b8d52336262263fdfb2e1055fa52de5a8ffc38c6"
 }

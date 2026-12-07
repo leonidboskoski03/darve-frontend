@@ -1,8 +1,8 @@
 {
   "id": "minimal_glass",
   "displayName": "Minimal Glass",
-  "version": 2,
+  "version": 4,
   "rendererKey": "minimal_glass",
-  "assetHash": "13e3d06c8cd80fe95c072114e6eb30367d7d38d6a292ff58013976ef5b798132",
+  "assetHash": "aac73e7ca976b053d5aa27eb081d2f870045d0f13494d89dadb30a7c7403b02d",
   "approvalHash": "3db111159bc094ce1016664a9de0550cb6a472fff3f212ffdc8a69842f949315"
 }

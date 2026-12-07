@@ -1,8 +1,8 @@
 {
   "id": "classic_darve",
   "displayName": "Classic · Darve",
-  "version": 2,
+  "version": 4,
   "rendererKey": "classic_darve",
-  "assetHash": "2e3334c34d4cb7c3fced7ad5bfc2628960b7abfb77d5d539199071a799f11e96",
+  "assetHash": "ea7f0ecf978416d40f1f8edf3183136ca14acd79ec056124f2c8b4ccd6469938",
   "approvalHash": "e17c0ae374fd526f9518e7de6d1507d03252ed212af2d7d3695d7012f0a9463b"
 }

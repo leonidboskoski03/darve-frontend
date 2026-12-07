@@ -419,8 +419,12 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 0;
+  /* Never squeezed by the rows below: a shrunk clamp box cuts the second line in half. */
+  flex: none;
+}
+/* The review notice takes the title's second line, so nothing overlaps the funding row. */
+.obs-main:has(.obs-review) h1 {
+  -webkit-line-clamp: 1;
 }
 .obs-subtitle,
 .obs-review {
@@ -455,9 +459,20 @@ body {
   font-size: 15px;
   font-weight: 550;
 }
+.obs-review {
+  flex: none;
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* One row at every length: long names end in an ellipsis instead of wrapping. */
 .obs-meta-line {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
+  overflow: hidden;
   align-items: baseline;
   gap: 0.35rem 0.85rem;
   margin: 0;
@@ -469,9 +484,11 @@ body {
 }
 .obs-meta-line__item {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: baseline;
   gap: 0.35rem;
-  min-width: 0;
+  /* Items shrink in proportion to their length; each keeps a readable start. */
+  min-width: 5.5rem;
   max-width: 100%;
 }
 .obs-meta-line__sep {

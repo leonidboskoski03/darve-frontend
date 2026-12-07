@@ -1,8 +1,8 @@
 {
   "id": "ripple",
   "displayName": "Ripple",
-  "version": 2,
+  "version": 4,
   "rendererKey": "ripple",
-  "assetHash": "85b39665dbd1aea6d621f2239cb30bb33d93f821ddb33f47bc1381626463653e",
+  "assetHash": "cea0592ff1e9acb00ba39b865b952da7f65939915ba0bdf06de83b2103cba6d9",
   "approvalHash": "90d72e37df6a91ffa91c982a8ca9221eb87c9658bf043ee1ee2e0121ff7ee627"
 }

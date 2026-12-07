@@ -1,8 +1,8 @@
 {
   "id": "contour",
   "displayName": "Contour",
-  "version": 2,
+  "version": 4,
   "rendererKey": "contour",
-  "assetHash": "ba218bdd381721ce28c8d444818d0143d2f00d3b1818e7a276bf3e1e7a90a7cd",
+  "assetHash": "5dd1c45c65ad34015b774376949649aef0b804696f853247bbeed1be14eda353",
   "approvalHash": "a07fd65ab8f0c04f6be164ef4b73806dcbd76d7239215b809b91f2d3fb7d5d79"
 }

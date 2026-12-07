@@ -1,8 +1,8 @@
 {
   "id": "drift_twitch",
   "displayName": "Drift · Twitch",
-  "version": 2,
+  "version": 4,
   "rendererKey": "drift_twitch",
-  "assetHash": "a576f0fe0ab4564bb9ed4d19063b0f942ce8846a6e12f99abd5980717ffd8807",
+  "assetHash": "3a9653ddbed9c6c13952a85ffc324bfcb1d2a71b5acaee054f3cc68df4c3b9a7",
   "approvalHash": "0ddeecc868d51ce9cbb933fbc8ffb39399538ef25527b4d28915f0725db8a18c"
 }

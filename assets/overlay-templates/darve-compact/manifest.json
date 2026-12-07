@@ -1,8 +1,8 @@
 {
   "id": "darve_compact",
   "displayName": "Darve Compact",
-  "version": 2,
+  "version": 4,
   "rendererKey": "darve_compact",
-  "assetHash": "07549d1335e8e78254c70a08d7713a87113c997d4cceeda34ed66409e9a91732",
+  "assetHash": "95cf24588a49cbd16d99c01372b8f7377ded982b8d5abdbd65ba50db14335cc1",
   "approvalHash": "c2c8023d615178da31a54ee9a349cb91ed5304245b2ed530140e58698dae6110"
 }

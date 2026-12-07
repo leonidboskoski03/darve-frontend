@@ -1,8 +1,8 @@
 {
   "id": "comet",
   "displayName": "Comet",
-  "version": 2,
+  "version": 4,
   "rendererKey": "comet",
-  "assetHash": "8bfd8b796471b89c573042875a0aa3c20c324cbadb46aa6c7b6a90aee7d84478",
+  "assetHash": "8db2b5bddb1af55494fb2647dda7ee426485d5082112d7cbf127aa0f1d233bf7",
   "approvalHash": "bbe0c6a072b11e1923bbe9dbfa714d2cfb73878f0354b30fe5c650d5e8845cb5"
 }

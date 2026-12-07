@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { catalogueTemplate, resolveOverlayTemplate } from './registry';
-const entry = catalogueTemplate('darve_compact', 2)!;
+const entry = catalogueTemplate('darve_compact', 4)!;
 const value = {
   templateId: entry.id,
   assetVersion: entry.version,
@@ -21,7 +21,7 @@ it('resolves only the exact approved compact descriptor and existing builtin', (
 it.each([
   { available: false },
   { assetVersion: 1 },
-  { assetVersion: 3 },
+  { assetVersion: 5 },
   { templateId: 'other' },
   { renderer: null },
   { renderer: { key: 'other', hash: entry.hash } },

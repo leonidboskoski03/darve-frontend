@@ -1,8 +1,8 @@
 {
   "id": "classic_youtube",
   "displayName": "Classic · YouTube",
-  "version": 2,
+  "version": 4,
   "rendererKey": "classic_youtube",
-  "assetHash": "c0ffd107bf8841332dc6683d06ea3efa6726a52f7f65a6cb49f07a55968e140d",
+  "assetHash": "96214bd08f12b9da65f7fb5920378fa83ea65b1712446921a51f06deeea1e12e",
   "approvalHash": "6a612f9666f0c106ffde9d1735707132208dc4d966970302f8bbbb4bd57c2437"
 }

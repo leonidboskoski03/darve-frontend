@@ -1,8 +1,8 @@
 {
   "id": "classic",
   "displayName": "Classic",
-  "version": 2,
+  "version": 4,
   "rendererKey": "classic",
-  "assetHash": "bd8859bfa0708dfaa0dea469183bf299f4935ca3eb4ef2f92fff78c349b3cd9f",
+  "assetHash": "94baa858c48b36e976e93c578dbe7b4e6292121cd3f20baa899dc1457793637a",
   "approvalHash": "9647402b1c96168030689cf3a5cce85994002b513550af452411141d74d2387e"
 }
