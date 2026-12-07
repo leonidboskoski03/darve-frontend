@@ -1,7 +1,7 @@
 {
   "package": "@darve/contracts",
   "version": "0.0.0",
-  "sourceRevision": "d91b1d6dc237715924779475bd9c2b8713634650",
+  "sourceRevision": "f9bdebb309a0693c197c220fe0f895b24a3fa137",
   "sourcePaths": ["packages/contracts", "tsconfig.base.json", "package-lock.json"],
   "sourceFiles": {
     "package-lock.json": "b77404da2bd0ddbc252878d619298376b77c4f4320f31f54ea58f2d06efc61c9",
@@ -10,7 +10,7 @@
     "packages/contracts/src/analysis.ts": "d1000c593cd1662fa1373591986c1f3f5b88b34d72fd3de02ffdd218cdadb713",
     "packages/contracts/src/bot-admin.ts": "6a08c2fa5160d6491a3df9e0c1457524a1470bc06cda77007dcc781edf2dd975",
     "packages/contracts/src/challenge.ts": "d62ff84f3074374009325328f28e5af1f121c799d4117f19bdf8762c27f6de50",
-    "packages/contracts/src/coins.ts": "ce6d14892d34182785b5c9b4dc0f8e32ee61b76dfa9ab821e4898fce2ba712b0",
+    "packages/contracts/src/coins.ts": "5fd194a89ccdb086605be733af251975cd46ff0394da978def3d4729fbb362bd",
     "packages/contracts/src/collection.ts": "b70a26287fe18034de79fa5459260dab9c2bf9626961f5c6be63fc03e3b91645",
     "packages/contracts/src/completion.ts": "773b859c64a9b70eeed6ed91aca290d29ce0f0277253029d541d998b8723660a",
     "packages/contracts/src/consumer-http.ts": "aa741f97b83f5d910825b153ec8a07dc6de7f17fa1e289adf64daf1ee5d64a34",
@@ -59,9 +59,9 @@
     }
   },
   "artifact": {
-    "filename": "darve-contracts-d91b1d6dc237715924779475bd9c2b8713634650.tgz",
-    "sha256": "2b7eb2d4cb787c18c41140a0f1e3de3e44884812072885e138a2960bd3c9b055",
-    "integrity": "sha512-Cqww7/VIaQRYj87Ov/z5+6V+g0cqvA6yj94rsJGMga+J+HTN9Z+sEVXkVSc6QHEXyImJUTGFQzjySroguxHdWA==",
+    "filename": "darve-contracts-f9bdebb309a0693c197c220fe0f895b24a3fa137.tgz",
+    "sha256": "de149578922c7619c3e53a82ffe3871676ed51666438574fc8cf5f5049b96ad9",
+    "integrity": "sha512-Zkq5X+LMKodC8qLsw5Ou2oQmFBw9NJy0Gx53zsE0jypr41s6CppuiMeYGrjvm9kHoSnwDT1R+r2yh/o62CZffg==",
     "files": {
       "README.md": "3c38051c93820e6e48e2d7e77491305ed024044614219bf80e9498a675bef693",
       "dist/analysis.d.ts": "1d8171164785e37196366255ece10a698eecc5f5b0126b063cda4450c5769459",
@@ -70,8 +70,8 @@
       "dist/bot-admin.js": "00318b720838484fe9c5ad82392be3fc2fcbbb24a1e59926b46275fadee21d97",
       "dist/challenge.d.ts": "dfcae5efdb3593e5f45652e821bafe4ca157edbf5086da231c27deb69cb9882c",
       "dist/challenge.js": "168b347ee6f6fe565efe9c3d8de946bc58438e8b8cbb5b64a843ade451a257f9",
-      "dist/coins.d.ts": "66bcb5697d154968081c431e318d250519cb61a3eb8523c7ccfead72131db95c",
-      "dist/coins.js": "a56ae01376883b3e3b1889b39a5f296f553a04c687a930dba35aa55bbe7c80ab",
+      "dist/coins.d.ts": "24e597103767f403af7c9413825db4729353ca08cb3ee0b871e6f6b72d3cba78",
+      "dist/coins.js": "0c34c299de541d60c54eb09749bbb0455f0bcbb6c06fede407a02fa31280d8e7",
       "dist/collection.d.ts": "2497c6d3aabc957e6f491227e71ec43d3dc0d668db1040bfcbd189c27ea0da23",
       "dist/collection.js": "fd1b8bf02dba82bd0f8623f0875b9d2bd8513476ad2618e2d79b9605b74a792e",
       "dist/completion.d.ts": "4d96b1e724d8b29b93f21090da2a3bd63bd3c595677271d076550a072bbe4c40",

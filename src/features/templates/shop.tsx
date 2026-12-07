@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { showToast } from '@/design-system/toast-store';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
@@ -385,11 +386,9 @@ function BuyPanel({
               setBuying(true);
               setBuyError(null);
               void onBuy(item).then((problem) => {
-                // On success the page leaves for Stripe; stay busy until it does.
-                if (problem) {
-                  setBuying(false);
-                  setBuyError(problem);
-                }
+                // Checkout opens in a new tab, so this page is usable again right away.
+                setBuying(false);
+                if (problem) setBuyError(problem);
               });
             }}
           >
@@ -481,7 +480,7 @@ function ProductPage({
                 <p className="shop-product__note">
                   {owned
                     ? `All ${family.colours.length} colours are yours.`
-                    : `One unlock or purchase includes all ${family.colours.length} colours.`}
+                    : `One ${active.item.cashPrice ? 'unlock or purchase' : 'unlock'} includes all ${family.colours.length} colours.`}
                 </p>
               </div>
             )}
@@ -742,19 +741,41 @@ export function Shop({
   const open = families.find((family) => family.id === selected) ?? null;
   const busy = query.isFetching || state.phase === 'sending';
   const buy = async (item: TemplateItem) => {
+    // Open the tab inside the click, before any await, so the browser does not block it.
+    // Stripe then returns to /shop in that tab, which verifies and settles the purchase.
+    const tab = window.open('', '_blank');
+    const fail = (message: string) => {
+      tab?.close();
+      return message;
+    };
     const result = await openTemplatePurchase(session, item);
     if (result.kind !== 'data')
-      return result.code === 'PRICE_CHANGED'
-        ? 'The price changed. Check the new price, then try again.'
-        : 'The checkout could not be opened. Try again in a moment.';
+      return fail(
+        result.code === 'PRICE_CHANGED'
+          ? 'The price changed. Check the new price, then try again.'
+          : 'The checkout could not be opened. Try again in a moment.',
+      );
     const { purchase: opened } = result;
     if (opened.state === 'already_owned') {
       void refetch();
-      return 'This look is already yours.';
+      return fail('This look is already yours.');
     }
     const url = stripeCheckout(opened.checkoutUrl);
-    if (opened.state !== 'open' || !url) return 'The checkout could not be opened. Try again.';
-    window.location.assign(url.href);
+    if (opened.state !== 'open' || !url)
+      return fail('The checkout could not be opened. Try again.');
+    if (!tab || tab.closed) {
+      // Pop-ups blocked: fall back to this tab.
+      window.location.assign(url.href);
+      return null;
+    }
+    tab.opener = null;
+    tab.location.href = url.href;
+    // Coming back to this tab after paying shows the new ownership.
+    window.addEventListener('focus', () => void refetch(), { once: true });
+    showToast({
+      title: 'Checkout opened in a new tab',
+      body: 'Finish the payment there. This page updates when you come back.',
+    });
     return null;
   };
 

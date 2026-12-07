@@ -279,8 +279,8 @@
   overflow-x: clip;
 }
 
-/* Catalogue-style pages: tight under the topbar rule. */
-.workspace-body > main:has(.shop-page, .obs-settings, .collection-page, .history-page) {
+/* OBS / collection / history: tight under the topbar rule. The shop keeps the normal top space. */
+.workspace-body > main:has(.obs-settings, .collection-page, .history-page) {
   padding-top: 6px;
 }
 

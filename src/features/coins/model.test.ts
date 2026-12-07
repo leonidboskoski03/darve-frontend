@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { coinAmount, ledgerRows, coinTime } from './model';
+import { coinAmount, ledgerRows, coinTime, ledgerLabel } from './model';
 import type { CoinLedgerResponse } from '@/services/coins/index';
 it('keeps large exact coin values, signed changes, zero and unknown distinct', () => {
   expect(coinAmount('9223372036854775807')).toBe('9,223,372,036,854,775,807');
@@ -37,4 +37,32 @@ it('preserves ordered authoritative ledger pages without silently merging overla
 });
 it('formats recorded time with a zone', () => {
   expect(coinTime('2026-11-04T12:00:00.000Z', 'America/Los_Angeles')).toContain('4:00 AM PST');
+});
+it('says what each history entry was for', () => {
+  const base = {
+    id: '00000000-0000-4000-8000-000000000001',
+    revision: 1,
+    balance: '10',
+    createdAt: '2026-12-07T18:10:00.000Z',
+  };
+  expect(
+    ledgerLabel({ ...base, kind: 'mission', delta: '60', mission: 'funding.first_goal' }),
+  ).toEqual({ title: 'First funded challenge', detail: 'Mission reward' });
+  expect(
+    ledgerLabel({
+      ...base,
+      kind: 'redemption',
+      delta: '-50',
+      template: { id: 'stardust', name: 'Stardust' },
+    }).title,
+  ).toBe('Unlocked Stardust');
+  expect(ledgerLabel({ ...base, kind: 'redemption', delta: '-50' }).title).toBe(
+    'Unlocked an overlay look',
+  );
+  expect(ledgerLabel({ ...base, kind: 'adjustment', delta: '1' }).title).toBe(
+    'Added by Darve support',
+  );
+  expect(ledgerLabel({ ...base, kind: 'adjustment', delta: '-1' }).title).toBe(
+    'Removed by Darve support',
+  );
 });

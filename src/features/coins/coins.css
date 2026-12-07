@@ -238,35 +238,30 @@
   font-weight: 650;
 }
 .coins-track--compact .coins-track__item {
-  padding: 0.55rem 0;
-  gap: 0.65rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 0.6rem 0;
+  gap: 0.75rem;
 }
 .coins-track--compact .coins-track__mark {
   width: 1.45rem;
   height: 1.45rem;
-  margin-top: 0.05rem;
+  margin-top: 0;
 }
-.coins-track--compact .coins-track__body {
-  align-items: center;
-}
-.coins-track--compact .coins-track__body h3 {
+.coins-track--compact .coins-track__item h3 {
   margin: 0;
   color: #ececf1;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.coins-track--compact .coins-track__item.is-complete .coins-track__body h3 {
+.coins-track--compact .coins-track__item.is-complete h3 {
   color: #9a9aa3;
 }
-.coins-track--compact .coins-reward {
-  padding: 0.2rem 0.45rem;
-  border-radius: 0.5rem;
+/* Unearned rewards in the list stay plain; same box size keeps every amount aligned. */
+.coins-track--compact .coins-reward:not(.is-earned) {
   background: transparent;
   border-color: transparent;
-}
-.coins-track--compact .coins-reward strong {
-  font-size: 0.875rem;
 }
 .coins-ideas--compact {
   display: grid;
@@ -289,6 +284,29 @@
 .coins-ideas__compact-row span {
   color: #8e8e98;
   font-weight: 500;
+}
+.coins-next {
+  display: grid;
+  gap: 0.7rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #1f1f23;
+}
+.coins-next__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.coins-next__row > p {
+  margin: 0;
+  color: #ececf1;
+  font-size: 0.8125rem;
+}
+.coins-next__row > p strong {
+  font-weight: 600;
+}
+.coins-next__row > p span {
+  color: #8e8e98;
 }
 .coins-ideas__done {
   margin: 0;
@@ -447,40 +465,29 @@
 
 .coins-reward {
   display: grid;
-  grid-template-columns: auto auto;
-  grid-template-rows: auto auto;
-  column-gap: 0.2rem;
-  row-gap: 0.05rem;
-  align-content: start;
-  justify-items: end;
-  min-width: 4.5rem;
-  padding: 0.45rem 0.65rem;
+  row-gap: 0.15rem;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 4.75rem;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
   border-radius: 0.75rem;
   background: #0f0f11;
   border: 1px solid #232328;
   font-variant-numeric: tabular-nums;
 }
 
-.coins-reward__prefix {
-  grid-row: 1;
-  color: #b4b4be;
-  font-size: 0.875rem;
-  font-weight: 650;
-}
-
 .coins-reward strong {
-  grid-row: 1;
   color: #fff;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .coins-reward__unit {
-  grid-column: 1 / -1;
   color: #b4b4be;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -491,7 +498,6 @@
   background: color-mix(in srgb, #a00070 12%, #0f0f11);
 }
 
-.coins-reward.is-earned .coins-reward__prefix,
 .coins-reward.is-earned strong {
   color: #e4a1cd;
 }
@@ -671,10 +677,10 @@
   min-width: 0;
 }
 
-.coins-ledger__when time {
+.coins-ledger__when strong {
   color: #fff;
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: 600;
 }
 
 .coins-ledger__when span {
@@ -726,18 +732,9 @@
     border-top: 1px solid #2a2a2f;
   }
 
-  .coins-track__body,
   .coins-milestone {
     grid-template-columns: 1fr;
     align-items: start;
-  }
-
-  .coins-track__body {
-    display: grid;
-  }
-
-  .coins-reward {
-    justify-self: start;
   }
 }
 

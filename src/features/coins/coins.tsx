@@ -1,4 +1,3 @@
-import { Badge } from '@/design-system/badge';
 import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery, useIsFetching } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
@@ -12,7 +11,14 @@ import {
   type CoinMissionsResponse,
 } from '@/services/coins/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { coinAmount, coinTime, coinProblem, missionDetails, ledgerRows } from './model';
+import {
+  coinAmount,
+  coinTime,
+  coinProblem,
+  missionDetails,
+  ledgerRows,
+  ledgerLabel,
+} from './model';
 import './coins.css';
 
 const accountStates = {
@@ -100,106 +106,101 @@ function Reward({ completed, amount }: { completed: boolean; amount: string | nu
   return (
     <p className={'coins-reward' + (completed ? ' is-earned' : '')}>
       {amount === null ? (
-        <span className="coins-reward__unit">Reward not configured</span>
+        <span className="coins-reward__unit">Not set</span>
       ) : (
         <>
-          <span className="coins-reward__prefix">{completed ? '+' : ''}</span>
-          <strong>{coinAmount(amount)}</strong>
-          <span className="coins-reward__unit"> coins</span>
+          <strong>{(completed ? '+' : '') + coinAmount(amount)}</strong>{' '}
+          <span className="coins-reward__unit">coins</span>
         </>
       )}
     </p>
   );
 }
 
-function MissionState({ completed }: { completed: boolean }) {
-  return (
-    <Badge size="sm" tone={completed ? 'success' : 'neutral'} icon={completed ? Check : undefined}>
-      {completed ? 'Completed' : 'Not completed'}
-    </Badge>
-  );
-}
-
 function Missions({ value }: { value: CoinMissionsResponse }) {
   const mission = (id: MissionId) => value.data.missions.find((item) => item.id === id)!;
   const progress = value.data.progress;
+  // Reached suggestion milestones join the list; only the next one shows progress.
+  const rows = [...firstIds, ...ideaIds.filter((id) => mission(id).completed)];
   const nextIdea = ideaIds.find((id) => !mission(id).completed) ?? null;
   return (
     <>
-      <ul className="coins-track coins-track--compact" aria-label="First milestones">
-        {firstIds.map((id) => {
+      <ul className="coins-track coins-track--compact" aria-label="Milestones">
+        {rows.map((id) => {
           const row = mission(id);
           return (
             <li key={id} className={'coins-track__item' + (row.completed ? ' is-complete' : '')}>
-              <span className="coins-track__mark" aria-hidden="true">
-                {row.completed ? <Check size={14} strokeWidth={2.75} /> : null}
+              <span
+                className="coins-track__mark"
+                role="img"
+                aria-label={row.completed ? 'Completed' : 'Not completed'}
+              >
+                {row.completed ? <Check size={14} strokeWidth={2.75} aria-hidden="true" /> : null}
               </span>
-              <div className="coins-track__body">
-                <h3>{missionDetails[id].title}</h3>
-                <MissionState completed={row.completed} />
-                <Reward
-                  completed={row.completed}
-                  amount={row.completed ? row.earned : row.currentReward}
-                />
-              </div>
+              <h3>{missionDetails[id].title}</h3>
+              <Reward
+                completed={row.completed}
+                amount={row.completed ? row.earned : row.currentReward}
+              />
             </li>
           );
         })}
       </ul>
-      <ul className="coins-milestones" aria-label="Idea milestones">
-        {ideaIds.map((id) => {
-          const row = mission(id);
-          const detail = missionDetails[id];
-          const target = detail.target!;
-          const done = Math.min(progress, target);
-          const status = row.completed ? 'is-complete' : id === nextIdea ? 'is-open' : 'is-locked';
-          return (
-            <li key={id} className={'coins-milestone ' + status}>
-              <div className="coins-milestone__copy">
-                <h3>{detail.title}</h3>
-                <p>{detail.description}</p>
-                <div className="coins-milestone__progress">
-                  <div
-                    className="coins-milestone__track"
-                    role="progressbar"
-                    aria-label={detail.title + ' progress'}
-                    aria-valuemin={0}
-                    aria-valuemax={target}
-                    aria-valuenow={done}
-                  >
-                    <span style={{ width: (done / target) * 100 + '%' }} />
-                  </div>
-                  <span>
-                    {done.toLocaleString('en')} / {target.toLocaleString('en')}
-                  </span>
-                </div>
-              </div>
-              <div className="coins-milestone__result">
-                <MissionState completed={row.completed} />
-                <Reward
-                  completed={row.completed}
-                  amount={row.completed ? row.earned : row.currentReward}
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {nextIdea ? (
+        <NextMilestone
+          title={missionDetails[nextIdea].title}
+          target={missionDetails[nextIdea].target!}
+          progress={progress}
+          reward={mission(nextIdea).currentReward}
+        />
+      ) : (
+        <p className="coins-ideas__done">Every suggestion milestone is reached.</p>
+      )}
       <p className="coins-ideas__note">
-        {progress.toLocaleString('en')} of {value.data.progressCap.toLocaleString('en')} qualifying
-        suggestions recorded. Repeated messages for the same idea from the same viewer in one round
-        count once.
+        Repeated messages for the same idea from the same viewer in one round count once.
       </p>
       <Checked time={value.serverTime} />
     </>
   );
 }
 
-const activityNames = {
-  mission: 'Mission reward',
-  adjustment: 'Staff adjustment',
-  redemption: 'Template redemption',
-};
+function NextMilestone({
+  title,
+  target,
+  progress,
+  reward,
+}: {
+  title: string;
+  target: number;
+  progress: number;
+  reward: string | null;
+}) {
+  const done = Math.min(progress, target);
+  return (
+    <div className="coins-next">
+      <div className="coins-next__row">
+        <p>
+          <strong>Next: {title}</strong>
+          <span>
+            {' · '}
+            {done.toLocaleString('en')} / {target.toLocaleString('en')}
+          </span>
+        </p>
+        <Reward completed={false} amount={reward} />
+      </div>
+      <div
+        className="coins-milestone__track"
+        role="progressbar"
+        aria-label={title + ' progress'}
+        aria-valuemin={0}
+        aria-valuemax={target}
+        aria-valuenow={done}
+      >
+        <span style={{ width: (done / target) * 100 + '%' }} />
+      </div>
+    </div>
+  );
+}
 
 export function Coins({
   session,
@@ -279,11 +280,8 @@ export function Coins({
       </section>
       <section className="coins-block coins-block--light" aria-labelledby="coins-missions-heading">
         <header className="coins-block__head">
-          <h2 id="coins-missions-heading">Missions</h2>
-          <p>
-            One-time rewards are recorded automatically after qualifying activity. New reward
-            settings apply to future activity.
-          </p>
+          <h2 id="coins-missions-heading">Milestones</h2>
+          <p>One-time coin rewards for streaming with Darve, added automatically.</p>
         </header>
         {missions.isPending ? (
           <LoadingState label="Loading coin missions…" />
@@ -296,7 +294,7 @@ export function Coins({
       <section className="coins-history" aria-labelledby="coins-history-heading">
         <header className="coins-block__head">
           <h2 id="coins-history-heading">Coin history</h2>
-          <p>Most recent first. Each balance is the recorded balance after that transaction.</p>
+          <p>Where your coins came from and what you spent them on. Most recent first.</p>
         </header>
         {history.isPending ? (
           <LoadingState label="Loading coin history…" />
@@ -316,8 +314,11 @@ export function Coins({
             {rows.map((row) => (
               <li key={row.id} className="coins-ledger__row">
                 <div className="coins-ledger__when">
-                  <time dateTime={row.createdAt}>{coinTime(row.createdAt)}</time>
-                  <span>{activityNames[row.kind]}</span>
+                  <strong>{ledgerLabel(row).title}</strong>
+                  <span>
+                    {ledgerLabel(row).detail} ·{' '}
+                    <time dateTime={row.createdAt}>{coinTime(row.createdAt)}</time>
+                  </span>
                 </div>
                 <div className="coins-ledger__amounts">
                   <strong className={row.delta.startsWith('-') ? 'is-minus' : 'is-plus'}>

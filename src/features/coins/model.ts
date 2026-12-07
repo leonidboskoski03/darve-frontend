@@ -75,3 +75,21 @@ export function ledgerRows(pages: CoinLedgerResponse[]) {
   }
   return rows;
 }
+
+type LedgerRow = CoinLedgerResponse['data']['items'][number];
+/** What a coin history entry was for, in words a creator understands. */
+export function ledgerLabel(row: LedgerRow): { title: string; detail: string } {
+  if (row.kind === 'mission')
+    return {
+      title: row.mission ? missionDetails[row.mission].title : 'Mission completed',
+      detail: 'Mission reward',
+    };
+  if (row.kind === 'redemption')
+    return {
+      title: row.template ? 'Unlocked ' + row.template.name : 'Unlocked an overlay look',
+      detail: 'Spent on an overlay look',
+    };
+  return row.delta.startsWith('-')
+    ? { title: 'Removed by Darve support', detail: 'Balance correction' }
+    : { title: 'Added by Darve support', detail: 'Balance correction' };
+}

@@ -138,19 +138,22 @@ test('shows six real-contract mission states and exact paginated history', async
   await page.goto(base);
   await expect(page.getByRole('heading', { name: 'Your balance', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to Shop' })).toHaveAttribute('href', '/shop');
-  const missions = page.getByRole('region', { name: 'Missions' });
-  await expect(missions.getByRole('listitem')).toHaveCount(6);
-  await expect(missions.getByText('Completed', { exact: true })).toHaveCount(2);
+  // Three first milestones plus the reached 10-suggestion one; the next one shows progress.
+  const missions = page.getByRole('region', { name: 'Milestones' });
+  await expect(missions.getByRole('listitem')).toHaveCount(4);
+  await expect(missions.getByRole('img', { name: 'Completed', exact: true })).toHaveCount(2);
   await expect(missions.getByText('0 coins', { exact: true })).toBeVisible();
   await expect(missions.getByText('+20 coins', { exact: true })).toBeVisible();
+  await expect(missions.getByText('Next: 100 qualifying suggestions')).toBeVisible();
   await expect(
-    page.getByRole('progressbar', { name: '10 qualifying suggestions progress' }),
-  ).toHaveAttribute('aria-valuenow', '10');
+    page.getByRole('progressbar', { name: '100 qualifying suggestions progress' }),
+  ).toHaveAttribute('aria-valuenow', '11');
   const history = page.getByRole('list', { name: 'Recorded coin activity' });
   await expect(history.getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Load more history' }).click();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText('+20', { exact: true })).toBeVisible();
+  await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(2);
   expect(state.reads.some((r) => r.includes('cursor=private-opaque-page'))).toBe(true);
   expect(page.url()).not.toContain('opaque');
   expect(state.mutations).toEqual([]);
@@ -172,7 +175,7 @@ test('unconfigured rewards, confirmed zero and empty history stay distinct', asy
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
   ).toHaveText(['0 coins', '0 coins']);
-  await expect(page.getByText('Reward not configured', { exact: true })).toHaveCount(6);
+  await expect(page.getByText('Not set', { exact: true })).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'No coin activity yet' })).toBeVisible();
 });
 test('pending and unknown available coins never become an available zero', async ({ page }) => {

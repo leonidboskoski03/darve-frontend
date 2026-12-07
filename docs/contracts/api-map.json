@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "d91b1d6dc237715924779475bd9c2b8713634650",
-  "status": "Adds buying a look by card in Stripe test mode: staff cash prices (POST /admin/v1/coins/templates/:id/cash-prices), creator purchases (POST /api/templates/:id/purchases, GET /api/template-purchases/:id); catalogue entries carry cashPrice.",
+  "sourceRevision": "f9bdebb309a0693c197c220fe0f895b24a3fa137",
+  "status": "Creator coin history entries (GET /api/coins/ledger) may carry mission (mission id) or template {id,name} saying what the entry was for; no new operations.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
