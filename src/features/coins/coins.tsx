@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
 import { ContentState } from '@/design-system/content-state';
@@ -225,8 +225,21 @@ export function Coins({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const rows = ledgerRows(history.data?.pages ?? []);
-  const reloadHistory = () => {
+  const pages = history.data?.pages ?? [];
+  // Every loaded page is still checked together, so overlaps are never hidden.
+  const rows = ledgerRows(pages);
+  const [pageIndex, setPageIndex] = useState(0);
+  const page = Math.min(pageIndex, Math.max(pages.length - 1, 0));
+  const shown = pages[page]?.data.items ?? [];
+  const hasNext = page < pages.length - 1 || Boolean(history.hasNextPage);
+  const nextPage = () => {
+    if (page < pages.length - 1) return setPageIndex(page + 1);
+    void history.fetchNextPage().then((result) => {
+      if (!result.isError) setPageIndex(page + 1);
+    });
+  };
+  const firstPage = () => {
+    setPageIndex(0);
     void snapshot.scope.queryClient.resetQueries({ queryKey: historyKey, exact: true });
   };
   return (
@@ -290,7 +303,7 @@ export function Coins({
           </ContentState>
         ) : (
           <ol className="coins-ledger" aria-label="Recorded coin activity">
-            {rows.map((row) => (
+            {shown.map((row) => (
               <li key={row.id} className="coins-ledger__row">
                 <div className="coins-ledger__when">
                   <strong>{ledgerLabel(row).title}</strong>
@@ -309,22 +322,37 @@ export function Coins({
             ))}
           </ol>
         )}
-        <div className="coins-history__actions">
-          <Button tone="secondary" onClick={reloadHistory} disabled={history.isFetching}>
-            Reload history
-          </Button>
-          {history.hasNextPage && rows !== null && !history.isError && (
-            <Button
-              tone="secondary"
-              disabled={history.isFetching || history.isError}
-              onClick={() => {
-                void history.fetchNextPage();
-              }}
-            >
-              {history.isFetchingNextPage ? 'Loading more history…' : 'Load more history'}
+        {rows === null || history.isError ? (
+          <div className="coins-history__actions">
+            <Button tone="secondary" onClick={firstPage} disabled={history.isFetching}>
+              Back to the first page
             </Button>
-          )}
-        </div>
+          </div>
+        ) : hasNext || page > 0 ? (
+          <nav className="coins-pager" aria-label="Coin history pages">
+            <button
+              type="button"
+              className="coins-pager__arrow"
+              aria-label="Newer entries"
+              disabled={page === 0 || history.isFetching}
+              onClick={() => setPageIndex(page - 1)}
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <span className="coins-pager__label" aria-live="polite">
+              {history.isFetchingNextPage ? 'Loading…' : 'Page ' + (page + 1)}
+            </span>
+            <button
+              type="button"
+              className="coins-pager__arrow"
+              aria-label="Older entries"
+              disabled={!hasNext || history.isFetching}
+              onClick={nextPage}
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </nav>
+        ) : null}
       </section>
     </div>
   );

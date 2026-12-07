@@ -42,7 +42,7 @@ export function coinProblem(error: unknown) {
   if (error instanceof CoinReadError) {
     if (error.failure.status === 404) return 'Coin information is unavailable on this server.';
     if (error.failure.status === 400)
-      return 'This history link has expired or changed. Reload history from the start.';
+      return 'This history page has expired or changed. Go back to the first page.';
     if (error.failure.status === 429)
       return 'Too many requests. Wait before refreshing coin information.';
     if (
