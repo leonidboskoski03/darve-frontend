@@ -1,6 +1,6 @@
 import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
-import { LayoutTemplate, Check, Sparkles, FlaskConical } from 'lucide-react';
+import { LayoutTemplate, Check, Sparkles } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -396,9 +396,6 @@ function BuyPanel({
           >
             {buying ? 'Opening checkout…' : 'Buy · ' + euroAmount(cash.amountMinor)}
           </Button>
-          <Badge size="sm" tone="warning" icon={FlaskConical} className="shop-product__test">
-            Test payments only
-          </Badge>
           {buyError ? (
             <p className="shop-product__note" role="alert">
               {buyError}

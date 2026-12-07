@@ -77,7 +77,8 @@
   display: block;
   width: 100%;
   margin: 0;
-  padding: 0.85rem 0.85rem 0;
+  /* Same space below the preview as above it, so the overlay is never cut off. */
+  padding: 0.85rem;
   background: #080809;
 }
 
@@ -514,10 +515,6 @@
 }
 
 /* B15-08: card purchases (Stripe test mode only). */
-.shop-product__test {
-  align-self: flex-start;
-}
-
 .shop-purchase {
   display: flex;
   flex-wrap: wrap;
