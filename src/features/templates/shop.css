@@ -316,6 +316,12 @@
   border: 1px solid #2a2a30;
 }
 
+.shop-product__moments .ds-segment__thumb {
+  top: 0.3rem;
+  bottom: 0.3rem;
+  border-radius: 0.65rem;
+}
+
 .shop-product__moments .ds-segment__btn {
   min-height: 2.35rem;
   border-radius: 0.65rem;

@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
+import { SegmentedControl } from '@/design-system/segmented-control';
 import { NavigationLink } from '@/design-system/navigation-link';
 import { PageIntro } from '@/design-system/page-intro';
 import { StatusBadge } from '@/design-system/status-badge';
@@ -435,23 +436,13 @@ function ProductPage({
               onPrepareError={setPrepareError}
             />
           </div>
-          <div
-            className="ds-segment shop-product__moments"
-            role="group"
-            aria-label="Preview moment"
-          >
-            {shopScenes.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className="ds-segment__btn"
-                aria-pressed={scene === id}
-                onClick={() => setScene(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Preview moment"
+            className="shop-product__moments"
+            options={momentOptions}
+            value={scene}
+            onChange={setScene}
+          />
         </div>
       </div>
       <RedemptionDialog client={client} state={state} />
@@ -516,6 +507,8 @@ function RedemptionDialog({ client, state }: { client: TemplateClient; state: Re
     </Dialog>
   );
 }
+
+const momentOptions = shopScenes.map(({ id, label }) => ({ value: id, label }));
 
 /** Card-shaped placeholders in the grid's own layout, so the page does not jump on load. */
 function ShopSkeleton() {

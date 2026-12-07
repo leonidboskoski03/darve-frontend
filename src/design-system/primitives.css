@@ -216,6 +216,32 @@
   outline: 2px solid color-mix(in srgb, var(--color-focus) 80%, transparent);
   outline-offset: 1px;
 }
+/* SegmentedControl: one highlight slides under the selected option. */
+.ds-segment {
+  position: relative;
+  isolation: isolate;
+}
+.ds-segment--block {
+  display: grid;
+  width: 100%;
+}
+.ds-segment__thumb {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  z-index: -1;
+  border-radius: calc(var(--radius-medium) - 2px);
+  background: var(--color-brand-subtle);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 40%, transparent);
+  transition:
+    transform var(--motion-standard) var(--ease-out),
+    width var(--motion-standard) var(--ease-out);
+}
+.ds-segment--thumb .ds-segment__btn[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
 
 /* ── Cards / panels ────────────────────────────────────────────────────── */
 .ds-panel {
@@ -587,7 +613,8 @@ html:has(.ds-dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   .ds-control,
   .ds-input,
-  .ds-segment__btn {
+  .ds-segment__btn,
+  .ds-segment__thumb {
     transition: none;
   }
   .ds-spinner,

@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
 import { Button } from '@/design-system/button';
+import { SegmentedControl } from '@/design-system/segmented-control';
+
+const historyOptions = [
+  { value: 'all', label: 'All retained history' },
+  { value: 'open', label: 'Open funding windows' },
+] as const;
 import {
   createReportingClient,
   moneyText,
@@ -61,20 +67,12 @@ export function History({
         </p>
       </header>
       <div className="report-actions">
-        <Button
-          tone={!current ? 'primary' : 'secondary'}
-          aria-pressed={!current}
-          onClick={() => onFilters(false, filter)}
-        >
-          All retained history
-        </Button>
-        <Button
-          tone={current ? 'primary' : 'secondary'}
-          aria-pressed={current}
-          onClick={() => onFilters(true, filter)}
-        >
-          Open funding windows
-        </Button>
+        <SegmentedControl
+          label="Show history"
+          options={historyOptions}
+          value={current ? 'open' : 'all'}
+          onChange={(value) => onFilters(value === 'open', filter)}
+        />
         <Button
           tone="secondary"
           busy={query.isFetching}

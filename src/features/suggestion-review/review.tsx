@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Pin, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { SegmentedControl } from '@/design-system/segmented-control';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import {
   createSuggestionClient,
@@ -19,6 +20,13 @@ import { ChallengeStatus } from './challenge';
 import { AcceptanceStatus } from './acceptance-status';
 import { RoundChatStatus } from './chat-status';
 import './review.css';
+
+const ideaFilterOptions = [
+  { value: 'all', label: 'All safe' },
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'pinned', label: 'Pinned' },
+  { value: 'dismissed', label: 'Dismissed' },
+] as const;
 export type ReviewFilter = 'all' | 'recommended' | 'pinned' | 'dismissed';
 const states: Record<string, string> = {
   pending: 'Ideas are waiting for analysis.',
@@ -239,16 +247,12 @@ export function SuggestionReview({
             </p>
           )}
           <nav className="review-filters" aria-label="Idea filters">
-            {(['all', 'recommended', 'pinned', 'dismissed'] as const).map((value) => (
-              <Button
-                key={value}
-                tone={value === filter ? 'primary' : 'secondary'}
-                aria-pressed={value === filter}
-                onClick={() => onFilter(value)}
-              >
-                {value === 'all' ? 'All safe' : value[0]!.toUpperCase() + value.slice(1)}
-              </Button>
-            ))}
+            <SegmentedControl
+              label="Show ideas"
+              options={ideaFilterOptions}
+              value={filter}
+              onChange={onFilter}
+            />
           </nav>
           {listNotice && !disposition.error && <p role="status">{listNotice}</p>}
           {disposition.error && (
