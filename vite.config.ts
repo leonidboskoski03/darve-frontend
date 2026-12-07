@@ -72,6 +72,7 @@ export default defineConfig(({ mode }) => {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           overlay: fileURLToPath(new URL('./overlay.html', import.meta.url)),
           'template-preview': fileURLToPath(new URL('./template-preview.html', import.meta.url)),
+          'checkout-return': fileURLToPath(new URL('./checkout-return.html', import.meta.url)),
         },
       },
     },

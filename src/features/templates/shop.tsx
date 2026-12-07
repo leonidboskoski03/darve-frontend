@@ -51,7 +51,11 @@ import {
   type ShopFamily,
   type ShopScene,
 } from './shop-model';
-import { announcePurchase, listenForPurchases, type PurchaseReturn } from './purchase-channel';
+import {
+  announcePurchase,
+  listenForPurchases,
+  type PurchaseReturn,
+} from '@/shared/purchase-channel';
 import './shop.css';
 
 const CARD_WIDTH = 960;
