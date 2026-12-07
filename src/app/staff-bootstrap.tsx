@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ClientNavigation } from '@/routes/client-navigation';
 import { RouterProvider } from 'react-router-dom';
+import { Toaster } from '@/design-system/toast';
 import { createStaffRouter } from '@/routes/staff';
 import {
   createStaffAccess,
@@ -58,6 +59,7 @@ export function mountStaffAccess(configuration: {
     <StrictMode>
       <ClientNavigation>
         <RouterProvider router={router} />
+        <Toaster />
       </ClientNavigation>
     </StrictMode>,
   );

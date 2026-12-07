@@ -366,25 +366,83 @@
 }
 
 /* ── Toast ─────────────────────────────────────────────────────────────── */
-.ds-toast {
+.ds-toaster {
   position: fixed;
   right: var(--space-4);
   bottom: var(--space-4);
   z-index: var(--layer-toast);
-  display: inline-flex;
-  align-items: center;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.ds-toaster ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-toast {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-3);
-  min-height: 2.75rem;
-  max-width: min(22rem, calc(100vw - 2rem));
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border: 1px solid var(--color-border-strong);
+  border-left: 3px solid var(--toast-accent, var(--color-border-strong));
   border-radius: var(--radius-medium);
   background: var(--color-overlay);
   color: var(--color-text);
   box-shadow: var(--shadow-lift);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  pointer-events: auto;
   animation: ds-toast-in var(--motion-standard) var(--ease-out);
+}
+.ds-toast--success {
+  --toast-accent: var(--color-success);
+}
+.ds-toast--error {
+  --toast-accent: var(--color-danger);
+}
+.ds-toast__icon {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--toast-accent, var(--color-muted));
+}
+.ds-toast__text {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.ds-toast__text p {
+  margin: 0;
+}
+.ds-toast__title {
+  font-weight: var(--font-weight-medium);
+}
+.ds-toast__body {
+  color: var(--color-muted);
+}
+.ds-toast__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.15rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.ds-toast__close:hover {
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+.ds-toast__close:focus-visible {
+  outline: 2px solid var(--color-focus, currentColor);
+  outline-offset: 1px;
 }
 @keyframes ds-toast-in {
   from {
@@ -395,6 +453,47 @@
     opacity: 1;
     transform: none;
   }
+}
+@media (max-width: 40rem) {
+  .ds-toaster {
+    right: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+  }
+}
+
+/* ── Skeleton ──────────────────────────────────────────────────────────── */
+.ds-skeleton {
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  border-radius: var(--radius-small);
+  background: linear-gradient(
+    90deg,
+    var(--color-raised) 0%,
+    color-mix(in srgb, var(--color-raised) 60%, #fff) 50%,
+    var(--color-raised) 100%
+  );
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.4s ease-in-out infinite;
+}
+.ds-skeleton--block {
+  height: 6rem;
+  border-radius: var(--radius-medium);
+}
+.ds-skeleton--pill {
+  height: 1.75rem;
+  border-radius: 999px;
+}
+.ds-skeleton--circle {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+.ds-skeleton-rows {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 /* ── Dialog ────────────────────────────────────────────────────────────── */
@@ -493,6 +592,7 @@ html:has(.ds-dialog[open]) {
   }
   .ds-spinner,
   .ds-loading__skeleton span,
+  .ds-skeleton,
   .ds-toast,
   .ds-dialog {
     animation: none;

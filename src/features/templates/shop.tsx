@@ -12,7 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
-import { LoadingState } from '@/design-system/loading-state';
+import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
 import { NavigationLink } from '@/design-system/navigation-link';
 import { PageIntro } from '@/design-system/page-intro';
 import { StatusBadge } from '@/design-system/status-badge';
@@ -517,6 +517,29 @@ function RedemptionDialog({ client, state }: { client: TemplateClient; state: Re
   );
 }
 
+/** Card-shaped placeholders in the grid's own layout, so the page does not jump on load. */
+function ShopSkeleton() {
+  return (
+    <SkeletonGroup label="Checking the catalogue…" className="shop-grid shop-grid--loading">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="shop-card" aria-hidden="true">
+          <div className="shop-card__media">
+            <div className="shop-preview" />
+          </div>
+          <div className="shop-card__body">
+            <div className="shop-card__copy shop-skeleton__copy">
+              <Skeleton width="3.5rem" height="0.6rem" />
+              <Skeleton width="7rem" height="1rem" />
+              <Skeleton width="5.5rem" height="0.7rem" />
+            </div>
+            <Skeleton shape="pill" width="4.5rem" />
+          </div>
+        </div>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
 /** True while a purchase is recorded but its ownership or coins are not verified yet. */
 function verifying(resources: TemplateResources | undefined) {
   return (
@@ -581,7 +604,7 @@ export function Shop({
       <div className="shop-page">
         <PageIntro level={1} title="Catalogue" actions={balance} />
         {query.isPending ? (
-          <LoadingState label="Checking the catalogue…" />
+          <ShopSkeleton />
         ) : (
           <div role="alert">
             <p>The catalogue and your coins could not be checked.</p>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/button';
 import { Panel } from '@/design-system/panel';
+import { showToast } from '@/design-system/toast-store';
 import {
   resolveOverlayTemplate,
   resolvePaletteDescriptor,
@@ -97,6 +98,15 @@ export function TemplateSelection({
       ) &&
       supportedTemplate(item.id, item.assetVersion, item.palette),
   );
+  // Remember the name while the request runs; the confirmed state no longer carries it.
+  const pendingName = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.attempt) pendingName.current = state.attempt.name;
+    if (state.phase === 'confirmed' && pendingName.current) {
+      showToast({ title: 'OBS updated', body: pendingName.current + ' is now on your overlay.' });
+      pendingName.current = null;
+    }
+  }, [state]);
   const current = value ? resolveOverlayTemplate(resolvePaletteDescriptor(value.data)) : null;
   return (
     <Panel

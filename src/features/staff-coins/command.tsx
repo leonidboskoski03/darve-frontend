@@ -1,7 +1,26 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/design-system/button';
+import { showToast } from '@/design-system/toast-store';
 import { StaffCoinError, type StaffCoinClient } from '@/services/staff-coins/index';
 import { staffCoinMessage } from './model';
+const recordedTitles: Partial<Record<string, string>> = {
+  configured: 'Rewards saved',
+  priced: 'Price saved',
+  hidden: 'Look hidden',
+  shown: 'Look shown',
+  palette_added: 'Colour added',
+  fee_recorded: 'Fee saved',
+  synchronization_pending: 'Adjustment recorded',
+};
+function recordedToast(outcome: string | null) {
+  return {
+    title: (outcome && recordedTitles[outcome]) || 'Change saved',
+    body:
+      outcome === 'synchronization_pending'
+        ? 'The balance updates once it is synchronized.'
+        : 'The latest values are loading below.',
+  };
+}
 export function Command({ client, refresh }: { client: StaffCoinClient; refresh: () => void }) {
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot),
     [confirmed, setConfirmed] = useState(false),
@@ -13,6 +32,9 @@ export function Command({ client, refresh }: { client: StaffCoinClient; refresh:
   useEffect(() => {
     if (['recorded', 'rejected', 'uncertain'].includes(state.phase)) refresh();
   }, [state.phase, refresh]);
+  useEffect(() => {
+    if (state.phase === 'recorded') showToast(recordedToast(state.outcome));
+  }, [state.phase, state.outcome]);
   useEffect(() => {
     if (!state.error) return;
     const delay = client.retryDelay();

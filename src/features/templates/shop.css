@@ -513,3 +513,9 @@
     transition: none;
   }
 }
+
+.shop-skeleton__copy {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}

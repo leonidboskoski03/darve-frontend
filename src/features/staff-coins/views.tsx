@@ -1,3 +1,4 @@
+import { SkeletonRows } from '@/design-system/skeleton';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -47,7 +48,7 @@ export function Configuration({
       />
     );
   if (!read.data || read.isFetching)
-    return <p role="status">Reading reward configuration and history…</p>;
+    return <SkeletonRows label="Reading reward configuration and history…" />;
   const { current, history } = read.data;
   return (
     <>
@@ -119,7 +120,7 @@ export function Account({
       />
     );
   if (!read.data || read.isFetching)
-    return <p role="status">Reading the current creator account…</p>;
+    return <SkeletonRows label="Reading the current creator account…" />;
   const { current, history } = read.data;
   return (
     <>
@@ -200,7 +201,8 @@ export function Prices({
         refresh={() => void read.refetch()}
       />
     );
-  if (!read.data || read.isFetching) return <p role="status">Reading available template prices…</p>;
+  if (!read.data || read.isFetching)
+    return <SkeletonRows label="Reading available template prices…" />;
   const { catalogue, history } = read.data,
     item = catalogue.find((row) => row.id === template);
   // One price per look: colours follow their family's default template.
@@ -356,7 +358,7 @@ export function Fees({
         refresh={() => void read.refetch()}
       />
     );
-  if (!read.data || read.isFetching) return <p role="status">Reading the fee agreement…</p>;
+  if (!read.data || read.isFetching) return <SkeletonRows label="Reading the fee agreement…" />;
   const current = read.data.items[0] ?? null;
   return (
     <>
