@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -29,6 +30,7 @@ import { Outcome, Review } from './redemption';
 import { redemptionTitle } from './redemption-title';
 import {
   ownership,
+  gridPreviewUrl,
   previewUrl,
   shopFamilies,
   shopScenes,
@@ -42,37 +44,25 @@ const CARD_WIDTH = 960;
 const CARD_HEIGHT = 236;
 
 /**
- * One isolated preview frame. The frame boots once; later template or moment changes are
- * sent as messages so the card crossfades instead of reloading. It fades in once the
- * frame reports its first paint, and `delay` staggers start-up across the catalogue.
+ * The product page's isolated preview frame. It boots once; later colour or moment changes
+ * are sent as messages so the card crossfades instead of reloading, and it fades in once
+ * the frame reports its first paint.
  */
-/** Gap between catalogue frames starting, so cards appear one by one. */
-const STAGGER_MS = 110;
-
 function Preview({
   templateId,
   scene,
   className,
-  delay = 0,
 }: {
   templateId: string;
   scene: ShopScene;
   className?: string;
-  delay?: number;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [scale, setScale] = useState(0.25);
   const [src] = useState(() => previewUrl(templateId, scene));
-  const [started, setStarted] = useState(delay <= 0);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (started) return;
-    const timer = window.setTimeout(() => setStarted(true), delay);
-    return () => window.clearTimeout(timer);
-  }, [delay, started]);
-  useEffect(() => {
-    if (!started) return;
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: unknown } | null;
       if (
@@ -89,7 +79,7 @@ function Preview({
       window.removeEventListener('message', onMessage);
       window.clearTimeout(fallback);
     };
-  }, [started]);
+  }, []);
   useEffect(() => {
     if (!ready) return;
     frameRef.current?.contentWindow?.postMessage(
@@ -114,22 +104,20 @@ function Preview({
       ref={shellRef}
       data-ready={ready ? 'true' : undefined}
     >
-      {started && (
-        <iframe
-          ref={frameRef}
-          className="shop-preview__frame"
-          src={src}
-          title="Overlay preview"
-          loading="lazy"
-          tabIndex={-1}
-          aria-hidden="true"
-          style={{
-            width: CARD_WIDTH,
-            height: CARD_HEIGHT,
-            transform: `scale(${scale})`,
-          }}
-        />
-      )}
+      <iframe
+        ref={frameRef}
+        className="shop-preview__frame"
+        src={src}
+        title="Overlay preview"
+        loading="lazy"
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{
+          width: CARD_WIDTH,
+          height: CARD_HEIGHT,
+          transform: `scale(${scale})`,
+        }}
+      />
     </div>
   );
 }
@@ -139,16 +127,111 @@ function priceLabel(option: ShopColourOption, owned: boolean) {
   return option.item.amount === null ? 'Price not set' : coinAmount(option.item.amount) + ' coins';
 }
 
+type Slot = { key: string; templateId: string; x: number; y: number; width: number };
+
+/**
+ * Catalogue previews: one transparent frame laid over the whole grid draws every card at
+ * its slot, so the overlay app boots once rather than once per card. Same-origin frames
+ * share this page's main thread, so one boot is much faster than many.
+ */
+function CatalogueFrame({
+  grid,
+  layoutKey,
+}: {
+  grid: RefObject<HTMLElement | null>;
+  layoutKey: string;
+}) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== frameRef.current?.contentWindow
+      )
+        return;
+      const type = (event.data as { type?: unknown } | null)?.type;
+      if (type === 'darve-preview-hello') setListening(true);
+      if (type === 'darve-preview-ready') setReady(true);
+    };
+    window.addEventListener('message', onMessage);
+    // Never leave the grid shimmering if the ready message is lost.
+    const fallback = window.setTimeout(() => setReady(true), 6000);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(fallback);
+    };
+  }, []);
+  useEffect(() => {
+    const host = grid.current;
+    if (!host) return;
+    host.classList.toggle('is-ready', ready);
+  }, [grid, ready]);
+  useLayoutEffect(() => {
+    const host = grid.current;
+    if (!host || !listening) return;
+    let frame = 0;
+    const send = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const origin = host.getBoundingClientRect();
+        // The overlay's own layout responds to its viewport width, so the frame keeps a
+        // viewport at least one card wide and is scaled down on narrow screens.
+        const fit = Math.min(1, origin.width / CARD_WIDTH) || 1;
+        const element = frameRef.current;
+        if (element) {
+          element.style.width = origin.width / fit + 'px';
+          element.style.height = origin.height / fit + 'px';
+          element.style.transform = fit < 1 ? `scale(${fit})` : '';
+        }
+        const cards: Slot[] = [];
+        host.querySelectorAll<HTMLElement>('[data-preview-slot]').forEach((slot) => {
+          const box = slot.getBoundingClientRect();
+          if (box.width <= 0) return;
+          cards.push({
+            key: slot.dataset.previewSlot!,
+            templateId: slot.dataset.previewTemplate!,
+            x: (box.left - origin.left) / fit,
+            y: (box.top - origin.top) / fit,
+            width: box.width / fit,
+          });
+        });
+        frameRef.current?.contentWindow?.postMessage(
+          { type: 'darve-preview-grid', cards },
+          window.location.origin,
+        );
+      });
+    };
+    send();
+    const observer = new ResizeObserver(send);
+    observer.observe(host);
+    host.querySelectorAll('[data-preview-slot]').forEach((slot) => observer.observe(slot));
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, [grid, listening, layoutKey]);
+  return (
+    <iframe
+      ref={frameRef}
+      className="shop-grid__frame"
+      src={gridPreviewUrl}
+      title="Overlay previews"
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  );
+}
+
 function ProductCard({
   family,
   resources,
   onOpen,
-  order = 0,
 }: {
   family: ShopFamily;
   resources: TemplateResources;
   onOpen: () => void;
-  order?: number;
 }) {
   const cover = family.colours[0]!;
   const owned = family.colours.some((value) => ownership(resources, value.item) === 'owned');
@@ -157,7 +240,12 @@ function ProductCard({
     <article className="shop-card">
       <button type="button" className="shop-card__hit" onClick={onOpen}>
         <div className="shop-card__media">
-          <Preview templateId={cover.item.id} scene="auto" delay={order * STAGGER_MS} />
+          {/* Drawn by CatalogueFrame, which lays one frame over the grid. */}
+          <div
+            className="shop-preview"
+            data-preview-slot={family.id}
+            data-preview-template={cover.item.id}
+          />
         </div>
         <div className="shop-card__body">
           <div className="shop-card__copy">
@@ -218,7 +306,7 @@ function BuyPanel({
   if (owned === 'synchronization_pending')
     return (
       <p className="shop-product__note" role="status">
-        Unlock recorded. Checking ownership automatically — no new unlock is needed.
+        Unlocking… this usually takes a few seconds.
       </p>
     );
   const block = redemptionBlock(resources, item);
@@ -384,7 +472,13 @@ function RedemptionDialog({ client, state }: { client: TemplateClient; state: Re
   return (
     <Dialog
       open={open}
-      title={redemptionTitle(state)}
+      title={
+        state.phase === 'review'
+          ? 'Unlock this look?'
+          : state.phase === 'confirmed'
+            ? 'Unlocked'
+            : redemptionTitle(state)
+      }
       description={
         attempt
           ? `${attempt.name} · ${coinAmount(attempt.input.amount)} coins`
@@ -469,6 +563,9 @@ export function Shop({
   }, [state.phase, settled, client]);
   const data = !query.isError ? query.data : undefined;
   const families = useMemo(() => (data ? shopFamilies(data.catalogue.data.templates) : []), [data]);
+  const gridRef = useRef<HTMLElement>(null);
+  // Re-send card slots to the catalogue frame whenever the set of cards changes.
+  const slotKey = families.map((family) => family.id + ':' + family.colours[0]!.item.id).join('|');
   const open = families.find((family) => family.id === selected) ?? null;
   const busy = query.isFetching || state.phase === 'sending';
 
@@ -519,11 +616,11 @@ export function Shop({
             </p>
           )}
           {families.length ? (
-            <section className="shop-grid" aria-label="Catalogue">
-              {families.map((family, index) => (
+            <section className="shop-grid" aria-label="Catalogue" ref={gridRef}>
+              <CatalogueFrame grid={gridRef} layoutKey={slotKey} />
+              {families.map((family) => (
                 <ProductCard
                   key={family.id}
-                  order={index}
                   family={family}
                   resources={data}
                   onOpen={() => onSelect(family.id)}

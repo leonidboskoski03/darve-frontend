@@ -49,6 +49,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
+      // Transform the shop preview frame up front so the first shop visit is not cold.
+      warmup: { clientFiles: ['./src/app/template-preview-main.tsx'] },
       fs: {
         deny: [
           '.env',

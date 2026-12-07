@@ -6,8 +6,7 @@ import { catalogueTemplate } from '@/entities/overlay-template/index';
 import { redemptionTitle } from './redemption-title';
 import './templates.css';
 
-export const displayNotice =
-  'OBS display support pending. This template cannot currently be used in the Darve OBS display.';
+export const displayNotice = "OBS display support pending. This look can't be shown on stream yet.";
 export function Review({
   client,
   state,
@@ -31,12 +30,15 @@ export function Review({
   }, [state.phase, state.retryAt]);
   const attempt = state.attempt;
   if (!attempt) return null;
+  const supported =
+    attempt.templateId === 'standalone' ||
+    !!catalogueTemplate(attempt.templateId, attempt.assetVersion);
   const pending = state.phase === 'pending',
     uncertain = state.phase === 'uncertain',
     sending = state.phase === 'sending';
   return (
     <section
-      className="template-review"
+      className={'template-review' + (bare ? ' template-review--bare' : '')}
       aria-labelledby={bare ? undefined : 'redemption-heading'}
       aria-busy={sending}
     >
@@ -50,32 +52,22 @@ export function Review({
           <strong>{attempt.name}</strong> · {coinAmount(attempt.input.amount)} coins
         </p>
       )}
-      {attempt.templateId !== 'standalone' && (
-        <p className="templates-warning">
-          {catalogueTemplate(attempt.templateId, attempt.assetVersion)
-            ? 'This build includes the card design. Availability and its verified descriptor are rechecked when selected.'
-            : displayNotice}
-        </p>
-      )}
+      {!supported && <p className="templates-warning">{displayNotice}</p>}
       {pending ? (
         <p role="status">
           {bare
-            ? 'The request was recorded. Checking ownership automatically — this usually takes a few seconds.'
-            : 'The request was recorded. Refresh ownership to check verification. Do not start a replacement redemption.'}
+            ? 'Unlocking… this usually takes a few seconds.'
+            : 'Unlock recorded. Refresh ownership in a moment to check it. No need to unlock again.'}
         </p>
       ) : (
         <>
           {uncertain && (
             <p role="alert">
-              Keep this page open. The result could not be confirmed. Refresh ownership, or
-              deliberately retry only this same reviewed request. Do not start a replacement
-              redemption.
+              We couldn&apos;t confirm this yet. Keep this page open, then refresh ownership or
+              retry this same unlock. Don&apos;t start a new one.
             </p>
           )}
-          <p>
-            Ownership is permanent for this template, including future versions. Availability and
-            OBS display support are separate. Coins are not a payment or cash balance.
-          </p>
+          <p>Yours for good, including future updates. Coins aren&apos;t real money.</p>
           <label className="template-confirmation">
             <input
               type="checkbox"
@@ -84,8 +76,8 @@ export function Review({
               onChange={(event) => setConfirmed(event.target.checked)}
             />
             <span>
-              I reviewed the {coinAmount(attempt.input.amount)} coin cost and understand the current
-              OBS display limitation.
+              I reviewed the cost: spend {coinAmount(attempt.input.amount)} coins
+              {supported ? '.' : ", knowing it can't be shown on stream yet."}
             </span>
           </label>
           <div className="templates-actions">
@@ -95,7 +87,13 @@ export function Review({
                 void client.redeem(confirmed).catch(() => undefined);
               }}
             >
-              {sending ? 'Submitting…' : uncertain ? 'Retry same redemption' : 'Confirm redemption'}
+              {sending
+                ? 'Submitting…'
+                : uncertain
+                  ? 'Retry same redemption'
+                  : bare
+                    ? 'Unlock · ' + coinAmount(attempt.input.amount) + ' coins'
+                    : 'Confirm redemption'}
             </Button>
             {state.phase === 'review' && (
               <Button
@@ -107,14 +105,12 @@ export function Review({
                   );
                 }}
               >
-                Cancel review
+                {bare ? 'Cancel' : 'Cancel review'}
               </Button>
             )}
           </div>
           {uncertain && now < state.retryAt && (
-            <p role="status">
-              Wait {Math.ceil((state.retryAt - now) / 1000)} seconds before retrying this request.
-            </p>
+            <p role="status">You can retry in {Math.ceil((state.retryAt - now) / 1000)} seconds.</p>
           )}
         </>
       )}
@@ -130,7 +126,7 @@ export function Outcome({ state, bare = false }: { state: RedemptionState; bare?
   const price = state.error?.code === 'PRICE_CHANGED';
   return (
     <section
-      className="template-result"
+      className={'template-result' + (bare ? ' template-result--bare' : '')}
       aria-labelledby={bare ? undefined : 'template-result-heading'}
     >
       {!bare && (
@@ -140,10 +136,10 @@ export function Outcome({ state, bare = false }: { state: RedemptionState; bare?
       )}
       <p role="status">
         {state.phase === 'confirmed'
-          ? 'The backend confirms ownership. Coin history shows recorded coin activity. OBS availability is shown separately.'
+          ? 'Pick it on the Overlay page to use it on stream.'
           : price
-            ? 'No replacement request was sent. Refresh the catalogue and review its current price before confirming again.'
-            : 'The server rejected this request. Refresh current coins, ownership and availability before making a new review.'}
+            ? 'The price changed. Check the new price, then try again.'
+            : "This unlock didn't go through. Refresh and try again."}
       </p>
     </section>
   );

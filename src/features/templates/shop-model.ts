@@ -51,6 +51,9 @@ export function ownership(resources: TemplateResources | undefined, item: Templa
 }
 
 /** Same-origin preview frame: invented data only, card pinned top-left for cropping. */
+/** One frame that draws every catalogue card; see CatalogueFrame in shop.tsx. */
+export const gridPreviewUrl = '/template-preview.html?mode=grid';
+
 export function previewUrl(templateId: string, scene: ShopScene) {
   return (
     '/template-preview.html?' + new URLSearchParams({ template: templateId, scene }).toString()

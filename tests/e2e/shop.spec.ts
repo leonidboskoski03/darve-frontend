@@ -120,15 +120,15 @@ test('the shop groups the real catalogue into looks with looping previews and a 
   await expect(catalogue.getByText('Price not set')).toBeVisible();
   const chip = page.getByRole('link', { name: '100 Coins' });
   await expect(chip).toHaveAttribute('href', '/coins');
-  const frame = catalogue.locator('iframe').first();
-  await expect(frame).toHaveAttribute(
-    'src',
-    /\/template-preview\.html\?template=standalone&scene=auto/,
-  );
-  await expect(page.frameLocator('iframe').first().locator('.obs-card')).toBeVisible();
-  // Every catalogue frame starts (one by one) and fades in once painted.
-  await expect(catalogue.locator('iframe')).toHaveCount(3);
-  await expect(catalogue.locator('.shop-preview.is-ready')).toHaveCount(3);
+  // One frame over the grid draws every card's preview, so the overlay app boots once.
+  const frame = catalogue.locator('iframe');
+  await expect(frame).toHaveCount(1);
+  await expect(frame).toHaveAttribute('src', /\/template-preview\.html\?mode=grid$/);
+  const drawn = page.frameLocator('.shop-grid__frame');
+  await expect(drawn.locator('[data-preview-template]')).toHaveCount(3);
+  await expect(drawn.locator('[data-preview-template="standalone"] .obs-card')).toBeVisible();
+  await expect(drawn.locator('[data-preview-template="minimal_glass"]')).toHaveCount(1);
+  await expect(catalogue).toHaveClass(/is-ready/);
   expect((await new AxeBuilder({ page }).exclude('iframe').analyze()).violations).toEqual([]);
   expect(state.posts).toEqual([]);
 });
@@ -159,9 +159,9 @@ test('a product shows its colours and moments, and unlocking opens the coin revi
   ).toBeAttached();
   await expect(hero).toHaveAttribute('src', /template=minimal_glass&scene=auto/);
   await page.getByRole('button', { name: 'Unlock · 25 coins' }).click();
-  await expect(page.getByRole('heading', { name: 'Review redemption' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Unlock this look?' })).toBeVisible();
   await expect(page.getByText('Glass Twitch')).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel review' }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: '← Shop' }).click();
   await expect(page.getByRole('region', { name: 'Catalogue' })).toBeVisible();
   expect(state.posts).toEqual([]);
@@ -195,11 +195,11 @@ test('unlocking opens a dialog and the colours become usable without a reload', 
   state.redeem = true;
   await page.goto(base + '&look=glass');
   await page.getByRole('button', { name: 'Unlock · 25 coins' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Review redemption' });
+  const dialog = page.getByRole('dialog', { name: 'Unlock this look?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('checkbox').check();
-  await dialog.getByRole('button', { name: 'Confirm redemption', exact: true }).click();
-  const done = page.getByRole('dialog', { name: 'Ownership verified' });
+  await dialog.getByRole('button', { name: 'Unlock · 25 coins' }).click();
+  const done = page.getByRole('dialog', { name: 'Unlocked' });
   await expect(done).toBeVisible({ timeout: 10_000 });
   await expect(done.getByRole('link', { name: 'Use on OBS' })).toHaveAttribute('href', '/obs');
   await done.getByRole('button', { name: 'Close', exact: true }).click();

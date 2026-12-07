@@ -9,6 +9,7 @@
 }
 
 .shop-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
@@ -29,18 +30,28 @@
     box-shadow var(--motion-standard) var(--ease-out);
 }
 
+/* No lift on hover: the previews are drawn by one frame over the grid and stay put. */
 .shop-card:hover,
 .shop-card:focus-within {
-  transform: translateY(-2px);
   border-color: var(--color-border-strong, #2a2a30);
   box-shadow:
     var(--shadow-card),
     0 14px 36px rgb(0 0 0 / 28%);
 }
 
-.shop-card:hover .shop-preview__frame,
-.shop-card:focus-within .shop-preview__frame {
-  animation: shop-preview-drift 4.5s var(--ease-out) infinite alternate;
+/* One transparent frame over the grid draws every catalogue preview at its slot. */
+.shop-grid__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: top left;
+  background: transparent;
+  color-scheme: dark;
+  pointer-events: none;
 }
 
 .shop-card__hit {
@@ -93,6 +104,7 @@
   transition: opacity 240ms var(--ease-out);
   pointer-events: none;
 }
+.shop-grid.is-ready .shop-preview::before,
 .shop-preview.is-ready::before {
   opacity: 0;
   animation: none;
@@ -430,15 +442,6 @@
   }
 }
 
-@keyframes shop-preview-drift {
-  from {
-    filter: brightness(1);
-  }
-  to {
-    filter: brightness(1.08);
-  }
-}
-
 @media (max-width: 60rem) {
   .shop-grid {
     grid-template-columns: 1fr;
@@ -468,7 +471,6 @@
     gap: 1.1rem;
   }
 
-  .shop-card .shop-preview,
   .shop-product__visual .shop-preview--hero {
     min-height: 14rem;
   }
@@ -500,9 +502,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-card,
-  .shop-card:hover .shop-preview__frame,
-  .shop-card:focus-within .shop-preview__frame {
+  .shop-card {
     transition: none;
     animation: none;
     transform: none;

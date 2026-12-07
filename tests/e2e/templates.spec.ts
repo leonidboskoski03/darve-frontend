@@ -363,7 +363,7 @@ test('price race requires a fresh review of the new exact cost', async ({ page }
   await expect(page.getByRole('heading', { name: 'Price changed — review again' })).toBeVisible();
   await review(page);
   await expect(confirm(page)).not.toBeChecked();
-  await expect(confirm(page)).toHaveAccessibleName(/30 coin cost/);
+  await expect(confirm(page)).toHaveAccessibleName(/spend 30 coins/);
   expect(state.posts).toHaveLength(1);
   state.mode = 'pending';
   await confirm(page).check();
