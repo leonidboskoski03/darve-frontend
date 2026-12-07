@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { signOut } from './workspace-session';
+import { signOut, muteWorkspaceAlerts } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { syntheticTemplateSession } from '../../src/services/templates/fixture.test-helper';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
@@ -271,6 +271,7 @@ async function scenario(page: Page) {
     }
     throw Error('Unexpected synthetic request ' + path);
   });
+  await muteWorkspaceAlerts(page, { coins: false });
   return state;
 }
 async function review(page: Page) {

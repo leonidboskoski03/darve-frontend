@@ -142,13 +142,13 @@ test('shows six real-contract mission states and exact paginated history', async
   await page.goto(base);
   await expect(page.getByRole('heading', { name: 'Your balance', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to Shop' })).toHaveAttribute('href', '/shop');
-  // Three first milestones plus the reached 10-suggestion one; the next one shows progress.
+  // All six missions, five per page; the one being worked on shows its progress.
   const missions = page.getByRole('region', { name: 'Milestones' });
-  await expect(missions.getByRole('listitem')).toHaveCount(4);
+  await expect(missions.getByRole('listitem')).toHaveCount(5);
+  await expect(missions.getByRole('img', { name: 'In progress', exact: true })).toHaveCount(1);
   await expect(missions.getByRole('img', { name: 'Completed', exact: true })).toHaveCount(2);
   await expect(missions.getByText('0 coins', { exact: true })).toBeVisible();
   await expect(missions.getByText('+20 coins', { exact: true })).toBeVisible();
-  await expect(missions.getByText('Next: 100 qualifying suggestions')).toBeVisible();
   await expect(
     page.getByRole('progressbar', { name: '100 qualifying suggestions progress' }),
   ).toHaveAttribute('aria-valuenow', '11');
@@ -158,7 +158,6 @@ test('shows six real-contract mission states and exact paginated history', async
   await expect(history.getByRole('listitem')).toHaveCount(5);
   await expect(pager.getByRole('button', { name: 'Newer entries' })).toBeDisabled();
   await pager.getByRole('button', { name: 'Older entries' }).click();
-  await expect(pager).toContainText('Page 2');
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText('+10', { exact: true })).toBeVisible();
   await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(2);
@@ -186,7 +185,9 @@ test('unconfigured rewards, confirmed zero and empty history stay distinct', asy
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
   ).toHaveText(['0 coins']);
-  await expect(page.getByText('Not set', { exact: true })).toHaveCount(4);
+  await expect(page.getByText('Not set', { exact: true })).toHaveCount(5);
+  await page.getByRole('button', { name: 'More milestones' }).click();
+  await expect(page.getByText('Not set', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'No coin activity yet' })).toBeVisible();
 });
 test('pending and unknown available coins never become an available zero', async ({ page }) => {

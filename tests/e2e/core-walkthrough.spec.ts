@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
-import { signOut } from './workspace-session';
+import { signOut, muteWorkspaceAlerts } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -303,6 +303,7 @@ async function scenario(page: Page, accepted = false) {
     state.unexpected.push(method + ' ' + path);
     return reply(route, failure(), 404);
   });
+  await muteWorkspaceAlerts(page);
   return state;
 }
 

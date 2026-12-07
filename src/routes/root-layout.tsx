@@ -10,11 +10,30 @@ import {
   SessionStatus,
   useCreatorSession,
 } from '@/features/session-status/index';
+import { CoinAlerts } from '@/features/coins/index';
+import { SupportAlerts } from '@/features/support/index';
 import { Workspace } from './workspace-layout';
 
 function SessionLayout() {
-  const { snapshot } = useCreatorSession();
-  return <Layout connected signedIn={snapshot.phase === 'authenticated'} />;
+  const { controller, snapshot } = useCreatorSession();
+  const { pathname } = useLocation();
+  const signedIn = snapshot.phase === 'authenticated';
+  return (
+    <>
+      <Layout connected signedIn={signedIn} />
+      {signedIn ? (
+        <>
+          {/* Notifications for new coins, finished missions and support replies. */}
+          <CoinAlerts key={snapshot.scope.id} session={controller} snapshot={snapshot} />
+          <SupportAlerts
+            key={'support:' + snapshot.scope.id}
+            session={controller}
+            enabled={!pathname.startsWith('/support')}
+          />
+        </>
+      ) : null}
+    </>
+  );
 }
 
 export function RootLayout() {

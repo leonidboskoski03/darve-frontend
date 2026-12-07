@@ -435,10 +435,11 @@
 }
 
 /* ── Toast ─────────────────────────────────────────────────────────────── */
+/* Top right, under the 3.25rem top bar: the same place as the shop's payment notice. */
 .ds-toaster {
   position: fixed;
+  top: calc(3.25rem + var(--space-3));
   right: var(--space-4);
-  bottom: var(--space-4);
   z-index: var(--layer-toast);
   width: min(24rem, calc(100vw - 2rem));
   pointer-events: none;
@@ -516,7 +517,7 @@
 @keyframes ds-toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
   }
   to {
     opacity: 1;

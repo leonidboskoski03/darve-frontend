@@ -1,5 +1,6 @@
 import {
   CoinReadError,
+  coinAmount,
   type CoinMissionsResponse,
   type CoinLedgerResponse,
 } from '@/services/coins/index';
@@ -92,4 +93,23 @@ export function ledgerLabel(row: LedgerRow): { title: string; detail: string } {
   return row.delta.startsWith('-')
     ? { title: 'Removed by Darve support', detail: 'Balance correction' }
     : { title: 'Added by Darve support', detail: 'Balance correction' };
+}
+
+/** Notifications for coins that arrived after the last seen ledger revision (oldest first). */
+export function coinAlerts(rows: LedgerRow[], seenRevision: number) {
+  return rows
+    .filter((row) => row.revision > seenRevision && row.kind !== 'redemption')
+    .sort((a, b) => a.revision - b.revision)
+    .map((row) => {
+      const amount = coinAmount(row.delta.replace('-', ''));
+      if (row.kind === 'mission')
+        return {
+          title: 'Mission completed',
+          body:
+            (row.mission ? missionDetails[row.mission].title + ': ' : '') + '+' + amount + ' coins',
+        };
+      return row.delta.startsWith('-')
+        ? { title: 'Coins removed', body: 'Darve support removed ' + amount + ' coins.' }
+        : { title: 'Coins added', body: 'Darve support added ' + amount + ' coins.' };
+    });
 }

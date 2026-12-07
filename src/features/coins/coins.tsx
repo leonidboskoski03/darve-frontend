@@ -148,9 +148,6 @@ function Pager({
       >
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
-      <span className="coins-pager__label" aria-live="polite">
-        {busy ? 'Loading…' : 'Page ' + (page + 1)}
-      </span>
       <button
         type="button"
         className="coins-pager__arrow"
@@ -167,9 +164,9 @@ function Pager({
 function Missions({ value }: { value: CoinMissionsResponse }) {
   const mission = (id: MissionId) => value.data.missions.find((item) => item.id === id)!;
   const progress = value.data.progress;
-  // Reached suggestion milestones join the list; only the next one shows progress.
-  const rows = [...firstIds, ...ideaIds.filter((id) => mission(id).completed)];
-  const nextIdea = ideaIds.find((id) => !mission(id).completed) ?? null;
+  // All six missions; the suggestion milestone being worked on is highlighted with its progress.
+  const rows = [...firstIds, ...ideaIds];
+  const active = ideaIds.find((id) => !mission(id).completed) ?? null;
   const [page, setPage] = useState(0);
   const pageCount = Math.ceil(rows.length / PAGE_SIZE);
   const current = Math.min(page, pageCount - 1);
@@ -178,16 +175,51 @@ function Missions({ value }: { value: CoinMissionsResponse }) {
       <ul className="coins-track coins-track--compact" aria-label="Milestones">
         {rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((id) => {
           const row = mission(id);
+          const target = missionDetails[id].target;
+          const working = id === active;
+          const done = target ? Math.min(progress, target) : 0;
+          const locked = !row.completed && target !== undefined && !working;
           return (
-            <li key={id} className={'coins-track__item' + (row.completed ? ' is-complete' : '')}>
+            <li
+              key={id}
+              className={
+                'coins-track__item' +
+                (row.completed
+                  ? ' is-complete'
+                  : working
+                    ? ' is-active'
+                    : locked
+                      ? ' is-locked'
+                      : '')
+              }
+            >
               <span
                 className="coins-track__mark"
                 role="img"
-                aria-label={row.completed ? 'Completed' : 'Not completed'}
+                aria-label={row.completed ? 'Completed' : working ? 'In progress' : 'Not completed'}
               >
                 {row.completed ? <Check size={14} strokeWidth={2.75} aria-hidden="true" /> : null}
               </span>
-              <h3>{missionDetails[id].title}</h3>
+              <div className="coins-track__name">
+                <h3>{missionDetails[id].title}</h3>
+                {working && target ? (
+                  <div className="coins-track__progress">
+                    <div
+                      className="coins-milestone__track"
+                      role="progressbar"
+                      aria-label={missionDetails[id].title + ' progress'}
+                      aria-valuemin={0}
+                      aria-valuemax={target}
+                      aria-valuenow={done}
+                    >
+                      <span style={{ width: (done / target) * 100 + '%' }} />
+                    </div>
+                    <span>
+                      {done.toLocaleString('en')} / {target.toLocaleString('en')}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
               <Reward
                 completed={row.completed}
                 amount={row.completed ? row.earned : row.currentReward}
@@ -207,55 +239,7 @@ function Missions({ value }: { value: CoinMissionsResponse }) {
           nextLabel="More milestones"
         />
       ) : null}
-      {nextIdea ? (
-        <NextMilestone
-          title={missionDetails[nextIdea].title}
-          target={missionDetails[nextIdea].target!}
-          progress={progress}
-          reward={mission(nextIdea).currentReward}
-        />
-      ) : (
-        <p className="coins-ideas__done">Every suggestion milestone is reached.</p>
-      )}
     </>
-  );
-}
-
-function NextMilestone({
-  title,
-  target,
-  progress,
-  reward,
-}: {
-  title: string;
-  target: number;
-  progress: number;
-  reward: string | null;
-}) {
-  const done = Math.min(progress, target);
-  return (
-    <div className="coins-next">
-      <div className="coins-next__row">
-        <p>
-          <strong>Next: {title}</strong>
-          <span>
-            {' · '}
-            {done.toLocaleString('en')} / {target.toLocaleString('en')}
-          </span>
-        </p>
-        <Reward completed={false} amount={reward} />
-      </div>
-      <div
-        className="coins-milestone__track"
-        role="progressbar"
-        aria-label={title + ' progress'}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={done}
-      >
-        <span style={{ width: (done / target) * 100 + '%' }} />
-      </div>
-    </div>
   );
 }
 
