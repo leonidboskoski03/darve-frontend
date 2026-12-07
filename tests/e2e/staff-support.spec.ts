@@ -8,6 +8,7 @@ import {
   message,
   envelope,
   errorBody,
+  recoveryFixture,
 } from '../../src/services/staff-support/fixture.test-helper';
 const contextId = '52345678-1234-4234-8234-123456789012';
 const api = 'http://127.0.0.1:3320',
@@ -120,6 +121,17 @@ async function scenario(
         await json(route, envelope({ items: [queue()], nextCursor: null }));
       else if (url.pathname.endsWith('/tickets'))
         await json(route, envelope({ items: [...state.extra, state.current], nextCursor: null }));
+      else if (url.pathname.includes('/recovery/'))
+        // A linked challenge also loads its recovery view (extend/continue) for the owner.
+        await json(
+          route,
+          envelope({
+            ...recoveryFixture(),
+            ticketRevision: state.current.staffRevision,
+            contextRevision: state.current.contextRevision,
+            authorityRevision: state.current.authorityRevision,
+          }),
+        );
       else if (url.pathname.endsWith('/context-options'))
         await json(
           route,
@@ -331,9 +343,8 @@ test('adds an authorized creator resource from the owner ticket picker', async (
     .getByLabel('Reason for linking (required)', { exact: true })
     .fill('Relevant to the ticket');
   await page.getByRole('button', { name: 'Link context', exact: true }).click();
-  await expect(
-    page.locator('.staff-work-context code').filter({ hasText: contextId }),
-  ).toBeVisible();
+  // The linked item is listed by its kind, with its own remove action.
+  await expect(page.getByRole('button', { name: 'Remove Challenge', exact: true })).toBeVisible();
   expect(state.writes[0]?.body).toEqual({
     context: { kind: 'challenge', id: contextId },
     expectedContextRevision: 0,

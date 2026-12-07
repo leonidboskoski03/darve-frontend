@@ -218,7 +218,8 @@ test('synthetic Support has no recovery controls or recovery network reads', asy
   const state = await scenario(page, { owner: false });
   await page.goto(fixture);
   await expect(
-    page.getByRole('heading', { name: 'Ticket ' + ids.ticket.slice(0, 8), exact: true }),
+    // The ticket page is titled by its subject.
+    page.getByRole('heading', { level: 1, name: 'Login trouble', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Audited recovery', exact: true })).toHaveCount(0);
   expect(state.reads).toBe(0);
