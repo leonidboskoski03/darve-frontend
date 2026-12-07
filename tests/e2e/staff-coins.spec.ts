@@ -96,6 +96,11 @@ async function scenario(page: Page, owner = true) {
           data: { revision: 2, state: 'synchronization_pending', transactionId: ids.ticket },
         });
       }
+      if (path.endsWith('/visibility')) {
+        const hidden = Boolean(body.hidden);
+        state.item = { ...state.item, hidden, available: !hidden };
+        return send(envelope({ templateId: state.item.id, hidden }));
+      }
       if (path.endsWith('/prices')) {
         state.item = { ...state.item, amount: String(body.amount), priceRevision: 2 };
         return send(
@@ -442,4 +447,27 @@ test('template prices are set once per look and colours point to it', async ({ p
   await page.getByRole('button', { name: 'comet', exact: true }).click();
   await expect(page.getByLabel('Template to inspect')).toHaveValue('comet');
   await expect(page.getByLabel('New template price in coins')).toBeVisible();
+});
+
+test('staff hide a look for everyone and show it again', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(base + '?view=prices&template=synthetic_template');
+  await expect(page.getByText('Available', { exact: false }).first()).toBeVisible();
+  await page.getByLabel('Hide look reason').fill('Pulled for design review');
+  await page.getByRole('button', { name: 'Review hide look', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)?.body).toMatchObject({
+    expectedHidden: false,
+    hidden: true,
+    confirmation: { templateId: 'synthetic_template' },
+  });
+  await expect(page.getByText(/Hidden for everyone/)).toBeVisible();
+  await expect(page.getByRole('option', { name: /· hidden/ })).toHaveCount(1);
+  // Prices stay editable while a look is hidden.
+  await expect(page.getByLabel('New template price in coins')).toBeEnabled();
+  await page.getByLabel('Show look reason').fill('Review finished');
+  await page.getByRole('button', { name: 'Review show look', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)?.body).toMatchObject({ expectedHidden: true, hidden: false });
+  await expect(page.getByRole('option', { name: /· hidden/ })).toHaveCount(0);
 });

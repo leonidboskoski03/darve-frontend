@@ -2,6 +2,9 @@ import {
   CoinConfigurationInputSchema,
   CoinAdjustmentInputSchema,
   TemplatePriceInputSchema,
+  TemplateVisibilityInputSchema,
+  CoinVisibilityDataSchema,
+  CoinStaffCatalogueDataSchema,
   TemplateIdSchema,
   CoinCommandResponseSchema,
   CoinConfigurationViewSchema,
@@ -9,7 +12,6 @@ import {
   CoinConfigurationItemSchema,
   CoinPriceItemSchema,
   CoinPriceDataSchema,
-  CoinCatalogueDataSchema,
   CoinStaffLedgerItemSchema,
   CoinCreatorListQuerySchema,
   CoinCreatorListSchema,
@@ -28,9 +30,9 @@ import type { AuthorityScope } from '@/services/server-state/index';
 export type CoinConfiguration = ReturnType<typeof CoinConfigurationViewSchema.parse>;
 export type StaffCoinAccount = ReturnType<typeof CoinAccountViewSchema.parse>;
 export type StaffCoinTemplate = ReturnType<
-  typeof CoinCatalogueDataSchema.parse
+  typeof CoinStaffCatalogueDataSchema.parse
 >['templates'][number];
-export type CoinCommandKind = 'configure' | 'adjust' | 'price' | 'fee';
+export type CoinCommandKind = 'configure' | 'adjust' | 'price' | 'visibility' | 'fee';
 export type StaffFeeAgreements = ReturnType<typeof FeeAgreementHistoryResponseSchema.parse>['data'];
 export type StaffCoinAttempt = Readonly<{
   kind: CoinCommandKind;
@@ -43,7 +45,14 @@ export type StaffCoinCommandState = Readonly<{
   phase: 'idle' | 'review' | 'sending' | 'uncertain' | 'recorded' | 'rejected';
   attempt: StaffCoinAttempt | null;
   error: ApiFailure | null;
-  outcome: 'configured' | 'synchronization_pending' | 'priced' | 'fee_recorded' | null;
+  outcome:
+    | 'configured'
+    | 'synchronization_pending'
+    | 'priced'
+    | 'hidden'
+    | 'shown'
+    | 'fee_recorded'
+    | null;
 }>;
 const idle: StaffCoinCommandState = { phase: 'idle', attempt: null, error: null, outcome: null };
 export class StaffCoinError extends Error {
@@ -62,12 +71,15 @@ const schemas = {
   configure: CoinConfigurationInputSchema,
   adjust: CoinAdjustmentInputSchema,
   price: TemplatePriceInputSchema,
+  visibility: TemplateVisibilityInputSchema,
   fee: FeeAgreementInputSchema,
 };
 const permissions = {
   configure: 'coins.configure',
   adjust: 'coins.adjust',
   price: 'coins.price',
+  // Hiding a look is a catalogue decision held by the same reviewed price authority.
+  visibility: 'coins.price',
   fee: 'payments.fees.write',
 };
 function build(access: StaffAccess) {
@@ -221,14 +233,15 @@ function build(access: StaffAccess) {
       const value = (
         await request({
           path: '/admin/v1/coins/templates',
-          schema: coinEnvelope(CoinCatalogueDataSchema),
+          schema: coinEnvelope(CoinStaffCatalogueDataSchema),
           success: [200],
           signal,
         })
       ).data;
       if (
         new Set(value.templates.map((row) => row.id)).size !== value.templates.length ||
-        value.templates.some((row) => (row.amount === null) !== (row.priceRevision === null))
+        value.templates.some((row) => (row.amount === null) !== (row.priceRevision === null)) ||
+        value.templates.some((row) => row.hidden && row.available)
       )
         mismatch();
       return value.templates;
@@ -284,7 +297,7 @@ function build(access: StaffAccess) {
           (!('programId' in body.confirmation) || body.confirmation.programId !== uuid(target))) ||
         (kind === 'adjust' &&
           (!('ownerId' in body.confirmation) || body.confirmation.ownerId !== uuid(target))) ||
-        (kind === 'price' &&
+        ((kind === 'price' || kind === 'visibility') &&
           (!('templateId' in body.confirmation) ||
             body.confirmation.templateId !== template(target))) ||
         (kind === 'fee' &&
@@ -326,7 +339,9 @@ function build(access: StaffAccess) {
               ? '/admin/v1/coins/accounts/' + attempt.target + '/adjustments'
               : attempt.kind === 'fee'
                 ? '/admin/v1/payments/creators/' + attempt.target + '/fee-agreements'
-                : '/admin/v1/coins/templates/' + attempt.target + '/prices';
+                : attempt.kind === 'visibility'
+                  ? '/admin/v1/coins/templates/' + attempt.target + '/visibility'
+                  : '/admin/v1/coins/templates/' + attempt.target + '/prices';
         const input = {
           path,
           method: 'POST' as const,
@@ -342,6 +357,20 @@ function build(access: StaffAccess) {
           )
             mismatch();
           publish({ phase: 'recorded', attempt: null, error: null, outcome: 'fee_recorded' });
+          return;
+        }
+        if (attempt.kind === 'visibility') {
+          const shown = (
+            await request({ ...input, schema: coinEnvelope(CoinVisibilityDataSchema) })
+          ).data;
+          if (shown.templateId !== attempt.target || shown.hidden !== attempt.body.hidden)
+            mismatch();
+          publish({
+            phase: 'recorded',
+            attempt: null,
+            error: null,
+            outcome: shown.hidden ? 'hidden' : 'shown',
+          });
           return;
         }
         const value =

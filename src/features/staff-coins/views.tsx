@@ -4,7 +4,7 @@ import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
 import { templateFamily } from '@/entities/overlay-template/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
-import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm } from './forms';
+import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm, VisibilityForm } from './forms';
 import { feeText, minorText } from './model';
 import { History, ReadFailure } from './history';
 import { useAccountSync } from './use-account-sync';
@@ -229,6 +229,7 @@ export function Prices({
               <option key={row.id} value={row.id}>
                 {row.displayName} ({row.id})
                 {colours(row.id) ? ` · price covers ${colours(row.id)} colours` : ''}
+                {row.hidden ? ' · hidden' : ''}
               </option>
             ))}
         </select>
@@ -244,7 +245,7 @@ export function Prices({
           <>
             <p>
               Template {item.id} · Version {item.assetVersion} ·{' '}
-              {item.available ? 'Available' : 'Unavailable'}
+              {item.hidden ? 'Hidden for everyone' : item.available ? 'Available' : 'Unavailable'}
             </p>
             <p>
               Current price:{' '}
@@ -260,6 +261,16 @@ export function Prices({
               item={item}
               disabled={blocked || !client.access.getSnapshot().permissions.includes('coins.price')}
             />
+            {item.id !== 'standalone' ? (
+              <VisibilityForm
+                key={'visibility:' + item.id + ':' + String(item.hidden)}
+                client={client}
+                item={item}
+                disabled={
+                  blocked || !client.access.getSnapshot().permissions.includes('coins.price')
+                }
+              />
+            ) : null}
           </>
         ) : template ? (
           <p role="alert">The requested template is not in the current catalogue.</p>

@@ -75,6 +75,7 @@ export const item = () => ({
   available: true,
   owned: false,
   ownershipState: 'not_owned',
+  hidden: false,
 });
 export const configurationInput = () => ({
   expectedRevision: 1,

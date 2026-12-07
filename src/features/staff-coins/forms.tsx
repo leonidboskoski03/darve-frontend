@@ -188,7 +188,7 @@ export function PriceForm({
   return (
     <ReviewForm
       label="Template price"
-      disabled={disabled || !item.available}
+      disabled={disabled || (!item.available && !item.hidden)}
       prepare={(reason) =>
         client.prepare(
           'price',
@@ -212,6 +212,45 @@ export function PriceForm({
         onChange={(event) => setAmount(event.target.value)}
       />
       <p>Zero is an explicit free price. Price changes do not remove existing ownership.</p>
+    </ReviewForm>
+  );
+}
+/** B75: hide or show a whole look (all its colours) for everyone. */
+export function VisibilityForm({
+  client,
+  item,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  item: StaffCoinTemplate;
+  disabled: boolean;
+}) {
+  const hide = !item.hidden;
+  return (
+    <ReviewForm
+      label={hide ? 'Hide look' : 'Show look'}
+      disabled={disabled}
+      prepare={(reason) =>
+        client.prepare(
+          'visibility',
+          item.id,
+          {
+            expectedHidden: item.hidden,
+            hidden: hide,
+            reason,
+            confirmation: { templateId: item.id },
+          },
+          hide
+            ? `Hide look ${item.displayName} (${item.id}) and all its colours for everyone, owners included. OBS shows Standalone for anyone using it until it is shown again.`
+            : `Show look ${item.displayName} (${item.id}) and its colours again in the shop and on OBS.`,
+        )
+      }
+    >
+      <p>
+        {hide
+          ? 'Hiding removes this look from the shop for everyone. Owners keep ownership; anyone using it on OBS sees Standalone until it is shown again.'
+          : 'This look is hidden for everyone. Showing it restores the shop listing and each owner’s saved OBS choice.'}
+      </p>
     </ReviewForm>
   );
 }

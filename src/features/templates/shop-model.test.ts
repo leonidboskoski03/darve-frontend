@@ -28,6 +28,17 @@ it('groups catalogue entries into looks and offers only listed colours', () => {
   expect(families[2]!.colours).toHaveLength(1);
 });
 
+it('drops a look staff hid for everyone (every colour unavailable)', () => {
+  const hidden = (id: string) => ({ ...item(id), available: false, owned: true });
+  const families = shopFamilies([
+    hidden('glass_kick'),
+    hidden('minimal_glass'),
+    item('standalone'),
+    hidden('future_look'),
+  ]);
+  expect(families.map((family) => family.id)).toEqual(['standalone']);
+});
+
 it('lists no look the catalogue does not offer', () => {
   expect(shopFamilies([])).toEqual([]);
 });
