@@ -163,12 +163,12 @@ test('shows six real-contract mission states and exact paginated history', async
   const pager = page.getByRole('navigation', { name: 'Coin history pages' });
   // Five rows per page: revisions 7..3, then 2 and 1 (1 comes from the cursor page).
   await expect(history.getByRole('listitem')).toHaveCount(5);
-  await expect(pager.getByRole('button', { name: 'Newer entries' })).toBeDisabled();
+  await expect(pager.getByRole('button', { name: 'Newer entries' })).toBeHidden();
   await pager.getByRole('button', { name: 'Older entries' }).click();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText('+10', { exact: true })).toBeVisible();
   await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(2);
-  await expect(pager.getByRole('button', { name: 'Older entries' })).toBeDisabled();
+  await expect(pager.getByRole('button', { name: 'Older entries' })).toBeHidden();
   await pager.getByRole('button', { name: 'Newer entries' }).click();
   await expect(history.getByRole('listitem')).toHaveCount(5);
   expect(state.reads.some((r) => r.includes('cursor=private-opaque-page'))).toBe(true);

@@ -272,20 +272,13 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-/* The milestone being worked on now. */
-.coins-track--compact .coins-track__item.is-active {
-  border: 1px solid color-mix(in srgb, #a00070 45%, #2a2a30);
-  border-radius: 0.8rem;
-  background:
-    radial-gradient(120% 140% at 0% 50%, rgb(160 0 112 / 22%), transparent 60%),
-    color-mix(in srgb, #a00070 8%, #121214);
-  box-shadow: 0 0 22px rgb(160 0 112 / 18%);
-}
+/* The milestone being worked on now: a pink ring and a thin bar, nothing more. */
 .coins-track--compact .coins-track__item.is-active .coins-track__mark {
   border-color: #d24aa0;
-  box-shadow:
-    inset 0 0 0 3px #121214,
-    inset 0 0 0 8px #d24aa0;
+}
+.coins-track__progress .coins-milestone__track > span {
+  background: #d24aa0;
+  box-shadow: none;
 }
 .coins-track--compact .coins-track__item.is-active h3 {
   color: #fff;
@@ -297,9 +290,14 @@
   border-style: dashed;
 }
 .coins-track--compact .coins-track__mark {
-  width: 1.45rem;
-  height: 1.45rem;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
   margin-top: 0;
+  line-height: 0;
+}
+.coins-track__mark svg {
+  display: block;
 }
 .coins-track--compact .coins-track__item h3 {
   margin: 0;
@@ -808,6 +806,10 @@
   outline-offset: 2px;
 }
 
+.coins-pager__arrow[hidden] {
+  display: grid;
+  visibility: hidden;
+}
 .coins-pager__arrow:disabled {
   opacity: 0.35;
   cursor: default;

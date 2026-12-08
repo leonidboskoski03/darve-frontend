@@ -143,6 +143,7 @@ function Pager({
         type="button"
         className="coins-pager__arrow"
         aria-label={previousLabel}
+        hidden={page === 0}
         disabled={page === 0 || busy}
         onClick={previous}
       >
@@ -152,6 +153,7 @@ function Pager({
         type="button"
         className="coins-pager__arrow"
         aria-label={nextLabel}
+        hidden={!hasNext}
         disabled={!hasNext || busy}
         onClick={next}
       >
