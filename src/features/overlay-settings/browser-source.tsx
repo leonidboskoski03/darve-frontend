@@ -82,7 +82,9 @@ export function BrowserSource({
   const confirm = (action: 'replace' | 'revoke') => {
     setSettingsOpen(false);
     setNotice('');
+    trigger.current = gear.current;
     setConfirmation(action);
+    setOpen(true);
   };
 
   const issue = () =>
@@ -135,7 +137,7 @@ export function BrowserSource({
 
   return (
     <div className="obs-browser-source">
-      <div className="obs-browser-actions">
+      <div className="obs-browser-actions obs-browser-source__actions">
         <Button
           aria-haspopup="dialog"
           disabled={blocked}
@@ -148,6 +150,58 @@ export function BrowserSource({
           OBS link
           <Link2 size={16} aria-hidden="true" />
         </Button>
+        <div
+          className="obs-link-settings"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setSettingsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !settingsOpen) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setSettingsOpen(false);
+            gear.current?.focus();
+          }}
+        >
+          <Button
+            ref={gear}
+            disabled={!grant || blocked}
+            tone="secondary"
+            className="obs-link-icon"
+            aria-label="URL settings"
+            aria-expanded={settingsOpen}
+            aria-controls={settingsOpen ? settingsId : undefined}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <Settings size={18} aria-hidden="true" />
+          </Button>
+
+          {settingsOpen && (
+            <div className="obs-link-settings__actions" id={settingsId}>
+              <Tooltip
+                label="Create a new URL and turn off this one. Update your OBS Browser Source."
+                placement="top"
+              >
+                <Button
+                  tone="secondary"
+                  disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                  onClick={() => confirm('replace')}
+                >
+                  <RefreshCw size={16} aria-hidden="true" /> Replace URL
+                </Button>
+              </Tooltip>
+              <Tooltip label="Turn off this URL everywhere it’s used." placement="top">
+                <Button
+                  tone="danger"
+                  disabled={blocked || Boolean(previousGrantId)}
+                  onClick={() => confirm('revoke')}
+                >
+                  <Unlink size={16} aria-hidden="true" /> Revoke URL
+                </Button>
+              </Tooltip>
+            </div>
+          )}
+        </div>
       </div>
       {previousGrantId && !open && (
         <p role="status">Open OBS link to finish revoking the previous URL.</p>
@@ -163,7 +217,7 @@ export function BrowserSource({
                     : 'This URL will stop working in every browser source that uses it.'}
                 </p>
                 <div className="obs-browser-actions">
-                  <Button tone="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
+                  <Button tone="secondary" disabled={busy} onClick={dismiss}>
                     Back
                   </Button>
                   {confirmation === 'replace' ? (
@@ -192,58 +246,6 @@ export function BrowserSource({
                   <label className="ds-field__label" htmlFor={linkInputId}>
                     OBS link
                   </label>
-                  <div
-                    className="obs-link-settings"
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget))
-                        setSettingsOpen(false);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Escape' || !settingsOpen) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setSettingsOpen(false);
-                      gear.current?.focus();
-                    }}
-                  >
-                    <Button
-                      ref={gear}
-                      tone="secondary"
-                      className="obs-link-icon"
-                      aria-label="URL settings"
-                      aria-expanded={settingsOpen}
-                      aria-controls={settingsOpen ? settingsId : undefined}
-                      onClick={() => setSettingsOpen((open) => !open)}
-                    >
-                      <Settings size={18} aria-hidden="true" />
-                    </Button>
-
-                    {settingsOpen && (
-                      <div className="obs-link-settings__actions" id={settingsId}>
-                        <Tooltip
-                          label="Create a new URL and turn off this one. Update your OBS Browser Source."
-                          placement="top"
-                        >
-                          <Button
-                            tone="secondary"
-                            disabled={blocked || issueLocked || Boolean(previousGrantId)}
-                            onClick={() => confirm('replace')}
-                          >
-                            <RefreshCw size={16} aria-hidden="true" /> Replace URL
-                          </Button>
-                        </Tooltip>
-                        <Tooltip label="Turn off this URL everywhere it’s used." placement="top">
-                          <Button
-                            tone="danger"
-                            disabled={blocked || Boolean(previousGrantId)}
-                            onClick={() => confirm('revoke')}
-                          >
-                            <Unlink size={16} aria-hidden="true" /> Revoke URL
-                          </Button>
-                        </Tooltip>
-                      </div>
-                    )}
-                  </div>
                   <div className="obs-link-value">
                     <input
                       id={linkInputId}

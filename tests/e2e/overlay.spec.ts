@@ -696,17 +696,19 @@ test('replacement preserves access on issue failure and retries revocation of th
   page,
 }) => {
   const state = await owner(page);
+  const settings = page.getByRole('button', { name: 'URL settings' });
+  await expect(settings).toBeDisabled();
   const dialog = await openUrl(page);
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
 
-  const settings = dialog.getByRole('button', { name: 'URL settings' });
-  const replace = dialog.getByRole('button', { name: 'Replace URL' });
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  const replace = page.getByRole('button', { name: 'Replace URL' });
   await expect(replace).toHaveCount(0);
   await settings.click();
   await replace.hover();
   await expect(
-    dialog.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
+    page.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
   ).toBeVisible();
   await replace.click();
   state.issueFailure = 503;
@@ -720,21 +722,26 @@ test('replacement preserves access on issue failure and retries revocation of th
   await replace.click();
   await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
   await expect(field).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
   await settings.click();
   await expect(replace).toBeDisabled();
   expect(state.issuedIds).toHaveLength(2);
 
   state.revokeUnavailable = false;
+  await settings.press('Escape');
+  await openUrl(page);
   await dialog.getByRole('button', { name: 'Retry revoking previous URL' }).click();
   await expect(dialog.getByRole('status')).toContainText('Previous URL revoked');
   expect(state.revoked).toEqual([state.issuedIds[0]]);
   expect(state.issued).toBe(3);
 
-  const revoke = dialog.getByRole('button', { name: 'Revoke URL' });
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  const revoke = page.getByRole('button', { name: 'Revoke URL' });
   await settings.click();
   await revoke.click();
   await dialog.getByRole('button', { name: 'Back' }).click();
   expect(state.revoked).toHaveLength(1);
+  await expect(settings).toBeFocused();
   await settings.click();
   await revoke.click();
   await revoke.click();
@@ -830,26 +837,31 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
   await expect(dialog).toHaveCSS('animation-name', 'none');
-  const [input, eye, copy, gear, title, close, linkLabel] = await Promise.all(
+  const [input, eye, copy, title, close] = await Promise.all(
     [
       field,
       dialog.getByRole('button', { name: 'Show private link' }),
       dialog.getByRole('button', { name: 'Copy link' }),
-      dialog.getByRole('button', { name: 'URL settings' }),
       dialog.getByRole('heading'),
       dialog.getByRole('button', { name: 'Close dialog' }),
-      dialog.getByText('OBS link', { exact: true }),
     ].map((element) => element.boundingBox()),
   );
   expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
   expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
-  expect(gear!.x).toBeGreaterThan(linkLabel!.x + linkLabel!.width);
-  expect(gear!.y + gear!.height / 2).toBeCloseTo(linkLabel!.y + linkLabel!.height / 2);
+  await expect(dialog.getByRole('button', { name: 'URL settings' })).toHaveCount(0);
   expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
-  expect(gear!.y + gear!.height).toBeLessThan(input!.y);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
   await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
   await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeFocused();
+  const [gear, link, row] = await Promise.all(
+    [
+      page.getByRole('button', { name: 'URL settings' }),
+      getLink,
+      page.locator('.obs-browser-source__actions'),
+    ].map((element) => element.boundingBox()),
+  );
+  expect(gear!.y + gear!.height / 2).toBeCloseTo(link!.y + link!.height / 2);
+  expect(gear!.x + gear!.width).toBeCloseTo(row!.x + row!.width);
 
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

@@ -87,4 +87,4 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 - The OBS link button issues a link on the first click and reopens that same link during the visit. Removed the setup guide from Overlay and simplified the Overlay and Shop headings.
 
-- Branded the native Size and Opacity sliders and aligned URL settings with the OBS link label. The Save button provides the success confirmation.
+- Branded the native Size and Opacity sliders and moved URL settings to the far right of the Overlay page’s OBS link row. The Save button provides the success confirmation.

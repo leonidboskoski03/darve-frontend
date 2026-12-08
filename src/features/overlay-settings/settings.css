@@ -533,9 +533,12 @@
   padding: 0.55rem;
 }
 
+.obs-browser-source__actions {
+  justify-content: space-between;
+}
+
 .obs-link-settings {
   position: relative;
-  justify-self: end;
 }
 
 .obs-link-settings__actions {
@@ -582,14 +585,11 @@
 
 .obs-link-field {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
   gap: var(--space-2);
 }
 
 .obs-link-value {
   display: flex;
-  grid-column: 1 / -1;
   align-items: flex-end;
   gap: var(--space-2);
 }
