@@ -94,3 +94,5 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Removed the standalone Revoke icon. Replace opens a compact Yes/No confirmation without moving or resizing the link dialog and still revokes the prior URL after issuing a new one.
 
 - The centered replacement confirmation stays in place through the request. After the server confirms revocation of the old URL, the Replace arrows turn 180 degrees and give way to a green checkmark. Screen readers announce the result.
+
+- B83 makes the OBS link a stable creator setting. The gear loads the current link and creates one only when the server reports it missing. Confirming Replace creates a new link and revokes every previous link in the same server transaction.

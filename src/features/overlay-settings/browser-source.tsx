@@ -36,11 +36,10 @@ export function BrowserSource({
   const copyAttempt = useRef(0);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
   const [grant, setGrant] = useState<Grant | null>(null);
-  const [previousGrantId, setPreviousGrantId] = useState<string | null>(null);
   const [showUrl, setShowUrl] = useState(false);
   const [busy, setBusy] = useState(false);
   const [issueFailure, setIssueFailure] = useState<{ error: unknown } | null>(null);
-  const [problem, setProblem] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [previousRevoked, setPreviousRevoked] = useState(false);
   const issueLocked = issueFailure !== null && !canRetryOverlayIssue(issueFailure.error);
   const blocked = busy || disabled;
@@ -48,23 +47,11 @@ export function BrowserSource({
   const run = async (command: () => Promise<void>) => {
     if (blocked) return;
     setBusy(true);
-    setProblem('');
     setPreviousRevoked(false);
     try {
       await command();
     } finally {
       if (!signal.aborted) setBusy(false);
-    }
-  };
-
-  const revokePrevious = async (id: string) => {
-    try {
-      await client.revoke(id);
-      return !signal.aborted;
-    } catch {
-      if (!signal.aborted)
-        setProblem('Darve couldn’t confirm revocation. The previous URL may still work.');
-      return false;
     }
   };
 
@@ -80,33 +67,45 @@ export function BrowserSource({
       setCopyState(copied ? 'copied' : 'unavailable');
   };
 
-  const issue = () =>
+  const load = () =>
+    run(async () => {
+      setLoadFailed(false);
+      try {
+        const current = await client.currentLink();
+        if (signal.aborted) return;
+        const next = current ?? (await client.issue({ ifMissing: true }));
+        if (signal.aborted) return;
+        setGrant(next);
+        if (!current) onIssued();
+      } catch {
+        if (!signal.aborted) setLoadFailed(true);
+      }
+    });
+
+  const replace = () =>
     run(async () => {
       setIssueFailure(null);
-      let next: Grant;
       try {
-        next = await client.issue();
+        const next = await client.issue();
+        if (signal.aborted) return;
+        resetCopy();
+        setGrant(next);
+        setShowUrl(false);
+        setConfirmReplacement(false);
+        setPreviousRevoked(true);
+        replaceTrigger.current?.focus();
+        onIssued();
       } catch (error) {
         if (!signal.aborted) setIssueFailure({ error });
-        return;
       }
-      if (signal.aborted) return;
-
-      const revoked = grant ? await revokePrevious(grant.id) : false;
-      if (signal.aborted) return;
-      resetCopy();
-      setGrant(next);
-      setShowUrl(false);
-      setConfirmReplacement(false);
-      setPreviousGrantId(grant && !revoked ? grant.id : null);
-      setPreviousRevoked(revoked);
-      onIssued();
     });
 
   const dismiss = () => {
     if (busy) return;
     resetCopy();
     setOpen(false);
+    setGrant(null);
+    setIssueFailure(null);
     setConfirmReplacement(false);
     setShowUrl(false);
     setPreviousRevoked(false);
@@ -126,17 +125,12 @@ export function BrowserSource({
           onClick={(event) => {
             trigger.current = event.currentTarget;
             setOpen(true);
-            if (!grant && !issueFailure) void issue();
+            void load();
           }}
         >
           <Settings size={18} aria-hidden="true" />
         </Button>
       </Tooltip>
-      {previousGrantId && !open && (
-        <p role="status" className="sr-only">
-          Open OBS link settings to finish revoking the previous URL.
-        </p>
-      )}
       {open && (
         <Dialog open title="Overlay URL" className="obs-url-dialog" onDismiss={dismiss}>
           <div className="obs-link-dialog">
@@ -180,9 +174,9 @@ export function BrowserSource({
                         aria-label="Replace URL"
                         aria-expanded={confirmReplacement}
                         aria-controls={confirmReplacement ? confirmationId : undefined}
-                        aria-disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                        aria-disabled={blocked || issueLocked}
                         onClick={() => {
-                          if (blocked || issueLocked || previousGrantId) return;
+                          if (blocked || issueLocked) return;
                           setPreviousRevoked(false);
                           setConfirmReplacement(true);
                         }}
@@ -228,7 +222,7 @@ export function BrowserSource({
                           aria-busy={busy}
                           aria-disabled={blocked || issueLocked}
                           onClick={() => {
-                            if (!issueLocked) void issue();
+                            if (!issueLocked) void replace();
                           }}
                         >
                           Yes
@@ -256,44 +250,26 @@ export function BrowserSource({
               </>
             ) : (
               <>
-                {busy ? (
-                  <p role="status">Creating OBS link…</p>
-                ) : (
-                  <div className="obs-browser-actions">
-                    <Button disabled={blocked || issueLocked} onClick={() => void issue()}>
-                      {issueFailure && !issueLocked ? 'Retry getting OBS link' : 'Create link'}
-                    </Button>
-                  </div>
+                {busy && <p role="status">Loading OBS link…</p>}
+                {loadFailed && (
+                  <>
+                    <p role="alert">Darve couldn’t load the OBS link.</p>
+                    <div className="obs-browser-actions">
+                      <Button disabled={blocked} onClick={() => void load()}>
+                        Try again
+                      </Button>
+                    </div>
+                  </>
                 )}
               </>
-            )}
-            {previousGrantId && (
-              <div className="obs-browser-actions">
-                <Button
-                  tone="danger"
-                  busy={busy}
-                  disabled={blocked}
-                  onClick={() =>
-                    void run(async () => {
-                      if (await revokePrevious(previousGrantId)) {
-                        setPreviousGrantId(null);
-                        setPreviousRevoked(true);
-                      }
-                    })
-                  }
-                >
-                  Retry revoking previous URL
-                </Button>
-              </div>
             )}
             {issueFailure && (
               <p role="alert">
                 {issueLocked
-                  ? 'Darve couldn’t confirm whether a new URL was created. Reload this page before requesting another URL.'
+                  ? 'Darve couldn’t confirm whether a new URL was created. Close and reopen these settings to check the current link.'
                   : overlayMessage(issueFailure.error, 'issue')}
               </p>
             )}
-            {problem && <p role="alert">{problem}</p>}
             <span role="status" className="sr-only">
               {previousRevoked ? 'Previous URL revoked.' : ''}
             </span>

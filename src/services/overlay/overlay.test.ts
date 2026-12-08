@@ -186,6 +186,42 @@ it('reads the current display without supplying an ID or issuing a link', async 
   expect(send.mock.calls[1]?.[0]).toBe(origin + '/api/overlay-displays/current?viewerLink=1');
   expect(send.mock.calls[1]?.[1]?.method).toBe('GET');
 });
+it('loads a current private link and treats only canonical absence as missing', async () => {
+  const { send, client } = await owner();
+  const selection = { displayId, version: 1, roundId: null, challengeId: null };
+  const presentationUrl = `${origin}/overlay/${displayId}#grant=${'s'.repeat(43)}`;
+  const grant = { id: grantId, displayId, expiresAt: null, selection, presentationUrl };
+  const missing = {
+    schemaVersion: 1,
+    serverTime: new Date().toISOString(),
+    error: {
+      code: 'RESOURCE_NOT_FOUND',
+      message: 'Missing.',
+      requestId: 'test',
+      retryable: false,
+      retryAfterSeconds: null,
+      issues: [],
+      refetch: null,
+    },
+  };
+  send
+    .mockResolvedValueOnce(json(envelope(grant)))
+    .mockResolvedValueOnce(json(envelope({ ...grant, presentationUrl: origin })))
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(missing), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await expect(client.currentLink()).resolves.toEqual(grant);
+  await expect(client.currentLink()).rejects.toThrow();
+  await expect(client.currentLink()).resolves.toBeNull();
+  await expect(client.currentLink()).rejects.toThrow();
+  expect(send.mock.calls[1]?.[0]).toBe(origin + '/api/overlay-grants/current');
+  expect(send.mock.calls.slice(1).every(([, options]) => options?.method === 'GET')).toBe(true);
+});
+
 it('explains link-creation 503 and leaves explicit retry available', async () => {
   const { send, client } = await owner();
   send.mockResolvedValueOnce(

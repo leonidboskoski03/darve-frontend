@@ -418,10 +418,10 @@ async function owner(page: Page, withDisplay = true) {
     hasDisplay: withDisplay,
     issueFailure: null as 500 | 503 | 'network' | 'malformed-503' | null,
     saved: [] as unknown[],
-    revoked: [] as string[],
     issuedIds: [] as string[],
-    revokeUnavailable: false,
-    revokeGate: null as Promise<void> | null,
+    issueGate: null as Promise<void> | null,
+    link: null as { id: string; presentationUrl: string } | null,
+    lookupFails: false,
     selectionReadGate: null as Promise<void> | null,
     selection: {
       displayId,
@@ -528,8 +528,34 @@ async function owner(page: Page, withDisplay = true) {
       });
       return;
     }
+    const linkResponse = () =>
+      envelope({ ...state.link, displayId, expiresAt: null, selection: state.selection });
+    if (url.pathname === '/api/overlay-grants/current') {
+      if (state.lookupFails) return route.abort('failed');
+      if (state.link) return reply(route, linkResponse());
+      return reply(
+        route,
+        {
+          schemaVersion: 1,
+          serverTime: frame.serverTime,
+          error: {
+            code: 'RESOURCE_NOT_FOUND',
+            message: 'No current OBS link.',
+            requestId: 'test',
+            retryable: false,
+            retryAfterSeconds: null,
+            issues: [],
+            refetch: null,
+          },
+        },
+        404,
+      );
+    }
     if (url.pathname === '/api/overlay-grants') {
       state.issued++;
+      await state.issueGate;
+      const input = route.request().postDataJSON() as { ifMissing?: true };
+      if (input.ifMissing && state.link) return reply(route, linkResponse(), 201);
       if (state.issueFailure === 'network') {
         await route.abort('failed');
         return;
@@ -561,38 +587,12 @@ async function owner(page: Page, withDisplay = true) {
       state.hasDisplay = true;
       const id = randomUUID();
       state.issuedIds.push(id);
-      await reply(
-        route,
-        envelope({
-          id,
-          displayId,
-          expiresAt: null,
-          selection: state.selection,
-          presentationUrl: `${origin}/overlay/${displayId}#grant=${(state.issuedIds.length === 1 ? 's' : 't').repeat(43)}`,
-        }),
-        201,
-      );
-      return;
+      state.link = {
+        id,
+        presentationUrl: `${origin}/overlay/${displayId}#grant=${(state.issuedIds.length === 1 ? 's' : 't').repeat(43)}`,
+      };
+      await reply(route, linkResponse(), 201);
     }
-    if (url.pathname.startsWith('/api/overlay-grants/')) {
-      await state.revokeGate;
-      if (state.revokeUnavailable) return route.abort('failed');
-      state.revoked.push(url.pathname.split('/').at(-1)!);
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (url.pathname === '/api/overlay-displays/current') {
-      await reply(
-        route,
-        envelope(
-          state.hasDisplay
-            ? { ...state.selection, viewerUrl: 'https://example.test/s/synthetic-creator' }
-            : null,
-        ),
-      );
-      return;
-    }
-    await reply(route, envelope({}), 404);
   });
   await page.goto(
     origin +
@@ -652,49 +652,47 @@ async function openUrl(page: Page) {
   return page.getByRole('dialog', { name: 'Overlay URL', exact: true });
 }
 
-test('one click issues an OBS link and reopening it keeps the same grant', async ({ page }) => {
+test('gear creates on absence and shows the same URL across reopening and reload', async ({
+  page,
+}) => {
   const state = await owner(page, false);
   state.issueFailure = 503;
-  expect(state.issued).toBe(0);
   const dialog = await openUrl(page);
-  await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
+  await expect(dialog.getByRole('alert')).toContainText('Darve couldn’t load the OBS link.');
   state.issueFailure = null;
-  await dialog.getByRole('button', { name: 'Retry getting OBS link' }).click();
-  await expect(dialog.getByLabel('OBS link', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  const field = dialog.getByLabel('OBS link', { exact: true });
+  await expect(field).toBeVisible();
+  const original = await field.inputValue();
   expect(state.issued).toBe(2);
   await dialog.getByRole('button', { name: 'Close dialog' }).click();
   await openUrl(page);
-  await expect(dialog.getByLabel('OBS link', { exact: true })).toBeVisible();
-  expect(state.issued).toBe(2);
+  await expect(field).toHaveValue(original);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'OBS link settings', exact: true })).toBeEnabled();
   await expect(dialog).toHaveCount(0);
+  await openUrl(page);
+  await expect(field).toHaveValue(original);
   expect(state.issued).toBe(2);
 });
 
-for (const failure of ['network', 500, 'malformed-503'] as const) {
-  test(`OBS link creation stays locked after ${failure} and layout save`, async ({ page }) => {
-    const state = await owner(page, false);
-    state.issueFailure = failure;
-    const dialog = await openUrl(page);
-    const create = dialog.getByRole('button', { name: 'Create link' });
-    const warning = dialog
-      .getByRole('alert')
-      .filter({ hasText: 'Darve couldn’t confirm whether a new URL was created.' });
-    await expect(warning).toBeVisible();
-    await expect(create).toBeDisabled();
-    await dialog.getByRole('button', { name: 'Close dialog' }).click();
-    await page.getByRole('button', { name: 'Top right' }).click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
-    await openUrl(page);
-    await expect(warning).toBeVisible();
-    await expect(create).toBeDisabled();
-    expect(state.issued).toBe(1);
-  });
-}
+test('failed current-link lookup can retry without issuing a replacement', async ({ page }) => {
+  const state = await owner(page);
+  let dialog = await openUrl(page);
+  const field = () => dialog.getByLabel('OBS link', { exact: true });
+  await expect(field()).toBeVisible();
+  const original = await field().inputValue();
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  state.lookupFails = true;
+  dialog = await openUrl(page);
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(state.issued).toBe(1);
+  state.lookupFails = false;
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  await expect(field()).toHaveValue(original);
+  expect(state.issued).toBe(1);
+});
 
-test('replacement preserves access on issue failure and retries revocation of the previous URL independently', async ({
+test('only confirmed replacement rotates the OBS link and preserves the dialog layout', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -738,38 +736,34 @@ test('replacement preserves access on issue failure and retries revocation of th
   state.issueFailure = 503;
   await confirm.click();
   await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
-  expect(state.revoked).toEqual([]);
   expect(state.issuedIds).toHaveLength(1);
 
   state.issueFailure = null;
-  state.revokeUnavailable = true;
-  let finishRevoke!: () => void;
-  state.revokeGate = new Promise<void>((resolve) => {
-    finishRevoke = resolve;
+  const original = await field.inputValue();
+  let finishIssue!: () => void;
+  state.issueGate = new Promise<void>((resolve) => {
+    finishIssue = resolve;
   });
   try {
     await confirm.click();
-    await expect.poll(() => state.issuedIds.length).toBe(2);
+    await expect.poll(() => state.issued).toBe(3);
     await expect(confirmation).toBeVisible();
     await expect(confirm).toHaveAttribute('aria-busy', 'true');
     await expect(arrows).toHaveCSS('animation-name', 'none');
+    await expect(field).toHaveValue(original);
   } finally {
-    finishRevoke();
-    state.revokeGate = null;
+    finishIssue();
+    state.issueGate = null;
   }
-  await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
+  await expect(field).not.toHaveValue(original);
   await expect(field).toHaveAttribute('type', 'password');
-  await expect(replace).toBeDisabled();
-  expect(state.issuedIds).toHaveLength(2);
-
-  state.revokeUnavailable = false;
-  await dialog.getByRole('button', { name: 'Retry revoking previous URL' }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   await expect(dialog.getByRole('status')).toContainText('Previous URL revoked.');
   await expect(replace.locator('svg.lucide-check')).toBeVisible();
   await expect(replace).toHaveAttribute('data-replaced', 'true');
   await expect(arrows).toHaveCSS('animation-name', 'none');
   expect(await dialog.boundingBox()).toEqual(before);
-  expect(state.revoked).toEqual([state.issuedIds[0]]);
+  expect(state.issuedIds).toHaveLength(2);
   expect(state.issued).toBe(3);
 
   await expect(confirmation).toHaveCount(0);

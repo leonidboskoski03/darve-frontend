@@ -117,7 +117,7 @@ function createScenario(mode: DesignState) {
   return {
     mode,
     termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
-    overlayGrants: new Set<string>(),
+    overlayLink: null as { id: string; presentationUrl: string } | null,
     overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay', 'overlayFirstSetup'].includes(
       mode,
     ),
@@ -621,29 +621,28 @@ export function designPreview(origin: string): Plugin {
         data: preview.preferences,
       });
     }
+    const overlayLink = () => ({
+      ...preview.overlayLink,
+      displayId,
+      selection: preview.selection,
+      expiresAt: null,
+    });
+    if (path === '/api/overlay-grants/current' && method === 'GET')
+      return preview.overlayLink
+        ? reply(c.OverlayCurrentGrantResponseSchema, overlayLink())
+        : failure('RESOURCE_NOT_FOUND', 404);
     if (path === '/api/overlay-grants' && method === 'POST') {
-      const id = randomUUID();
-      preview.overlayIssued = true;
-      preview.overlayGrants.add(id);
-      return reply(
-        c.OverlayGrantIssuedResponseSchema,
-        {
-          id,
-          displayId,
-          selection: preview.selection,
-          expiresAt: null,
+      const { ifMissing } = c.OverlayIssueInputSchema.parse(await readBody(request));
+      if (!ifMissing || !preview.overlayLink) {
+        preview.overlayLink = {
+          id: randomUUID(),
           presentationUrl:
             origin + '/overlay/' + displayId + '#grant=' + randomBytes(32).toString('base64url'),
-        },
-        201,
-      );
+        };
+      }
+      preview.overlayIssued = true;
+      return reply(c.OverlayGrantIssuedResponseSchema, overlayLink(), 201);
     }
-    if (
-      path.startsWith('/api/overlay-grants/') &&
-      method === 'DELETE' &&
-      preview.overlayGrants.has(path.split('/').at(-1) ?? '')
-    )
-      return empty();
     if (path === '/api/overlay-displays/current' && method === 'GET')
       return reply(
         c.CurrentOverlaySelectionResponseSchema,
