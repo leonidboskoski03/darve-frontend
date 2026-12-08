@@ -71,85 +71,6 @@
   outline-offset: 2px;
 }
 
-.obs-check {
-  display: flex !important;
-  align-items: flex-start;
-  gap: 0.65rem;
-}
-
-.obs-check input {
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-top: 0.15rem;
-  flex-shrink: 0;
-}
-
-.obs-fold {
-  margin: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: #0c0c0e;
-  overflow: hidden;
-}
-
-.obs-fold > summary {
-  list-style: none;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 0.95rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.obs-fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.obs-fold > summary:hover {
-  background: #121215;
-}
-
-.obs-fold__copy {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.obs-fold__copy strong {
-  color: #f2f2f6;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-
-.obs-fold__copy span {
-  color: #8f8f98;
-  font-size: 0.8125rem;
-  line-height: 1.35;
-}
-
-.obs-fold__chevron {
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.15rem;
-  border-right: 1.5px solid #b4b4be;
-  border-bottom: 1.5px solid #b4b4be;
-  transform: rotate(45deg);
-  transition: transform 0.15s ease;
-}
-
-.obs-fold[open] .obs-fold__chevron {
-  transform: rotate(225deg) translate(-1px, -1px);
-}
-
-.obs-fold__body {
-  display: grid;
-  gap: 0.85rem;
-  padding: 0.35rem 1.15rem 1.25rem;
-}
-
 .obs-steps {
   margin: 0;
   padding: 0.15rem 0 0.25rem;
@@ -347,41 +268,6 @@
   max-width: 18rem;
 }
 
-.obs-style-trigger {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  min-height: var(--control-height);
-  margin: 0;
-  padding: 0.55rem 2rem 0.55rem 0.9rem;
-  border: 1px solid #2a2a2f;
-  border-radius: 0.85rem;
-  background: var(--color-background);
-  color: #fff;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: none;
-}
-
-.obs-style-trigger:hover:not(:disabled) {
-  border-color: #3f3f46;
-}
-
-.obs-style-trigger:focus-visible {
-  outline: none;
-  border-color: color-mix(in srgb, #e4a1cd 70%, #2a2a2f);
-  box-shadow: 0 0 0 3px var(--color-brand-subtle);
-}
-
-.obs-style-trigger:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
 .obs-shop-link.ds-control {
   display: inline-flex;
   align-items: center;
@@ -558,40 +444,8 @@
     max-width: 100%;
   }
 }
-
-@media (max-width: 48rem) {
-  .obs-fold > summary {
-    gap: 0.55rem;
-    padding: 0.75rem 0.8rem;
-    min-height: 3.25rem;
-  }
-
-  .obs-fold__copy strong {
-    font-size: 0.875rem;
-  }
-
-  .obs-fold__copy span {
-    font-size: 0.75rem;
-  }
-
-  .obs-fold__body {
-    padding: 0 0.8rem 0.85rem;
-  }
-}
-
-@media (max-width: 30rem) {
-  .obs-fold > summary {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .obs-fold__chevron {
-    grid-column: 2;
-    justify-self: end;
-  }
-}
 .obs-corner:focus-visible,
-.obs-swatch:focus-visible,
-.obs-fold > summary:focus-visible {
+.obs-swatch:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
@@ -642,23 +496,40 @@
   filter: brightness(1.06);
 }
 
-.obs-style-chevron {
-  position: absolute;
-  top: 50%;
-  right: 0.7rem;
-  transform: translateY(-50%);
-  color: #b4b4be;
-  pointer-events: none;
-}
-
 .obs-preview__canvas:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
-
-.obs-dialog-actions {
+.obs-browser-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.obs-link-dialog {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.obs-link-dialog p {
+  margin: 0;
+}
+
+.obs-link-dialog__management {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.obs-link-dialog__notice:empty {
+  position: absolute;
+}
+
+.obs-style-control.is-open {
+  z-index: 3;
+}
+
+.obs-style-control .ds-menu-select__menu {
+  right: auto;
+  width: min(18rem, calc(100% + 6.15rem));
 }

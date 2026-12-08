@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
@@ -117,6 +117,7 @@ function createScenario(mode: DesignState) {
   return {
     mode,
     termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
+    overlayGrants: new Set<string>(),
     overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay', 'overlayFirstSetup'].includes(
       mode,
     ),
@@ -621,20 +622,28 @@ export function designPreview(origin: string): Plugin {
       });
     }
     if (path === '/api/overlay-grants' && method === 'POST') {
+      const id = randomUUID();
       preview.overlayIssued = true;
+      preview.overlayGrants.add(id);
       return reply(
         c.OverlayGrantIssuedResponseSchema,
         {
-          id: grantId,
+          id,
           displayId,
           selection: preview.selection,
           expiresAt: null,
-          presentationUrl: origin + '/overlay/' + displayId + '#grant=' + 'd'.repeat(43),
+          presentationUrl:
+            origin + '/overlay/' + displayId + '#grant=' + randomBytes(32).toString('base64url'),
         },
         201,
       );
     }
-    if (path === '/api/overlay-grants/' + grantId && method === 'DELETE') return empty();
+    if (
+      path.startsWith('/api/overlay-grants/') &&
+      method === 'DELETE' &&
+      preview.overlayGrants.has(path.split('/').at(-1) ?? '')
+    )
+      return empty();
     if (path === '/api/overlay-displays/current' && method === 'GET')
       return reply(
         c.CurrentOverlaySelectionResponseSchema,

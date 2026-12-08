@@ -413,8 +413,12 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   ]) {
     await navigate(page, label, heading);
     await audit(page);
-    if (label === 'Overlay')
-      await expect(page.getByRole('button', { name: 'Create overlay URL' })).toBeDisabled();
+    if (label === 'Overlay') {
+      await page.getByRole('button', { name: 'Overlay URL', exact: true }).click();
+      const url = page.getByRole('dialog', { name: 'Overlay URL' });
+      await expect(url.getByRole('button', { name: 'Create overlay URL' })).toBeEnabled();
+      await url.getByRole('button', { name: 'Close dialog' }).click();
+    }
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
     if (label === 'Setup guide') await page.goBack();
   }

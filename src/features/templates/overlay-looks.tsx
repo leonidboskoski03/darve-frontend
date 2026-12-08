@@ -1,8 +1,9 @@
 import { useMemo, useSyncExternalStore, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ShoppingBag } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
+import { MenuSelect } from '@/design-system/menu-select';
 import { supportedTemplate } from '@/entities/overlay-template/index';
 import { ownership, shopFamilies, type ShopColourOption } from './shop-model';
 import type { CreatorSession } from '@/services/creator-session/index';
@@ -81,34 +82,28 @@ export function OverlayLooks({
         Style
       </label>
       <div className="obs-style-row">
-        <div className="obs-style-control">
-          <select
-            id="obs-style"
-            className="obs-style-trigger"
-            value={family?.id ?? ''}
-            disabled={busy || !selected}
-            onChange={(event) => {
-              const look = families.find(({ id }) => id === event.target.value);
-              const owned = look?.colours.filter(canChoose);
-              const colour = owned?.find(({ id }) => id === active?.id) ?? owned?.[0];
-              if (colour) void choose(colour).catch(() => undefined);
-            }}
-          >
-            {!family && (
-              <option value="">{selected ? 'Selected look unavailable' : 'Choose a style'}</option>
-            )}
-            {families.map((look) => {
-              const owned = look.colours.some(canChoose);
-              return (
-                <option key={look.id} value={look.id} disabled={!owned}>
-                  {look.name}
-                  {owned ? '' : ' · Locked'}
-                </option>
-              );
-            })}
-          </select>
-          <ChevronDown className="obs-style-chevron" size={14} aria-hidden="true" />
-        </div>
+        <MenuSelect
+          id="obs-style"
+          aria-label="Style"
+          className="obs-style-control"
+          value={family?.id ?? ''}
+          placeholder={selected ? 'Selected look unavailable' : 'Choose a style'}
+          disabled={disabled || !selected || !resources.data}
+          options={families.map((look) => {
+            const owned = look.colours.some(canChoose);
+            return {
+              value: look.id,
+              label: look.name,
+              disabled: busy || !owned,
+              status: look === family ? 'Active' : owned ? undefined : 'Locked',
+            };
+          })}
+          onChange={(id) => {
+            const owned = families.find((look) => look.id === id)?.colours.filter(canChoose);
+            const colour = owned?.find((option) => option.id === active?.id) ?? owned?.[0];
+            if (colour) void choose(colour).catch(() => undefined);
+          }}
+        />
         <ActionLink href="/shop" className="obs-shop-link" aria-label="Open Shop">
           <ShoppingBag size={16} aria-hidden="true" />
           Shop
@@ -140,13 +135,10 @@ export function OverlayLooks({
         </p>
       )}
       {error && <p role="alert">Couldn’t load overlay looks.</p>}
-      {state.phase === 'unconfirmed' && (
-        <p role="status">Selection unconfirmed. Refresh looks to check the current style.</p>
-      )}
       {state.phase === 'checked' && (
-        <p role="status">Current look checked. Choose again to retry the change.</p>
+        <p role="status">The look didn’t change. Choose a colour to try again.</p>
       )}
-      {(error || state.phase === 'unconfirmed') && (
+      {error && (
         <Button
           tone="quiet"
           onClick={() => {

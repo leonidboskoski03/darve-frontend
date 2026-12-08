@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import jsQR from 'jsqr';
@@ -404,6 +405,7 @@ async function owner(page: Page, withDisplay = true) {
   const frame = OverlaySnapshotV2ResponseSchema.parse(acceptedFrame(2));
   const compact = catalogueTemplate('darve_compact', 4)!;
   const twitch = catalogueTemplate('compact_twitch', 4)!;
+  const glass = catalogueTemplate('minimal_glass', 4)!;
   const describe = (asset: typeof compact, revision: number) => ({
     revision,
     templateId: asset.id,
@@ -416,7 +418,10 @@ async function owner(page: Page, withDisplay = true) {
     hasDisplay: withDisplay,
     issueFailure: null as 500 | 503 | 'network' | 'malformed-503' | null,
     saved: [] as unknown[],
-    revoked: 0,
+    revoked: [] as string[],
+    issuedIds: [] as string[],
+    revokeUnavailable: false,
+    selectionReadGate: null as Promise<void> | null,
     selection: {
       displayId,
       version: 1,
@@ -429,7 +434,6 @@ async function owner(page: Page, withDisplay = true) {
       template: describe(compact, 1),
     },
     templateChanges: 0,
-    readGate: null as Promise<void> | null,
   };
   const reply = (route: Route, data: unknown, status = 200) =>
     route.fulfill({
@@ -467,15 +471,18 @@ async function owner(page: Page, withDisplay = true) {
       await reply(
         route,
         envelope({
-          templates: [compact, twitch].map((asset) => ({
+          templates: (url.pathname === '/api/templates'
+            ? [compact, twitch, glass]
+            : [compact, twitch]
+          ).map((asset) => ({
             id: asset.id,
             displayName: asset.name,
             assetVersion: asset.version,
             available: true,
-            amount: '0',
+            amount: asset === glass ? '100' : '0',
             priceRevision: 1,
-            owned: true,
-            ownershipState: 'owned',
+            owned: asset !== glass,
+            ownershipState: asset === glass ? 'not_owned' : 'owned',
             palette: null,
           })),
         }),
@@ -483,6 +490,7 @@ async function owner(page: Page, withDisplay = true) {
       return;
     }
     if (url.pathname === '/api/template-preferences') {
+      if (method === 'GET' && state.selectionReadGate) await state.selectionReadGate;
       if (method === 'POST') {
         expect(request.postDataJSON()).toMatchObject({
           expectedRevision: 1,
@@ -512,7 +520,6 @@ async function owner(page: Page, withDisplay = true) {
           streamDelaySeconds: body.streamDelaySeconds ?? state.preferences.streamDelaySeconds ?? 0,
         };
       }
-      if (state.readGate) await state.readGate;
       await reply(route, {
         schemaVersion: 2,
         serverTime: frame.serverTime,
@@ -551,21 +558,24 @@ async function owner(page: Page, withDisplay = true) {
         return;
       }
       state.hasDisplay = true;
+      const id = randomUUID();
+      state.issuedIds.push(id);
       await reply(
         route,
         envelope({
-          id: grantId,
-          displayId: displayId,
+          id,
+          displayId,
           expiresAt: null,
           selection: state.selection,
-          presentationUrl: `${origin}/overlay/${displayId}#grant=${'s'.repeat(43)}`,
+          presentationUrl: `${origin}/overlay/${displayId}#grant=${(state.issuedIds.length === 1 ? 's' : 't').repeat(43)}`,
         }),
         201,
       );
       return;
     }
     if (url.pathname.startsWith('/api/overlay-grants/')) {
-      state.revoked++;
+      if (state.revokeUnavailable) return route.abort('failed');
+      state.revoked.push(url.pathname.split('/').at(-1)!);
       await route.fulfill({ status: 204, headers: cors });
       return;
     }
@@ -600,18 +610,19 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   await corner.click();
   await page.getByLabel('Opacity', { exact: true }).fill('0.7');
   let release!: () => void;
-  state.readGate = new Promise<void>((resolve) => {
+  state.selectionReadGate = new Promise<void>((resolve) => {
     release = resolve;
   });
   try {
     await colour.click();
-    await expect(colour).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => state.templateChanges).toBe(1);
+    await expect(page.getByText(/Selection unconfirmed/i)).toHaveCount(0);
     await expect(layout).toBeVisible();
     await expect(corner).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Opacity', { exact: true })).toHaveValue('0.7');
     await expect(save).toBeDisabled();
   } finally {
-    state.readGate = null;
+    state.selectionReadGate = null;
     release();
   }
   await expect(layout.locator('[data-template="compact-twitch"]')).toBeVisible();
@@ -627,82 +638,99 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   expect(state.preferences.streamDelaySeconds).toBe(10);
 });
 
-test('OBS link remains blocked until reviewed and a 503 can be retried', async ({ page }) => {
+async function openUrl(page: Page, managed = false) {
+  await page
+    .getByRole('button', { name: managed ? 'Manage overlay URL' : 'Overlay URL', exact: true })
+    .click();
+  return page.getByRole('dialog', { name: 'Overlay URL', exact: true });
+}
+
+test('OBS URL creation needs an explicit button and can be retried after a confirmed 503', async ({
+  page,
+}) => {
   const state = await owner(page, false);
   state.issueFailure = 503;
-  const create = page.getByRole('button', { name: 'Create overlay URL' });
-  await expect(create).toBeDisabled();
-  await expect(create).toHaveCSS('opacity', '0.45');
-  await expect(page.getByText('Tick the box above to enable link creation.')).toBeVisible();
-  await expect(page.getByText(/shorter address only works in the same OBS browser/)).toBeVisible();
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await create.click();
-  await expect(page.getByRole('alert')).toContainText(
-    'Darve can’t create the link right now, try again.',
-  );
-  const retry = page.getByRole('button', { name: 'Try creating the OBS link again' });
-  await expect(retry).toBeEnabled();
+  const dialog = await openUrl(page);
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  expect(state.issued).toBe(0);
+  await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
   state.issueFailure = null;
-  await retry.click();
-  await expect(page.getByLabel('Private browser-source URL')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try creating the OBS link again' }).click();
+  await expect(dialog.getByLabel('Private browser-source URL')).toBeVisible();
   expect(state.issued).toBe(2);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Create overlay URL' })).toBeDisabled();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveCount(0);
+  await openUrl(page);
+  await expect(dialog.getByRole('button', { name: 'Create overlay URL' })).toBeEnabled();
+  await expect(dialog.getByLabel('Private browser-source URL')).toHaveCount(0);
   expect(state.issued).toBe(2);
 });
+
 for (const failure of ['network', 500, 'malformed-503'] as const) {
   test(`OBS link creation stays locked after ${failure} and layout save`, async ({ page }) => {
     const state = await owner(page, false);
     state.issueFailure = failure;
-    const create = page.getByRole('button', { name: 'Create overlay URL' });
-    await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
+    const dialog = await openUrl(page);
+    const create = dialog.getByRole('button', { name: 'Create overlay URL' });
     await create.click();
-    const warning = page
+    const warning = dialog
       .getByRole('alert')
-      .filter({ hasText: 'Darve couldn’t confirm whether the link was created.' });
+      .filter({ hasText: 'Darve couldn’t confirm whether a new URL was created.' });
     await expect(warning).toBeVisible();
     await expect(create).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Try creating the OBS link again' })).toHaveCount(
-      0,
-    );
-
+    await dialog.getByRole('button', { name: 'Close dialog' }).click();
     await page.getByRole('button', { name: 'Top right' }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Display settings confirmed.')).toBeVisible();
+    await openUrl(page);
     await expect(warning).toBeVisible();
     await expect(create).toBeDisabled();
     expect(state.issued).toBe(1);
   });
 }
-test('synthetic owner can save layout directly and confirm revocation of the issued URL', async ({
+
+test('replacement preserves access on issue failure and retries revocation of the previous URL independently', async ({
   page,
 }) => {
   const state = await owner(page);
-  await expect(page.getByRole('button', { name: 'Saved ✓' })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: 'Display selection' })).toHaveCount(0);
-  await expect(
-    page.getByLabel(/stream delay|horizontal margin|vertical margin|apply these settings/i),
-  ).toHaveCount(0);
-  expect(state.issued).toBe(0);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create overlay URL' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
-  expect(state.issued).toBe(1);
-  await page.getByRole('group', { name: 'Stream preview 1920 by 1080' }).press('Shift+ArrowRight');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved ✓' })).toBeDisabled();
-  expect(state.saved[0]).toMatchObject({ styles: { marginX: 10 } });
-  await page.getByRole('button', { name: 'Turn off overlay link' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Stop OBS from reading Darve?' });
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  expect(state.revoked).toBe(0);
-  await page.getByRole('button', { name: 'Turn off overlay link' }).click();
-  await dialog.getByRole('button', { name: 'Revoke OBS link' }).click();
-  await expect(dialog).not.toBeVisible();
-  expect(state.revoked).toBe(1);
-  await expect(page.getByLabel('Private browser-source URL')).toHaveCount(0);
+  const dialog = await openUrl(page);
+  await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
+  const field = dialog.getByLabel('Private browser-source URL');
+  await expect(field).toHaveAttribute('type', 'password');
+
+  const replace = dialog.getByRole('button', { name: 'Replace URL' });
+  await replace.click();
+  state.issueFailure = 503;
+  await replace.click();
+  await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
+  expect(state.revoked).toEqual([]);
+  expect(state.issuedIds).toHaveLength(1);
+
+  state.issueFailure = null;
+  state.revokeUnavailable = true;
+  await replace.click();
+  await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(replace).toBeDisabled();
+  expect(state.issuedIds).toHaveLength(2);
+
+  state.revokeUnavailable = false;
+  await dialog.getByRole('button', { name: 'Retry revoking previous URL' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Previous URL revoked');
+  expect(state.revoked).toEqual([state.issuedIds[0]]);
+  expect(state.issued).toBe(3);
+
+  const revoke = dialog.getByRole('button', { name: 'Revoke URL' });
+  await revoke.click();
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  expect(state.revoked).toHaveLength(1);
+  await revoke.click();
+  await revoke.click();
+  await expect(dialog.getByRole('status')).toContainText('Overlay URL revoked');
+  await expect(field).toHaveCount(0);
+  expect(state.revoked).toEqual(state.issuedIds);
 });
+
 test('synthetic private OBS access uses explicit Copy and Show controls', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'clipboard', {
@@ -715,8 +743,8 @@ test('synthetic private OBS access uses explicit Copy and Show controls', async 
     }),
   );
   const state = await owner(page);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create overlay URL' }).click();
+  const dialog = await openUrl(page);
+  await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
   await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Copy private OBS link' }).click();
   await expect(
@@ -742,8 +770,8 @@ test('synthetic blocked clipboard explains the visible private-link fallback wit
     }),
   );
   const state = await owner(page);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create overlay URL' }).click();
+  const dialog = await openUrl(page);
+  await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
   await page.getByRole('button', { name: 'Copy private OBS link' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clipboard access is unavailable' }),
@@ -758,6 +786,24 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   await owner(page);
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dropdown = page.getByRole('button', { name: /^Style ·/ });
+  await expect(dropdown).toBeEnabled();
+  await dropdown.press('ArrowDown');
+  const list = page.getByRole('listbox', { name: 'Style' });
+  await expect(list.getByRole('option', { name: 'Compact' })).toBeFocused();
+  await expect(list.getByText('Active')).toBeVisible();
+  const locked = list.getByRole('option', { name: 'Glass' });
+  await expect(locked).toHaveAttribute('disabled', '');
+  await expect(locked.getByText('Locked')).toBeVisible();
+  await list.getByRole('option', { name: 'Compact' }).press('Escape');
+  await expect(dropdown).toBeFocused();
+  const guide = page.getByRole('button', { name: 'Setup guide' });
+  await guide.press('Enter');
+  const help = page.getByRole('dialog', { name: 'OBS / Streamlabs step-by-step' });
+  await expect(help.getByRole('listitem')).toHaveCount(5);
+  await expect(help).toHaveCSS('animation-name', 'none');
+  await help.getByRole('button', { name: 'Close dialog' }).press('Escape');
+  await expect(guide).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

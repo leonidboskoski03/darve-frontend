@@ -2,18 +2,12 @@ import { useState, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageIntro } from '@/design-system/page-intro';
 import { Button } from '@/design-system/button';
-import { Dialog } from '@/design-system/dialog';
-import {
-  canRetryOverlayIssue,
-  createOverlayOwner,
-  copyOverlayAccessLink,
-  overlayMessage,
-  type Preferences,
-} from '@/services/overlay/index';
+import { createOverlayOwner, overlayMessage, type Preferences } from '@/services/overlay/index';
 import { OverlayPreferencesV2InputSchema } from '@/services/contracts/index';
 import type { CreatorSession } from '@/services/creator-session/index';
 import { useOverlaySelection } from './selection-query';
 import { StreamStage } from './stream-stage';
+import { BrowserSource } from './browser-source';
 import './settings.css';
 
 type LookComponents = {
@@ -31,18 +25,9 @@ export function OverlaySettings({
   preview,
 }: LookComponents & { session: CreatorSession }) {
   const [client] = useState(() => createOverlayOwner(session));
-  const [link, setLink] = useState<string | null>(null),
-    [showLink, setShowLink] = useState(false),
-    [grantId, setGrantId] = useState('');
-  const [busy, setBusy] = useState(false),
-    [problem, setProblem] = useState<{ error: unknown } | null>(null),
-    [notice, setNotice] = useState(''),
-    [issueFinished, setIssueFinished] = useState(false),
-    [issueFailure, setIssueFailure] = useState<{ error: unknown } | null>(null);
-  const canRetryIssue = issueFailure !== null && canRetryOverlayIssue(issueFailure.error);
-  const issueLocked = issueFinished || (issueFailure !== null && !canRetryIssue);
-  const [issueReviewed, setIssueReviewed] = useState(false),
-    [revokeReviewed, setRevokeReviewed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<{ error: unknown } | null>(null);
+  const [notice, setNotice] = useState('');
   const scope = session.getSnapshot().scope;
   const selection = useOverlaySelection(client, scope);
   const preferences = useQuery(
@@ -53,20 +38,16 @@ export function OverlaySettings({
     },
     scope.queryClient,
   );
-  const run = async (command: () => Promise<void>, action: 'issue' | 'other' = 'other') => {
+  const run = async (command: () => Promise<void>) => {
     if (busy) return false;
     setBusy(true);
-    if (action === 'issue') setIssueFailure(null);
     setProblem(null);
     setNotice('');
     try {
       await command();
       return !scope.signal.aborted;
     } catch (error) {
-      if (!scope.signal.aborted) {
-        if (action === 'issue') setIssueFailure({ error });
-        else setProblem({ error });
-      }
+      if (!scope.signal.aborted) setProblem({ error });
       return false;
     } finally {
       if (!scope.signal.aborted) setBusy(false);
@@ -115,176 +96,16 @@ export function OverlaySettings({
             }
           />
         )}
-        <section className="obs-panel__block" aria-labelledby="obs-link-title">
-          <div className="obs-panel__head">
-            <h2 id="obs-link-title">Browser Source</h2>
-            <p>Private URL for OBS / Streamlabs</p>
-          </div>
-          <p>
-            Paste the original private link into OBS. If the address changes after opening it, the
-            shorter address only works in the same OBS browser. Keep the original link private.
-          </p>
-          {!link && (
-            <label className="obs-check">
-              <input
-                type="checkbox"
-                checked={issueReviewed}
-                disabled={busy || issueLocked}
-                onChange={(e) => setIssueReviewed(e.target.checked)}
-              />
-              I understand this read-only link can display my selected challenge until revoked.
-            </label>
-          )}
-          {!link && !issueReviewed && (
-            <p id="obs-link-review">Tick the box above to enable link creation.</p>
-          )}
-          {issueFailure && (
-            <p role="alert">
-              {canRetryIssue
-                ? overlayMessage(issueFailure.error, 'issue')
-                : 'Darve couldn’t confirm whether the link was created. Reload this page if you need to request a new URL.'}
-            </p>
-          )}
-          {!link && (
-            <div className="obs-actions">
-              <Button
-                aria-describedby={!issueReviewed ? 'obs-link-review' : undefined}
-                disabled={!issueReviewed || issueLocked || busy}
-                aria-busy={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const result = await client.issue();
-                    if (scope.signal.aborted) return;
-                    setLink(result.presentationUrl);
-                    setShowLink(false);
-                    setGrantId(result.id);
-                    setIssueFinished(true);
-                    await selection.refetch();
-                    setNotice(
-                      'Private link created. Copy it into OBS now; it is not saved in this page.',
-                    );
-                  }, 'issue')
-                }
-              >
-                {canRetryIssue ? 'Try creating the OBS link again' : 'Create overlay URL'}
-              </Button>
-            </div>
-          )}
-          {link && (
-            <details className="obs-fold" open>
-              <summary>
-                <span className="obs-fold__copy">
-                  <strong>Copy overlay URL</strong>
-                  <span>Paste this URL into OBS / Streamlabs as a Browser Source.</span>
-                </span>
-                <span className="obs-fold__chevron" aria-hidden="true" />
-              </summary>
-              <div className="obs-fold__body">
-                <label>
-                  Private browser-source URL
-                  <input
-                    aria-label="Private browser-source URL"
-                    type={showLink ? 'text' : 'password'}
-                    readOnly
-                    value={link}
-                    onFocus={(e) => e.target.select()}
-                  />
-                  <span>
-                    Use Copy private OBS link, then paste into the Browser Source URL field. Keep
-                    the complete value private.
-                  </span>
-                </label>
-                <Button
-                  tone="secondary"
-                  onClick={() =>
-                    void copyOverlayAccessLink(link).then((copied) => {
-                      if (!scope.signal.aborted)
-                        setNotice(
-                          copied
-                            ? 'Private OBS link copied. Paste it into the Browser Source URL field.'
-                            : 'Clipboard access is unavailable. Show the private link, select its complete value and copy it manually.',
-                        );
-                    })
-                  }
-                >
-                  Copy private OBS link
-                </Button>
-                <Button
-                  tone="quiet"
-                  aria-pressed={showLink}
-                  onClick={() => setShowLink((value) => !value)}
-                >
-                  {showLink ? 'Hide private link' : 'Show private link'}
-                </Button>
-              </div>
-            </details>
-          )}
-          <details className="obs-fold">
-            <summary>
-              <span className="obs-fold__copy">
-                <strong>OBS / Streamlabs step-by-step</strong>
-                <span>Follow these once to set up your overlay.</span>
-              </span>
-              <span className="obs-fold__chevron" aria-hidden="true" />
-            </summary>
-            <div className="obs-fold__body">
-              <ol className="obs-steps">
-                <li>Open OBS Studio (or Streamlabs Desktop)</li>
-                <li>Add a new Browser Source</li>
-                <li>Paste the private overlay URL</li>
-                <li>
-                  Set dimensions to <strong>1920 × 1080</strong> (or 1280 × 720)
-                </li>
-                <li>Check “Refresh browser when scene becomes active”</li>
-              </ol>
-            </div>
-          </details>
-          {link && (
-            <div className="obs-actions">
-              <Button tone="quiet" disabled={busy} onClick={() => setRevokeReviewed(true)}>
-                Turn off overlay link
-              </Button>
-            </div>
-          )}
-        </section>
-      </section>
-      {revokeReviewed && (
-        <Dialog
-          open
-          title="Stop OBS from reading Darve?"
-          description="This turns off the current overlay URL. You can create a new one later."
-          onDismiss={() => {
-            if (!busy) setRevokeReviewed(false);
+        <BrowserSource
+          client={client}
+          signal={scope.signal}
+          onIssued={() => {
+            void selection.refetch();
           }}
-        >
-          <div className="obs-dialog-actions">
-            <Button tone="secondary" disabled={busy} onClick={() => setRevokeReviewed(false)}>
-              Cancel
-            </Button>
-            <Button
-              tone="danger"
-              busy={busy}
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await client.revoke(grantId);
-                  if (scope.signal.aborted) return;
-                  setLink(null);
-                  setGrantId('');
-                  setIssueReviewed(false);
-                  setIssueFinished(false);
-                  setRevokeReviewed(false);
-                  setNotice('This grant is revoked. Its source can no longer read the display.');
-                })
-              }
-            >
-              Revoke OBS link
-            </Button>
-          </div>
-          {problem && <p role="alert">{overlayMessage(problem.error)}</p>}
-        </Dialog>
-      )}
-      {problem && !revokeReviewed && (
+          disabled={busy}
+        />
+      </section>
+      {problem && (
         <p className="obs-toast" role="alert">
           {overlayMessage(problem.error)}
         </p>
