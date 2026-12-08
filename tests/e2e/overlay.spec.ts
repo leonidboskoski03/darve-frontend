@@ -707,7 +707,13 @@ test('replacement preserves access on issue failure and retries revocation of th
     dialog.getByRole('tooltip', { name: 'Get a new link and disable this one.' }),
   ).toBeVisible();
   const before = await dialog.boundingBox();
+  const arrows = replace.locator('.obs-replace-link__arrows');
+  await expect(arrows).toHaveCSS('transform', 'none');
   await replace.click();
+  await expect(arrows).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)');
+  expect(
+    await arrows.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration)),
+  ).toBeLessThan(0.001);
   const confirmation = dialog.getByRole('region', { name: 'Replace link?' });
   const confirm = confirmation.getByRole('button', { name: 'Yes' });
   await expect(confirmation.getByRole('button', { name: 'No' })).toBeFocused();
@@ -736,7 +742,10 @@ test('replacement preserves access on issue failure and retries revocation of th
 
   state.revokeUnavailable = false;
   await dialog.getByRole('button', { name: 'Retry revoking previous URL' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Previous URL revoked');
+  await expect(dialog.getByRole('status')).toContainText('Previous URL revoked.');
+  await expect(replace.locator('svg.lucide-check')).toBeVisible();
+  await expect(replace).toHaveAttribute('data-replaced', 'true');
+  expect(await dialog.boundingBox()).toEqual(before);
   expect(state.revoked).toEqual([state.issuedIds[0]]);
   expect(state.issued).toBe(3);
 

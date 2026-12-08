@@ -41,7 +41,7 @@ export function BrowserSource({
   const [busy, setBusy] = useState(false);
   const [issueFailure, setIssueFailure] = useState<{ error: unknown } | null>(null);
   const [problem, setProblem] = useState('');
-  const [notice, setNotice] = useState('');
+  const [previousRevoked, setPreviousRevoked] = useState(false);
   const issueLocked = issueFailure !== null && !canRetryOverlayIssue(issueFailure.error);
   const blocked = busy || disabled;
 
@@ -49,7 +49,7 @@ export function BrowserSource({
     if (blocked) return;
     setBusy(true);
     setProblem('');
-    setNotice('');
+    setPreviousRevoked(false);
     try {
       await command();
     } finally {
@@ -62,7 +62,7 @@ export function BrowserSource({
       await client.revoke(id);
       if (signal.aborted) return;
       setPreviousGrantId(null);
-      setNotice('Previous URL revoked. Paste the new URL into OBS / Streamlabs.');
+      setPreviousRevoked(true);
     } catch {
       if (!signal.aborted)
         setProblem('Darve couldn’t confirm revocation. The previous URL may still work.');
@@ -108,7 +108,7 @@ export function BrowserSource({
     setOpen(false);
     setConfirmReplacement(false);
     setShowUrl(false);
-    setNotice('');
+    setPreviousRevoked(false);
     const previousTrigger = trigger.current;
     requestAnimationFrame(() => previousTrigger?.focus());
   };
@@ -173,18 +173,26 @@ export function BrowserSource({
                     <Tooltip label="Get a new link and disable this one.">
                       <Button
                         tone="secondary"
-                        className="obs-link-icon"
+                        className="obs-link-icon obs-replace-link"
+                        data-replaced={previousRevoked || undefined}
                         ref={replaceTrigger}
                         aria-label="Replace URL"
                         aria-expanded={confirmReplacement}
                         aria-controls={confirmReplacement ? confirmationId : undefined}
                         disabled={blocked || issueLocked || Boolean(previousGrantId)}
                         onClick={() => {
-                          setNotice('');
+                          setPreviousRevoked(false);
                           setConfirmReplacement(true);
                         }}
                       >
-                        <RefreshCw size={18} aria-hidden="true" />
+                        <RefreshCw
+                          size={18}
+                          aria-hidden="true"
+                          className="obs-replace-link__arrows"
+                        />
+                        {previousRevoked && (
+                          <Check size={18} aria-hidden="true" className="obs-replace-link__check" />
+                        )}
                       </Button>
                     </Tooltip>
                   </div>
@@ -273,9 +281,9 @@ export function BrowserSource({
               </p>
             )}
             {problem && <p role="alert">{problem}</p>}
-            <p role="status" className="obs-link-dialog__notice">
-              {notice}
-            </p>
+            <span role="status" className="sr-only">
+              {previousRevoked ? 'Previous URL revoked.' : ''}
+            </span>
           </div>
         </Dialog>
       )}
