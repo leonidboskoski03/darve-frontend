@@ -58,12 +58,7 @@ export function OverlaySettings({
       <aside className="obs-mobile-banner" role="note">
         Overlay setup works best on desktop. You&apos;ll paste this URL into OBS.
       </aside>
-      <PageIntro
-        level={1}
-        titleId="obs-look-title"
-        title="Design & position"
-        lede="Place the overlay, pick a colour, then paste the Browser Source URL into OBS."
-      />
+      <PageIntro level={1} titleId="obs-look-title" title="Design & position" />
       <section className="obs-panel" aria-labelledby="obs-look-title">
         {preferences.isFetching && !preferences.data && (
           <p role="status">Checking display appearance…</p>

@@ -5,23 +5,14 @@ import { Button } from './button';
 type DialogProps = {
   open: boolean;
   title: string;
-  description: string;
+  description?: string;
   onDismiss: () => void;
   children: ReactNode;
   className?: string;
-  headerActions?: ReactNode;
 };
 
 /** Native modal semantics: top layer, inert background and keyboard focus containment. */
-export function Dialog({
-  open,
-  title,
-  description,
-  onDismiss,
-  children,
-  className,
-  headerActions,
-}: DialogProps) {
+export function Dialog({ open, title, description, onDismiss, children, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -39,7 +30,7 @@ export function Dialog({
       ref={ref}
       className={['ds-dialog', className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onDismiss();
@@ -50,16 +41,15 @@ export function Dialog({
     >
       <div className="ds-dialog__header">
         <h2 id={titleId}>{title}</h2>
-        <div className="ds-dialog__actions">
-          {headerActions}
-          <Button tone="quiet" aria-label="Close dialog" onClick={onDismiss}>
-            <X size={20} aria-hidden="true" />
-          </Button>
-        </div>
+        <Button tone="quiet" aria-label="Close dialog" onClick={onDismiss}>
+          <X size={20} aria-hidden="true" />
+        </Button>
       </div>
-      <p id={descriptionId} className="ds-dialog__description">
-        {description}
-      </p>
+      {description && (
+        <p id={descriptionId} className="ds-dialog__description">
+          {description}
+        </p>
+      )}
       {children}
     </dialog>
   );

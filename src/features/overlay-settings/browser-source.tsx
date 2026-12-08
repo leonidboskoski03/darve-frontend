@@ -1,15 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import {
-  BookOpen,
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  Link2,
-  RefreshCw,
-  Settings,
-  Unlink,
-} from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Link2, RefreshCw, Settings, Unlink } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Tooltip } from '@/design-system/tooltip';
@@ -34,7 +24,7 @@ export function BrowserSource({
   onIssued: () => void;
   disabled: boolean;
 }) {
-  const [popup, setPopup] = useState<'url' | 'guide' | null>(null);
+  const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const settingsId = useId();
@@ -112,8 +102,6 @@ export function BrowserSource({
       if (grant) {
         setPreviousGrantId(grant.id);
         await revokePrevious(grant.id);
-      } else {
-        setNotice('Overlay URL created. Copy it into OBS / Streamlabs.');
       }
     });
 
@@ -136,7 +124,7 @@ export function BrowserSource({
     if (busy) return;
     resetCopy();
     setSettingsOpen(false);
-    setPopup(null);
+    setOpen(false);
     setConfirmation(null);
     setShowUrl(false);
     setNotice('');
@@ -144,149 +132,64 @@ export function BrowserSource({
     requestAnimationFrame(() => previousTrigger?.focus());
   };
 
-  const title = popup === 'guide' ? 'OBS / Streamlabs step-by-step' : 'Overlay URL';
-  const description =
-    popup === 'guide'
-      ? 'Follow these steps to add Darve to your stream.'
-      : 'Use the original private URL in OBS. Anyone with it can show your overlay.';
-
   return (
     <div className="obs-browser-source">
       <div className="obs-browser-actions">
         <Button
           aria-haspopup="dialog"
+          disabled={blocked}
           onClick={(event) => {
             trigger.current = event.currentTarget;
-            setPopup('url');
+            setOpen(true);
+            if (!grant && !issueFailure) void issue();
           }}
         >
+          {grant ? 'Manage OBS link' : 'Get OBS link'}
           <Link2 size={16} aria-hidden="true" />
-          {grant ? 'Manage overlay URL' : 'Overlay URL'}
-        </Button>
-        <Button
-          tone="secondary"
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            trigger.current = event.currentTarget;
-            setPopup('guide');
-          }}
-        >
-          <BookOpen size={16} aria-hidden="true" />
-          Setup guide
         </Button>
       </div>
-      {previousGrantId && popup !== 'url' && (
-        <p role="status">Open Manage overlay URL to finish revoking the previous URL.</p>
+      {previousGrantId && !open && (
+        <p role="status">Open Manage OBS link to finish revoking the previous URL.</p>
       )}
-      {popup && (
-        <Dialog
-          open
-          title={title}
-          description={description}
-          onDismiss={dismiss}
-          headerActions={
-            popup === 'url' && grant && !confirmation ? (
-              <div
-                className="obs-link-settings"
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setSettingsOpen(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Escape' || !settingsOpen) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setSettingsOpen(false);
-                  gear.current?.focus();
-                }}
-              >
-                <Button
-                  ref={gear}
-                  tone="secondary"
-                  className="obs-link-icon"
-                  aria-label="URL settings"
-                  aria-expanded={settingsOpen}
-                  aria-controls={settingsOpen ? settingsId : undefined}
-                  onClick={() => setSettingsOpen((open) => !open)}
-                >
-                  <Settings size={18} aria-hidden="true" />
-                </Button>
-
-                {settingsOpen && (
-                  <div className="obs-link-settings__actions" id={settingsId}>
-                    <Tooltip
-                      label="Create a new URL and turn off this one. Update your OBS Browser Source."
-                      placement="bottom"
+      {open && (
+        <Dialog open title="Overlay URL" className="obs-url-dialog" onDismiss={dismiss}>
+          <div className="obs-link-dialog">
+            {confirmation && grant ? (
+              <>
+                <p>
+                  {confirmation === 'replace'
+                    ? 'Darve will create a new URL and revoke this one. Update OBS with the new URL to resume the overlay.'
+                    : 'This URL will stop working in every browser source that uses it.'}
+                </p>
+                <div className="obs-browser-actions">
+                  <Button tone="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
+                    Back
+                  </Button>
+                  {confirmation === 'replace' ? (
+                    <Button
+                      busy={busy}
+                      disabled={blocked || issueLocked}
+                      onClick={() => void issue()}
                     >
-                      <Button
-                        tone="secondary"
-                        disabled={blocked || issueLocked || Boolean(previousGrantId)}
-                        onClick={() => confirm('replace')}
-                      >
-                        <RefreshCw size={16} aria-hidden="true" /> Replace URL
-                      </Button>
-                    </Tooltip>
-                    <Tooltip label="Turn off this URL everywhere it’s used." placement="bottom">
-                      <Button
-                        tone="danger"
-                        disabled={blocked || Boolean(previousGrantId)}
-                        onClick={() => confirm('revoke')}
-                      >
-                        <Unlink size={16} aria-hidden="true" /> Revoke URL
-                      </Button>
-                    </Tooltip>
-                  </div>
-                )}
-              </div>
-            ) : undefined
-          }
-        >
-          {popup === 'guide' ? (
-            <ol className="obs-steps">
-              <li>Open OBS Studio or Streamlabs Desktop.</li>
-              <li>Add a new Browser Source.</li>
-              <li>Copy your private overlay URL and paste it into the URL field.</li>
-              <li>
-                Set dimensions to <strong>1920 × 1080</strong> or 1280 × 720.
-              </li>
-              <li>Enable “Refresh browser when scene becomes active”.</li>
-            </ol>
-          ) : (
-            <div className="obs-link-dialog">
-              {confirmation && grant ? (
-                <>
-                  <p>
-                    {confirmation === 'replace'
-                      ? 'Darve will create a new URL and revoke this one. Update OBS with the new URL to resume the overlay.'
-                      : 'This URL will stop working in every browser source that uses it.'}
-                  </p>
-                  <div className="obs-browser-actions">
-                    <Button tone="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
-                      Back
+                      Replace URL
                     </Button>
-                    {confirmation === 'replace' ? (
-                      <Button
-                        busy={busy}
-                        disabled={blocked || issueLocked}
-                        onClick={() => void issue()}
-                      >
-                        Replace URL
-                      </Button>
-                    ) : (
-                      <Button
-                        tone="danger"
-                        busy={busy}
-                        disabled={blocked}
-                        onClick={() => void revoke(grant)}
-                      >
-                        Revoke URL
-                      </Button>
-                    )}
-                  </div>
-                </>
-              ) : grant ? (
-                <>
+                  ) : (
+                    <Button
+                      tone="danger"
+                      busy={busy}
+                      disabled={blocked}
+                      onClick={() => void revoke(grant)}
+                    >
+                      Revoke URL
+                    </Button>
+                  )}
+                </div>
+              </>
+            ) : grant ? (
+              <>
+                <div className="obs-link-field">
                   <label className="ds-field">
-                    <span className="ds-field__label">Private browser-source URL</span>
+                    <span className="ds-field__label">OBS link</span>
                     <input
                       className="ds-input"
                       type={showUrl ? 'text' : 'password'}
@@ -296,86 +199,132 @@ export function BrowserSource({
                       onFocus={(event) => event.currentTarget.select()}
                     />
                   </label>
-                  <div className="obs-browser-actions">
+                  <Tooltip label={showUrl ? 'Hide private URL' : 'Show private URL'}>
                     <Button
-                      className="obs-copy-link"
-                      onClick={() => void copy(grant.presentationUrl)}
+                      tone="secondary"
+                      className="obs-link-icon"
+                      aria-label={showUrl ? 'Hide private link' : 'Show private link'}
+                      aria-pressed={showUrl}
+                      onClick={() => setShowUrl(!showUrl)}
                     >
-                      {copyState === 'copied' ? (
-                        <Check size={16} aria-hidden="true" />
+                      {showUrl ? (
+                        <EyeOff size={18} aria-hidden="true" />
                       ) : (
-                        <Copy size={16} aria-hidden="true" />
+                        <Eye size={18} aria-hidden="true" />
                       )}
-                      <span aria-live="polite">
-                        {copyState === 'copied' ? 'Copied' : 'Copy link'}
-                      </span>
                     </Button>
-                    <Tooltip label={showUrl ? 'Hide private URL' : 'Show private URL'}>
-                      <Button
-                        tone="secondary"
-                        className="obs-link-icon"
-                        aria-label={showUrl ? 'Hide private link' : 'Show private link'}
-                        aria-pressed={showUrl}
-                        onClick={() => setShowUrl(!showUrl)}
-                      >
-                        {showUrl ? (
-                          <EyeOff size={18} aria-hidden="true" />
-                        ) : (
-                          <Eye size={18} aria-hidden="true" />
-                        )}
-                      </Button>
-                    </Tooltip>
-                  </div>
-                  {copyState === 'unavailable' && (
-                    <p role="status">
-                      Clipboard access is unavailable. Show the private link and copy it manually.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p>
-                    Copy the URL after creating it. This page can only manage URLs issued during the
-                    current visit.
-                  </p>
-                  <div className="obs-browser-actions">
-                    <Button
-                      busy={busy}
-                      disabled={blocked || issueLocked}
-                      onClick={() => void issue()}
-                    >
-                      {issueFailure && !issueLocked
-                        ? 'Try creating the OBS link again'
-                        : 'Create overlay URL'}
-                    </Button>
-                  </div>
-                </>
-              )}
-              {previousGrantId && (
-                <div className="obs-browser-actions">
-                  <Button
-                    tone="danger"
-                    busy={busy}
-                    disabled={blocked}
-                    onClick={() => void run(() => revokePrevious(previousGrantId))}
-                  >
-                    Retry revoking previous URL
-                  </Button>
+                  </Tooltip>
                 </div>
-              )}
-              {issueFailure && (
-                <p role="alert">
-                  {issueLocked
-                    ? 'Darve couldn’t confirm whether a new URL was created. Reload this page before requesting another URL.'
-                    : overlayMessage(issueFailure.error, 'issue')}
-                </p>
-              )}
-              {problem && <p role="alert">{problem}</p>}
-              <p role="status" className="obs-link-dialog__notice">
-                {notice}
+                <div className="obs-browser-actions obs-link-tools">
+                  <Button
+                    className="obs-copy-link"
+                    onClick={() => void copy(grant.presentationUrl)}
+                  >
+                    {copyState === 'copied' ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : (
+                      <Copy size={16} aria-hidden="true" />
+                    )}
+                    <span aria-live="polite">
+                      {copyState === 'copied' ? 'Copied' : 'Copy link'}
+                    </span>
+                  </Button>
+                  <div
+                    className="obs-link-settings"
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget))
+                        setSettingsOpen(false);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Escape' || !settingsOpen) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setSettingsOpen(false);
+                      gear.current?.focus();
+                    }}
+                  >
+                    <Button
+                      ref={gear}
+                      tone="secondary"
+                      className="obs-link-icon"
+                      aria-label="URL settings"
+                      aria-expanded={settingsOpen}
+                      aria-controls={settingsOpen ? settingsId : undefined}
+                      onClick={() => setSettingsOpen((open) => !open)}
+                    >
+                      <Settings size={18} aria-hidden="true" />
+                    </Button>
+
+                    {settingsOpen && (
+                      <div className="obs-link-settings__actions" id={settingsId}>
+                        <Tooltip
+                          label="Create a new URL and turn off this one. Update your OBS Browser Source."
+                          placement="bottom"
+                        >
+                          <Button
+                            tone="secondary"
+                            disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                            onClick={() => confirm('replace')}
+                          >
+                            <RefreshCw size={16} aria-hidden="true" /> Replace URL
+                          </Button>
+                        </Tooltip>
+                        <Tooltip label="Turn off this URL everywhere it’s used." placement="bottom">
+                          <Button
+                            tone="danger"
+                            disabled={blocked || Boolean(previousGrantId)}
+                            onClick={() => confirm('revoke')}
+                          >
+                            <Unlink size={16} aria-hidden="true" /> Revoke URL
+                          </Button>
+                        </Tooltip>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {copyState === 'unavailable' && (
+                  <p role="status">
+                    Clipboard access is unavailable. Show the private link and copy it manually.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                {busy ? (
+                  <p role="status">Creating OBS link…</p>
+                ) : (
+                  <div className="obs-browser-actions">
+                    <Button disabled={blocked || issueLocked} onClick={() => void issue()}>
+                      {issueFailure && !issueLocked ? 'Retry getting OBS link' : 'Get OBS link'}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+            {previousGrantId && (
+              <div className="obs-browser-actions">
+                <Button
+                  tone="danger"
+                  busy={busy}
+                  disabled={blocked}
+                  onClick={() => void run(() => revokePrevious(previousGrantId))}
+                >
+                  Retry revoking previous URL
+                </Button>
+              </div>
+            )}
+            {issueFailure && (
+              <p role="alert">
+                {issueLocked
+                  ? 'Darve couldn’t confirm whether a new URL was created. Reload this page before requesting another URL.'
+                  : overlayMessage(issueFailure.error, 'issue')}
               </p>
-            </div>
-          )}
+            )}
+            {problem && <p role="alert">{problem}</p>}
+            <p role="status" className="obs-link-dialog__notice">
+              {notice}
+            </p>
+          </div>
         </Dialog>
       )}
     </div>

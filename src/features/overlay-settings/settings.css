@@ -5,12 +5,9 @@
   text-align: left;
 }
 
-.obs-settings > header p {
-  margin: 0;
-  max-width: 42rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-  line-height: 1.45;
+.obs-settings > .page-intro {
+  padding-block-start: 0.375rem;
+  padding-inline: 0.375rem;
 }
 
 .obs-settings button:disabled:not([aria-busy='true']) {
@@ -56,46 +53,6 @@
 .obs-panel select:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.obs-steps {
-  margin: 0;
-  padding: 0.15rem 0 0.25rem;
-  list-style: none;
-  counter-reset: obs-step;
-  color: #d4d4da;
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
-.obs-steps li {
-  position: relative;
-  counter-increment: obs-step;
-  padding: 0.35rem 0 0.35rem 2rem;
-}
-
-.obs-steps li + li {
-  margin-top: 0.25rem;
-}
-
-.obs-steps li::before {
-  content: counter(obs-step) '.';
-  position: absolute;
-  left: 0;
-  top: 0;
-  color: #8f8f98;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.obs-steps strong {
-  color: #fff;
-  font-weight: 700;
-}
-
-.obs-look {
-  display: grid;
-  gap: 1rem;
 }
 
 .obs-look__layout {
@@ -522,7 +479,7 @@
 
 .obs-link-settings__actions {
   position: absolute;
-  top: calc(100% + var(--space-2));
+  bottom: calc(100% + var(--space-2));
   right: 0;
   z-index: 3;
   display: grid;
@@ -555,4 +512,29 @@
 .obs-style-control .ds-menu-select__menu {
   right: auto;
   width: min(18rem, calc(100% + 6.15rem));
+}
+
+.obs-url-dialog .ds-dialog__header {
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.obs-link-field {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.obs-link-field .ds-field {
+  flex: 1;
+  min-width: 0;
+  max-width: 24rem;
+}
+
+.obs-link-field .ds-input {
+  min-width: 0;
+}
+
+.obs-link-tools {
+  justify-content: space-between;
 }
