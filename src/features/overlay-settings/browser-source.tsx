@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react';
-import { Check, Copy, Eye, EyeOff, RefreshCw, Settings, Unlink } from 'lucide-react';
+import { useCallback, useId, useRef, useState } from 'react';
+import { Check, Copy, Eye, EyeOff, RefreshCw, Settings } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Tooltip } from '@/design-system/tooltip';
@@ -27,9 +27,14 @@ export function BrowserSource({
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const linkInputId = useId();
+  const confirmationId = useId();
+  const replaceTrigger = useRef<HTMLButtonElement>(null);
+  const focusCancel = useCallback((node: HTMLButtonElement | null) => {
+    node?.focus();
+  }, []);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'unavailable'>('idle');
   const copyAttempt = useRef(0);
-  const [confirmation, setConfirmation] = useState<'replace' | 'revoke' | null>(null);
+  const [confirmReplacement, setConfirmReplacement] = useState(false);
   const [grant, setGrant] = useState<Grant | null>(null);
   const [previousGrantId, setPreviousGrantId] = useState<string | null>(null);
   const [showUrl, setShowUrl] = useState(false);
@@ -76,11 +81,6 @@ export function BrowserSource({
       setCopyState(copied ? 'copied' : 'unavailable');
   };
 
-  const confirm = (action: 'replace' | 'revoke') => {
-    setNotice('');
-    setConfirmation(action);
-  };
-
   const issue = () =>
     run(async () => {
       setIssueFailure(null);
@@ -90,7 +90,7 @@ export function BrowserSource({
         resetCopy();
         setGrant(next);
         setShowUrl(false);
-        setConfirmation(null);
+        setConfirmReplacement(false);
         onIssued();
       } catch (error) {
         if (!signal.aborted) setIssueFailure({ error });
@@ -102,26 +102,11 @@ export function BrowserSource({
       }
     });
 
-  const revoke = (current: Grant) =>
-    run(async () => {
-      try {
-        await client.revoke(current.id);
-        if (signal.aborted) return;
-        resetCopy();
-        setGrant(null);
-        setShowUrl(false);
-        setConfirmation(null);
-        setNotice('Overlay URL revoked.');
-      } catch (error) {
-        if (!signal.aborted) setProblem(overlayMessage(error));
-      }
-    });
-
   const dismiss = () => {
     if (busy) return;
     resetCopy();
     setOpen(false);
-    setConfirmation(null);
+    setConfirmReplacement(false);
     setShowUrl(false);
     setNotice('');
     const previousTrigger = trigger.current;
@@ -154,38 +139,7 @@ export function BrowserSource({
       {open && (
         <Dialog open title="Overlay URL" className="obs-url-dialog" onDismiss={dismiss}>
           <div className="obs-link-dialog">
-            {confirmation && grant ? (
-              <>
-                <p>
-                  {confirmation === 'replace'
-                    ? 'Darve will create a new URL and revoke this one. Update OBS with the new URL to resume the overlay.'
-                    : 'This URL will stop working in every browser source that uses it.'}
-                </p>
-                <div className="obs-browser-actions">
-                  <Button tone="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
-                    Back
-                  </Button>
-                  {confirmation === 'replace' ? (
-                    <Button
-                      busy={busy}
-                      disabled={blocked || issueLocked}
-                      onClick={() => void issue()}
-                    >
-                      Replace URL
-                    </Button>
-                  ) : (
-                    <Button
-                      tone="danger"
-                      busy={busy}
-                      disabled={blocked}
-                      onClick={() => void revoke(grant)}
-                    >
-                      Revoke URL
-                    </Button>
-                  )}
-                </div>
-              </>
-            ) : grant ? (
+            {grant ? (
               <>
                 <div className="obs-link-field">
                   <label className="ds-field__label" htmlFor={linkInputId}>
@@ -220,22 +174,17 @@ export function BrowserSource({
                       <Button
                         tone="secondary"
                         className="obs-link-icon"
+                        ref={replaceTrigger}
                         aria-label="Replace URL"
+                        aria-expanded={confirmReplacement}
+                        aria-controls={confirmReplacement ? confirmationId : undefined}
                         disabled={blocked || issueLocked || Boolean(previousGrantId)}
-                        onClick={() => confirm('replace')}
+                        onClick={() => {
+                          setNotice('');
+                          setConfirmReplacement(true);
+                        }}
                       >
                         <RefreshCw size={18} aria-hidden="true" />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip label="Disable this link.">
-                      <Button
-                        tone="danger"
-                        className="obs-link-icon"
-                        aria-label="Revoke URL"
-                        disabled={blocked || Boolean(previousGrantId)}
-                        onClick={() => confirm('revoke')}
-                      >
-                        <Unlink size={18} aria-hidden="true" />
                       </Button>
                     </Tooltip>
                   </div>
@@ -243,6 +192,7 @@ export function BrowserSource({
                 <div className="obs-browser-actions obs-link-tools">
                   <Button
                     className="obs-copy-link"
+                    disabled={busy}
                     onClick={() => void copy(grant.presentationUrl)}
                   >
                     <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
@@ -253,6 +203,36 @@ export function BrowserSource({
                     )}
                   </Button>
                 </div>
+                {confirmReplacement && (
+                  <section
+                    className="obs-replacement-confirm"
+                    aria-labelledby={confirmationId + '-title'}
+                    id={confirmationId}
+                  >
+                    <h3 id={confirmationId + '-title'}>Replace OBS link?</h3>
+                    <p>The old link will stop working. Paste the new link into OBS.</p>
+                    <div className="obs-browser-actions">
+                      <Button
+                        ref={focusCancel}
+                        tone="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setConfirmReplacement(false);
+                          replaceTrigger.current?.focus();
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        busy={busy}
+                        disabled={blocked || issueLocked}
+                        onClick={() => void issue()}
+                      >
+                        Replace link
+                      </Button>
+                    </div>
+                  </section>
+                )}
                 {copyState === 'unavailable' && (
                   <p role="status">
                     Clipboard access is unavailable. Show the private link and copy it manually.

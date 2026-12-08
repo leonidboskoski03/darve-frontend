@@ -569,3 +569,27 @@
   right: 0;
   transform: none;
 }
+
+.obs-replacement-confirm {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.obs-replacement-confirm h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 650;
+}
+
+.obs-replacement-confirm p {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.obs-replacement-confirm .obs-browser-actions {
+  margin-block-start: var(--space-1);
+}

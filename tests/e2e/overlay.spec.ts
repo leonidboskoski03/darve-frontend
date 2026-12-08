@@ -706,15 +706,25 @@ test('replacement preserves access on issue failure and retries revocation of th
     dialog.getByRole('tooltip', { name: 'Get a new link and disable this one.' }),
   ).toBeVisible();
   await replace.click();
-  state.issueFailure = 503;
+  const confirmation = dialog.getByRole('region', { name: 'Replace OBS link?' });
+  const confirm = confirmation.getByRole('button', { name: 'Replace link' });
+  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(field).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(replace).toBeFocused();
+  expect(state.issuedIds).toHaveLength(1);
   await replace.click();
+  state.issueFailure = 503;
+  await confirm.click();
   await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
   expect(state.revoked).toEqual([]);
   expect(state.issuedIds).toHaveLength(1);
 
   state.issueFailure = null;
   state.revokeUnavailable = true;
-  await replace.click();
+  await confirm.click();
   await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
   await expect(field).toHaveAttribute('type', 'password');
   await expect(replace).toBeDisabled();
@@ -726,16 +736,8 @@ test('replacement preserves access on issue failure and retries revocation of th
   expect(state.revoked).toEqual([state.issuedIds[0]]);
   expect(state.issued).toBe(3);
 
-  const revoke = dialog.getByRole('button', { name: 'Revoke URL', exact: true });
-  await revoke.click();
-  await dialog.getByRole('button', { name: 'Back' }).click();
-  await expect(field).toBeVisible();
-  expect(state.revoked).toHaveLength(1);
-  await revoke.click();
-  await revoke.click();
-  await expect(dialog.getByRole('status')).toContainText('Overlay URL revoked');
-  await expect(field).toHaveCount(0);
-  expect(state.revoked).toEqual(state.issuedIds);
+  await expect(confirmation).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Revoke URL', exact: true })).toHaveCount(0);
 });
 
 test('synthetic private OBS access uses explicit Copy and Show controls', async ({ page }) => {
@@ -826,7 +828,7 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
   await expect(dialog).toHaveCSS('animation-name', 'none');
-  const [input, eye, copy, title, close, replace, revoke] = await Promise.all(
+  const [input, eye, copy, title, close, replace] = await Promise.all(
     [
       field,
       dialog.getByRole('button', { name: 'Show private link' }),
@@ -834,15 +836,12 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
       dialog.getByRole('heading'),
       dialog.getByRole('button', { name: 'Close dialog' }),
       dialog.getByRole('button', { name: 'Replace URL' }),
-      dialog.getByRole('button', { name: 'Revoke URL' }),
     ].map((element) => element.boundingBox()),
   );
   expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
   expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
   expect(replace!.y).toBeCloseTo(eye!.y);
-  expect(revoke!.y).toBeCloseTo(eye!.y);
   expect(replace!.x).toBeGreaterThan(eye!.x + eye!.width);
-  expect(revoke!.x).toBeGreaterThan(replace!.x + replace!.width);
   expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
   expect(close!.width).toBeCloseTo(close!.height);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
