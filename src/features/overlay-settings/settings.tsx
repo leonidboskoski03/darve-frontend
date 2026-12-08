@@ -242,24 +242,24 @@ function StyleForm({
             </form>
           </>
         )}
-        {browserSource}
       </div>
       {value && styles && (
-        <>
-          <StreamStage
-            preview={preview(value.template)}
-            styles={styles}
-            disabled={busy}
-            onChange={updateDraft}
-          />
-          <div className="obs-save">
-            <Button type="submit" form={formId} disabled={saveDisabled}>
-              <span aria-live="polite">{showSaved ? 'Saved' : 'Save'}</span>
-              {showSaved && <Check size={16} aria-hidden="true" />}
-            </Button>
-          </div>
-        </>
+        <StreamStage
+          preview={preview(value.template)}
+          styles={styles}
+          disabled={busy}
+          onChange={updateDraft}
+        />
       )}
+      <div className="obs-save">
+        {value && styles && (
+          <Button type="submit" form={formId} disabled={saveDisabled}>
+            <span aria-live="polite">{showSaved ? 'Saved' : 'Save'}</span>
+            {showSaved && <Check size={16} aria-hidden="true" />}
+          </Button>
+        )}
+        {browserSource}
+      </div>
     </div>
   );
 }

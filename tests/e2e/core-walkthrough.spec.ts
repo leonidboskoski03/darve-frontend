@@ -414,7 +414,9 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     await navigate(page, label, heading);
     await audit(page);
     if (label === 'Overlay')
-      await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeEnabled();
+      await expect(
+        page.getByRole('button', { name: 'OBS link settings', exact: true }),
+      ).toBeEnabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
     if (label === 'Setup guide') await page.goBack();
   }

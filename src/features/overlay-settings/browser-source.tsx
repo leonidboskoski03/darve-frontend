@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Check, Copy, Eye, EyeOff, Link2, RefreshCw, Settings, Unlink } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, RefreshCw, Settings, Unlink } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import { Tooltip } from '@/design-system/tooltip';
@@ -26,10 +26,7 @@ export function BrowserSource({
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const gear = useRef<HTMLButtonElement>(null);
-  const settingsId = useId();
   const linkInputId = useId();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'unavailable'>('idle');
   const copyAttempt = useRef(0);
   const [confirmation, setConfirmation] = useState<'replace' | 'revoke' | null>(null);
@@ -80,11 +77,8 @@ export function BrowserSource({
   };
 
   const confirm = (action: 'replace' | 'revoke') => {
-    setSettingsOpen(false);
     setNotice('');
-    trigger.current = gear.current;
     setConfirmation(action);
-    setOpen(true);
   };
 
   const issue = () =>
@@ -126,7 +120,6 @@ export function BrowserSource({
   const dismiss = () => {
     if (busy) return;
     resetCopy();
-    setSettingsOpen(false);
     setOpen(false);
     setConfirmation(null);
     setShowUrl(false);
@@ -137,9 +130,12 @@ export function BrowserSource({
 
   return (
     <div className="obs-browser-source">
-      <div className="obs-browser-actions obs-browser-source__actions">
+      <Tooltip label="OBS link settings">
         <Button
+          aria-label="OBS link settings"
           aria-haspopup="dialog"
+          tone="secondary"
+          className="obs-link-icon"
           disabled={blocked}
           onClick={(event) => {
             trigger.current = event.currentTarget;
@@ -147,64 +143,13 @@ export function BrowserSource({
             if (!grant && !issueFailure) void issue();
           }}
         >
-          OBS link
-          <Link2 size={16} aria-hidden="true" />
+          <Settings size={18} aria-hidden="true" />
         </Button>
-        <div
-          className="obs-link-settings"
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setSettingsOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || !settingsOpen) return;
-            event.preventDefault();
-            event.stopPropagation();
-            setSettingsOpen(false);
-            gear.current?.focus();
-          }}
-        >
-          <Button
-            ref={gear}
-            disabled={!grant || blocked}
-            tone="secondary"
-            className="obs-link-icon"
-            aria-label="URL settings"
-            aria-expanded={settingsOpen}
-            aria-controls={settingsOpen ? settingsId : undefined}
-            onClick={() => setSettingsOpen((open) => !open)}
-          >
-            <Settings size={18} aria-hidden="true" />
-          </Button>
-
-          {settingsOpen && (
-            <div className="obs-link-settings__actions" id={settingsId}>
-              <Tooltip
-                label="Create a new URL and turn off this one. Update your OBS Browser Source."
-                placement="top"
-              >
-                <Button
-                  tone="secondary"
-                  disabled={blocked || issueLocked || Boolean(previousGrantId)}
-                  onClick={() => confirm('replace')}
-                >
-                  <RefreshCw size={16} aria-hidden="true" /> Replace URL
-                </Button>
-              </Tooltip>
-              <Tooltip label="Turn off this URL everywhere it’s used." placement="top">
-                <Button
-                  tone="danger"
-                  disabled={blocked || Boolean(previousGrantId)}
-                  onClick={() => confirm('revoke')}
-                >
-                  <Unlink size={16} aria-hidden="true" /> Revoke URL
-                </Button>
-              </Tooltip>
-            </div>
-          )}
-        </div>
-      </div>
+      </Tooltip>
       {previousGrantId && !open && (
-        <p role="status">Open OBS link to finish revoking the previous URL.</p>
+        <p role="status" className="sr-only">
+          Open OBS link settings to finish revoking the previous URL.
+        </p>
       )}
       {open && (
         <Dialog open title="Overlay URL" className="obs-url-dialog" onDismiss={dismiss}>
@@ -217,7 +162,7 @@ export function BrowserSource({
                     : 'This URL will stop working in every browser source that uses it.'}
                 </p>
                 <div className="obs-browser-actions">
-                  <Button tone="secondary" disabled={busy} onClick={dismiss}>
+                  <Button tone="secondary" disabled={busy} onClick={() => setConfirmation(null)}>
                     Back
                   </Button>
                   {confirmation === 'replace' ? (
@@ -271,6 +216,28 @@ export function BrowserSource({
                         )}
                       </Button>
                     </Tooltip>
+                    <Tooltip label="Create a new URL and turn off this one. Update your OBS Browser Source.">
+                      <Button
+                        tone="secondary"
+                        className="obs-link-icon"
+                        aria-label="Replace URL"
+                        disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                        onClick={() => confirm('replace')}
+                      >
+                        <RefreshCw size={18} aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip label="Turn off this URL everywhere it’s used.">
+                      <Button
+                        tone="danger"
+                        className="obs-link-icon"
+                        aria-label="Revoke URL"
+                        disabled={blocked || Boolean(previousGrantId)}
+                        onClick={() => confirm('revoke')}
+                      >
+                        <Unlink size={18} aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
                   </div>
                 </div>
                 <div className="obs-browser-actions obs-link-tools">
@@ -283,9 +250,7 @@ export function BrowserSource({
                     ) : (
                       <Copy size={16} aria-hidden="true" />
                     )}
-                    <span aria-live="polite">
-                      {copyState === 'copied' ? 'Copied' : 'Copy link'}
-                    </span>
+                    <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
                   </Button>
                 </div>
                 {copyState === 'unavailable' && (

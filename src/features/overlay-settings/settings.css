@@ -461,11 +461,6 @@
   outline-offset: 3px;
 }
 
-.obs-browser-source {
-  display: grid;
-  gap: var(--space-2);
-}
-
 .obs-actions {
   display: grid;
   gap: 0.55rem;
@@ -474,33 +469,23 @@
 
 .obs-save {
   grid-area: save;
-  display: grid;
-  gap: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-top: 0.15rem;
   padding-top: 0.85rem;
 }
 
-.obs-save .ds-control {
-  width: 100%;
+.obs-save > .ds-control {
+  min-width: 7.5rem;
   padding-inline: 1.35rem;
 }
 
-.obs-settings .obs-save .ds-control:disabled {
+.obs-settings .obs-save > .ds-control:disabled {
   opacity: 0.42;
   filter: grayscale(0.35);
   cursor: not-allowed;
   box-shadow: none;
-}
-
-.obs-save .ds-control:not(:disabled) {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: #fff;
-  box-shadow: 0 0 18px rgb(160 0 112 / 28%);
-}
-
-.obs-save .ds-control:not(:disabled):hover {
-  filter: brightness(1.06);
 }
 
 .obs-preview__canvas:focus-visible {
@@ -531,38 +516,6 @@
   aspect-ratio: 1;
   min-width: var(--control-height);
   padding: 0.55rem;
-}
-
-.obs-browser-source__actions {
-  justify-content: space-between;
-}
-
-.obs-link-settings {
-  position: relative;
-}
-
-.obs-link-settings__actions {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 3;
-  display: grid;
-  gap: var(--space-1);
-  width: 11rem;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-medium);
-  background: var(--color-overlay);
-  box-shadow: var(--shadow-lift);
-}
-
-.obs-link-settings__actions .ds-control {
-  justify-content: flex-start;
-  width: 100%;
-}
-
-.obs-link-settings__actions .ds-tooltip__bubble {
-  max-width: 12rem;
 }
 
 .obs-link-dialog__notice:empty {
@@ -597,9 +550,15 @@
 .obs-link-value .ds-input {
   flex: 1;
   min-width: 0;
-  max-width: 24rem;
+  max-width: 18rem;
 }
 
 .obs-link-tools {
   margin-block-start: var(--space-2);
+}
+
+.obs-link-value .ds-tooltip:last-child .ds-tooltip__bubble {
+  left: auto;
+  right: 0;
+  transform: none;
 }

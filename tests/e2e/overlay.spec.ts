@@ -646,7 +646,7 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
 });
 
 async function openUrl(page: Page) {
-  await page.getByRole('button', { name: 'OBS link', exact: true }).click();
+  await page.getByRole('button', { name: 'OBS link settings', exact: true }).click();
   return page.getByRole('dialog', { name: 'Overlay URL', exact: true });
 }
 
@@ -665,7 +665,7 @@ test('one click issues an OBS link and reopening it keeps the same grant', async
   await expect(dialog.getByLabel('OBS link', { exact: true })).toBeVisible();
   expect(state.issued).toBe(2);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'OBS link settings', exact: true })).toBeEnabled();
   await expect(dialog).toHaveCount(0);
   expect(state.issued).toBe(2);
 });
@@ -696,19 +696,14 @@ test('replacement preserves access on issue failure and retries revocation of th
   page,
 }) => {
   const state = await owner(page);
-  const settings = page.getByRole('button', { name: 'URL settings' });
-  await expect(settings).toBeDisabled();
   const dialog = await openUrl(page);
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
 
-  await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  const replace = page.getByRole('button', { name: 'Replace URL' });
-  await expect(replace).toHaveCount(0);
-  await settings.click();
+  const replace = dialog.getByRole('button', { name: 'Replace URL', exact: true });
   await replace.hover();
   await expect(
-    page.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
+    dialog.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
   ).toBeVisible();
   await replace.click();
   state.issueFailure = 503;
@@ -722,27 +717,20 @@ test('replacement preserves access on issue failure and retries revocation of th
   await replace.click();
   await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
   await expect(field).toHaveAttribute('type', 'password');
-  await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  await settings.click();
   await expect(replace).toBeDisabled();
   expect(state.issuedIds).toHaveLength(2);
 
   state.revokeUnavailable = false;
-  await settings.press('Escape');
-  await openUrl(page);
   await dialog.getByRole('button', { name: 'Retry revoking previous URL' }).click();
   await expect(dialog.getByRole('status')).toContainText('Previous URL revoked');
   expect(state.revoked).toEqual([state.issuedIds[0]]);
   expect(state.issued).toBe(3);
 
-  await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  const revoke = page.getByRole('button', { name: 'Revoke URL' });
-  await settings.click();
+  const revoke = dialog.getByRole('button', { name: 'Revoke URL', exact: true });
   await revoke.click();
   await dialog.getByRole('button', { name: 'Back' }).click();
+  await expect(field).toBeVisible();
   expect(state.revoked).toHaveLength(1);
-  await expect(settings).toBeFocused();
-  await settings.click();
   await revoke.click();
   await revoke.click();
   await expect(dialog.getByRole('status')).toContainText('Overlay URL revoked');
@@ -764,7 +752,7 @@ test('synthetic private OBS access uses explicit Copy and Show controls', async 
   const state = await owner(page);
   const dialog = await openUrl(page);
   await expect(page.getByLabel('OBS link', { exact: true })).toHaveAttribute('type', 'password');
-  const copy = dialog.getByRole('button', { name: 'Copy link' });
+  const copy = dialog.getByRole('button', { name: 'Copy' });
   await expect(copy).toBeVisible();
   await dialog.evaluate(async (node) => {
     await Promise.all(node.getAnimations().map((animation) => animation.finished));
@@ -796,7 +784,7 @@ test('synthetic blocked clipboard explains the visible private-link fallback wit
   );
   const state = await owner(page);
   const dialog = await openUrl(page);
-  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clipboard access is unavailable' }),
   ).toBeVisible();
@@ -822,47 +810,42 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   await list.getByRole('option', { name: 'Compact' }).press('Escape');
   await expect(dropdown).toBeFocused();
   await expect(page.getByRole('button', { name: 'Setup guide' })).toHaveCount(0);
-  const getLink = page.getByRole('button', { name: 'OBS link', exact: true });
-  const opacity = await page.getByRole('slider', { name: 'Opacity' }).boundingBox();
+  const getLink = page.getByRole('button', { name: 'OBS link settings', exact: true });
   const linkBounds = await getLink.boundingBox();
   const preview = await page
     .getByRole('group', { name: 'Stream preview 1920 by 1080' })
     .boundingBox();
   const saved = await page.getByRole('button', { name: 'Save', exact: true }).boundingBox();
-  expect(linkBounds!.y).toBeGreaterThan(opacity!.y + opacity!.height);
+  expect(linkBounds!.y).toBeCloseTo(saved!.y);
+  expect(linkBounds!.x).toBeGreaterThan(saved!.x + saved!.width);
   expect(saved!.y).toBeGreaterThan(preview!.y + preview!.height);
-  expect(saved!.width).toBeCloseTo(preview!.width);
+  expect(saved!.width).toBeLessThan(preview!.width);
   await getLink.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Overlay URL' });
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
   await expect(dialog).toHaveCSS('animation-name', 'none');
-  const [input, eye, copy, title, close] = await Promise.all(
+  const [input, eye, copy, title, close, replace, revoke] = await Promise.all(
     [
       field,
       dialog.getByRole('button', { name: 'Show private link' }),
-      dialog.getByRole('button', { name: 'Copy link' }),
+      dialog.getByRole('button', { name: 'Copy' }),
       dialog.getByRole('heading'),
       dialog.getByRole('button', { name: 'Close dialog' }),
+      dialog.getByRole('button', { name: 'Replace URL' }),
+      dialog.getByRole('button', { name: 'Revoke URL' }),
     ].map((element) => element.boundingBox()),
   );
   expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
   expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
-  await expect(dialog.getByRole('button', { name: 'URL settings' })).toHaveCount(0);
+  expect(replace!.y).toBeCloseTo(eye!.y);
+  expect(revoke!.y).toBeCloseTo(eye!.y);
+  expect(replace!.x).toBeGreaterThan(eye!.x + eye!.width);
+  expect(revoke!.x).toBeGreaterThan(replace!.x + replace!.width);
   expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
   await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
-  await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeFocused();
-  const [gear, link, row] = await Promise.all(
-    [
-      page.getByRole('button', { name: 'URL settings' }),
-      getLink,
-      page.locator('.obs-browser-source__actions'),
-    ].map((element) => element.boundingBox()),
-  );
-  expect(gear!.y + gear!.height / 2).toBeCloseTo(link!.y + link!.height / 2);
-  expect(gear!.x + gear!.width).toBeCloseTo(row!.x + row!.width);
-
+  await expect(page.getByRole('button', { name: 'OBS link settings', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
