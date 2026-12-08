@@ -9,10 +9,19 @@ type DialogProps = {
   onDismiss: () => void;
   children: ReactNode;
   className?: string;
+  headerActions?: ReactNode;
 };
 
 /** Native modal semantics: top layer, inert background and keyboard focus containment. */
-export function Dialog({ open, title, description, onDismiss, children, className }: DialogProps) {
+export function Dialog({
+  open,
+  title,
+  description,
+  onDismiss,
+  children,
+  className,
+  headerActions,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -41,9 +50,12 @@ export function Dialog({ open, title, description, onDismiss, children, classNam
     >
       <div className="ds-dialog__header">
         <h2 id={titleId}>{title}</h2>
-        <Button tone="quiet" aria-label="Close dialog" onClick={onDismiss}>
-          <X size={20} aria-hidden="true" />
-        </Button>
+        <div className="ds-dialog__actions">
+          {headerActions}
+          <Button tone="quiet" aria-label="Close dialog" onClick={onDismiss}>
+            <X size={20} aria-hidden="true" />
+          </Button>
+        </div>
       </div>
       <p id={descriptionId} className="ds-dialog__description">
         {description}

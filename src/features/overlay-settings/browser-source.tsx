@@ -1,7 +1,18 @@
-import { useRef, useState } from 'react';
-import { BookOpen, Link2, RefreshCw } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Link2,
+  RefreshCw,
+  Settings,
+  Unlink,
+} from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import { Tooltip } from '@/design-system/tooltip';
 import {
   canRetryOverlayIssue,
   copyOverlayAccessLink,
@@ -25,6 +36,11 @@ export function BrowserSource({
 }) {
   const [popup, setPopup] = useState<'url' | 'guide' | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const gear = useRef<HTMLButtonElement>(null);
+  const settingsId = useId();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'unavailable'>('idle');
+  const copyAttempt = useRef(0);
   const [confirmation, setConfirmation] = useState<'replace' | 'revoke' | null>(null);
   const [grant, setGrant] = useState<Grant | null>(null);
   const [previousGrantId, setPreviousGrantId] = useState<string | null>(null);
@@ -60,12 +76,31 @@ export function BrowserSource({
     }
   };
 
+  const resetCopy = () => {
+    copyAttempt.current += 1;
+    setCopyState('idle');
+  };
+
+  const copy = async (value: string) => {
+    const attempt = ++copyAttempt.current;
+    const copied = await copyOverlayAccessLink(value);
+    if (!signal.aborted && attempt === copyAttempt.current)
+      setCopyState(copied ? 'copied' : 'unavailable');
+  };
+
+  const confirm = (action: 'replace' | 'revoke') => {
+    setSettingsOpen(false);
+    setNotice('');
+    setConfirmation(action);
+  };
+
   const issue = () =>
     run(async () => {
       setIssueFailure(null);
       try {
         const next = await client.issue();
         if (signal.aborted) return;
+        resetCopy();
         setGrant(next);
         setShowUrl(false);
         setConfirmation(null);
@@ -87,6 +122,7 @@ export function BrowserSource({
       try {
         await client.revoke(current.id);
         if (signal.aborted) return;
+        resetCopy();
         setGrant(null);
         setShowUrl(false);
         setConfirmation(null);
@@ -98,6 +134,8 @@ export function BrowserSource({
 
   const dismiss = () => {
     if (busy) return;
+    resetCopy();
+    setSettingsOpen(false);
     setPopup(null);
     setConfirmation(null);
     setShowUrl(false);
@@ -113,11 +151,7 @@ export function BrowserSource({
       : 'Use the original private URL in OBS. Anyone with it can show your overlay.';
 
   return (
-    <section className="obs-panel__block" aria-labelledby="obs-link-title">
-      <div className="obs-panel__head">
-        <h2 id="obs-link-title">Browser Source</h2>
-        <p>Private URL for OBS / Streamlabs</p>
-      </div>
+    <div className="obs-browser-source">
       <div className="obs-browser-actions">
         <Button
           aria-haspopup="dialog"
@@ -145,7 +179,67 @@ export function BrowserSource({
         <p role="status">Open Manage overlay URL to finish revoking the previous URL.</p>
       )}
       {popup && (
-        <Dialog open title={title} description={description} onDismiss={dismiss}>
+        <Dialog
+          open
+          title={title}
+          description={description}
+          onDismiss={dismiss}
+          headerActions={
+            popup === 'url' && grant && !confirmation ? (
+              <div
+                className="obs-link-settings"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setSettingsOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape' || !settingsOpen) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setSettingsOpen(false);
+                  gear.current?.focus();
+                }}
+              >
+                <Button
+                  ref={gear}
+                  tone="secondary"
+                  className="obs-link-icon"
+                  aria-label="URL settings"
+                  aria-expanded={settingsOpen}
+                  aria-controls={settingsOpen ? settingsId : undefined}
+                  onClick={() => setSettingsOpen((open) => !open)}
+                >
+                  <Settings size={18} aria-hidden="true" />
+                </Button>
+
+                {settingsOpen && (
+                  <div className="obs-link-settings__actions" id={settingsId}>
+                    <Tooltip
+                      label="Create a new URL and turn off this one. Update your OBS Browser Source."
+                      placement="bottom"
+                    >
+                      <Button
+                        tone="secondary"
+                        disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                        onClick={() => confirm('replace')}
+                      >
+                        <RefreshCw size={16} aria-hidden="true" /> Replace URL
+                      </Button>
+                    </Tooltip>
+                    <Tooltip label="Turn off this URL everywhere it’s used." placement="bottom">
+                      <Button
+                        tone="danger"
+                        disabled={blocked || Boolean(previousGrantId)}
+                        onClick={() => confirm('revoke')}
+                      >
+                        <Unlink size={16} aria-hidden="true" /> Revoke URL
+                      </Button>
+                    </Tooltip>
+                  </div>
+                )}
+              </div>
+            ) : undefined
+          }
+        >
           {popup === 'guide' ? (
             <ol className="obs-steps">
               <li>Open OBS Studio or Streamlabs Desktop.</li>
@@ -204,50 +298,39 @@ export function BrowserSource({
                   </label>
                   <div className="obs-browser-actions">
                     <Button
-                      onClick={() => {
-                        setNotice('');
-                        void copyOverlayAccessLink(grant.presentationUrl).then((copied) => {
-                          if (!signal.aborted)
-                            setNotice(
-                              copied
-                                ? 'Private OBS link copied. Paste it into the Browser Source URL field.'
-                                : 'Clipboard access is unavailable. Show the private link and copy it manually.',
-                            );
-                        });
-                      }}
+                      className="obs-copy-link"
+                      onClick={() => void copy(grant.presentationUrl)}
                     >
-                      Copy private OBS link
+                      {copyState === 'copied' ? (
+                        <Check size={16} aria-hidden="true" />
+                      ) : (
+                        <Copy size={16} aria-hidden="true" />
+                      )}
+                      <span aria-live="polite">
+                        {copyState === 'copied' ? 'Copied' : 'Copy link'}
+                      </span>
                     </Button>
-                    <Button
-                      tone="quiet"
-                      aria-pressed={showUrl}
-                      onClick={() => setShowUrl(!showUrl)}
-                    >
-                      {showUrl ? 'Hide private link' : 'Show private link'}
-                    </Button>
+                    <Tooltip label={showUrl ? 'Hide private URL' : 'Show private URL'}>
+                      <Button
+                        tone="secondary"
+                        className="obs-link-icon"
+                        aria-label={showUrl ? 'Hide private link' : 'Show private link'}
+                        aria-pressed={showUrl}
+                        onClick={() => setShowUrl(!showUrl)}
+                      >
+                        {showUrl ? (
+                          <EyeOff size={18} aria-hidden="true" />
+                        ) : (
+                          <Eye size={18} aria-hidden="true" />
+                        )}
+                      </Button>
+                    </Tooltip>
                   </div>
-                  <div className="obs-browser-actions obs-link-dialog__management">
-                    <Button
-                      tone="secondary"
-                      disabled={blocked || issueLocked || Boolean(previousGrantId)}
-                      onClick={() => {
-                        setNotice('');
-                        setConfirmation('replace');
-                      }}
-                    >
-                      <RefreshCw size={16} aria-hidden="true" /> Replace URL
-                    </Button>
-                    <Button
-                      tone="danger"
-                      disabled={blocked || Boolean(previousGrantId)}
-                      onClick={() => {
-                        setNotice('');
-                        setConfirmation('revoke');
-                      }}
-                    >
-                      Revoke URL
-                    </Button>
-                  </div>
+                  {copyState === 'unavailable' && (
+                    <p role="status">
+                      Clipboard access is unavailable. Show the private link and copy it manually.
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -295,6 +378,6 @@ export function BrowserSource({
           )}
         </Dialog>
       )}
-    </section>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageIntro } from '@/design-system/page-intro';
 import { Button } from '@/design-system/button';
@@ -76,33 +76,33 @@ export function OverlaySettings({
             </Button>
           </div>
         )}
-        {preferences.data && (
-          <StyleForm
-            session={session}
-            Looks={Looks}
-            preview={preview}
-            value={preferences.data}
-            busy={busy}
-            refreshing={preferences.isFetching || preferences.isError}
-            save={(value) =>
-              run(async () => {
-                try {
-                  await client.save(value);
-                } finally {
-                  await preferences.refetch();
-                }
-                setNotice('Display settings confirmed.');
-              })
-            }
-          />
-        )}
-        <BrowserSource
-          client={client}
-          signal={scope.signal}
-          onIssued={() => {
-            void selection.refetch();
-          }}
-          disabled={busy}
+        <StyleForm
+          session={session}
+          Looks={Looks}
+          preview={preview}
+          value={preferences.data}
+          busy={busy}
+          refreshing={preferences.isFetching || preferences.isError}
+          browserSource={
+            <BrowserSource
+              client={client}
+              signal={scope.signal}
+              onIssued={() => {
+                void selection.refetch();
+              }}
+              disabled={busy}
+            />
+          }
+          save={(value) =>
+            run(async () => {
+              try {
+                await client.save(value);
+              } finally {
+                await preferences.refetch();
+              }
+              setNotice('Display settings confirmed.');
+            })
+          }
         />
       </section>
       {problem && (
@@ -126,118 +126,133 @@ function StyleForm({
   value,
   busy,
   refreshing,
+  browserSource,
   save,
 }: LookComponents & {
   session: CreatorSession;
-  value: Preferences;
+  value: Preferences | undefined;
   busy: boolean;
   refreshing: boolean;
+  browserSource: ReactNode;
   save: (value: unknown) => Promise<boolean>;
 }) {
+  const formId = useId();
   const [draft, setDraft] = useState<Preferences['styles'] | null>(null);
   const [selectingLook, setSelectingLook] = useState(false);
-  const styles = draft ?? value.styles;
+  const styles = draft ?? value?.styles;
   const dirty =
-    styles.position !== value.styles.position ||
-    styles.scale !== value.styles.scale ||
-    styles.opacity !== value.styles.opacity ||
-    styles.marginX !== value.styles.marginX ||
-    styles.marginY !== value.styles.marginY;
+    styles &&
+    value &&
+    (styles.position !== value.styles.position ||
+      styles.scale !== value.styles.scale ||
+      styles.opacity !== value.styles.opacity ||
+      styles.marginX !== value.styles.marginX ||
+      styles.marginY !== value.styles.marginY);
   const saveDisabled = busy || refreshing || selectingLook || !dirty;
   return (
     <div className="obs-look__layout">
       <div className="obs-controls">
-        <Looks session={session} disabled={busy} onSelecting={setSelectingLook} />
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (saveDisabled) return;
-            void save(
-              OverlayPreferencesV2InputSchema.parse({
-                expectedVersion: value.version,
-                styles,
-              }),
-            ).then((saved) => {
-              if (saved) setDraft(null);
-            });
-          }}
-        >
-          <div className="obs-corners" role="group" aria-label="Corner">
-            {(
-              [
-                ['top_left', 'Top left'],
-                ['top_right', 'Top right'],
-                ['bottom_left', 'Bottom left'],
-                ['bottom_right', 'Bottom right'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={'obs-corner' + (styles.position === id ? ' is-active' : '')}
-                aria-pressed={styles.position === id}
-                disabled={busy}
-                onClick={() =>
-                  setDraft({
-                    ...styles,
-                    position: id,
-                    marginX: 24,
-                    marginY: 24,
-                  })
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {styles && value && (
+          <>
+            <Looks session={session} disabled={busy} onSelecting={setSelectingLook} />
+            <form
+              id={formId}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (saveDisabled) return;
+                void save(
+                  OverlayPreferencesV2InputSchema.parse({
+                    expectedVersion: value.version,
+                    styles,
+                  }),
+                ).then((saved) => {
+                  if (saved) setDraft(null);
+                });
+              }}
+            >
+              <div className="obs-corners" role="group" aria-label="Corner">
+                {(
+                  [
+                    ['top_left', 'Top left'],
+                    ['top_right', 'Top right'],
+                    ['bottom_left', 'Bottom left'],
+                    ['bottom_right', 'Bottom right'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={'obs-corner' + (styles.position === id ? ' is-active' : '')}
+                    aria-pressed={styles.position === id}
+                    disabled={busy}
+                    onClick={() =>
+                      setDraft({
+                        ...styles,
+                        position: id,
+                        marginX: 24,
+                        marginY: 24,
+                      })
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-          <div className="obs-sliders">
-            <label className="obs-slider">
-              <span className="obs-slider__row">
-                <span>Size</span>
-                <span className="obs-slider__value">{styles.scale.toFixed(2)}</span>
-              </span>
-              <input
-                type="range"
-                aria-label="Size"
-                min={0.25}
-                max={2}
-                step={0.05}
-                disabled={busy}
-                value={styles.scale}
-                onChange={(e) => setDraft({ ...styles, scale: e.target.valueAsNumber })}
-              />
-            </label>
-            <label className="obs-slider">
-              <span className="obs-slider__row">
-                <span>Opacity</span>
-                <span className="obs-slider__value">{styles.opacity.toFixed(2)}</span>
-              </span>
-              <input
-                type="range"
-                aria-label="Opacity"
-                min={0}
-                max={1}
-                step={0.05}
-                disabled={busy}
-                value={styles.opacity}
-                onChange={(e) => setDraft({ ...styles, opacity: e.target.valueAsNumber })}
-              />
-            </label>
-          </div>
+              <div className="obs-sliders">
+                <label className="obs-slider">
+                  <span className="obs-slider__row">
+                    <span>Size</span>
+                    <span className="obs-slider__value">{styles.scale.toFixed(2)}</span>
+                  </span>
+                  <input
+                    type="range"
+                    aria-label="Size"
+                    min={0.25}
+                    max={2}
+                    step={0.05}
+                    disabled={busy}
+                    value={styles.scale}
+                    onChange={(e) => setDraft({ ...styles, scale: e.target.valueAsNumber })}
+                  />
+                </label>
+                <label className="obs-slider">
+                  <span className="obs-slider__row">
+                    <span>Opacity</span>
+                    <span className="obs-slider__value">{styles.opacity.toFixed(2)}</span>
+                  </span>
+                  <input
+                    type="range"
+                    aria-label="Opacity"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    disabled={busy}
+                    value={styles.opacity}
+                    onChange={(e) => setDraft({ ...styles, opacity: e.target.valueAsNumber })}
+                  />
+                </label>
+              </div>
+            </form>
+          </>
+        )}
+        {browserSource}
+      </div>
+      {value && styles && (
+        <>
+          <StreamStage
+            preview={preview(value.template)}
+            styles={styles}
+            disabled={busy}
+            onChange={setDraft}
+          />
           <div className="obs-save">
-            <Button type="submit" disabled={saveDisabled}>
+            <Button type="submit" form={formId} disabled={saveDisabled}>
               {dirty ? 'Save' : 'Saved ✓'}
             </Button>
           </div>
-        </form>
-      </div>
-      <StreamStage
-        preview={preview(value.template)}
-        styles={styles}
-        disabled={busy}
-        onChange={setDraft}
-      />
+        </>
+      )}
     </div>
   );
 }

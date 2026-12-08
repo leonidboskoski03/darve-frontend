@@ -28,19 +28,6 @@
   box-shadow: none;
 }
 
-.obs-panel__head {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.obs-panel__head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.obs-panel__head p,
 .obs-panel > p {
   margin: 0;
   max-width: 72ch;
@@ -114,11 +101,14 @@
 .obs-look__layout {
   display: grid;
   grid-template-columns: minmax(15rem, 20rem) minmax(0, 1.6fr);
+  grid-template-rows: 1fr auto;
+  grid-template-areas: 'controls preview' 'save preview';
   gap: 1.15rem;
   align-items: start;
 }
 
 .obs-preview {
+  grid-area: preview;
   display: grid;
   gap: 0.55rem;
   min-width: 0;
@@ -319,6 +309,7 @@
 }
 
 .obs-controls {
+  grid-area: controls;
   display: grid;
   gap: 0.7rem;
   max-width: 36rem;
@@ -417,6 +408,8 @@
 @media (max-width: 60rem) {
   .obs-look__layout {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas: 'controls' 'preview' 'save';
   }
 }
 
@@ -450,12 +443,9 @@
   outline-offset: 3px;
 }
 
-.obs-panel__block {
+.obs-browser-source {
   display: grid;
-  gap: 0.9rem;
-  margin-top: 0.35rem;
-  padding-top: 1.05rem;
-  border-top: 1px solid #1f1f23;
+  gap: var(--space-2);
 }
 
 .obs-actions {
@@ -465,8 +455,8 @@
 }
 
 .obs-save {
+  grid-area: save;
   display: grid;
-  justify-items: center;
   gap: 0.85rem;
   margin-top: 0.15rem;
   padding-top: 0.85rem;
@@ -474,7 +464,7 @@
 }
 
 .obs-save .ds-control {
-  min-width: 7.5rem;
+  width: 100%;
   padding-inline: 1.35rem;
 }
 
@@ -516,9 +506,42 @@
   margin: 0;
 }
 
-.obs-link-dialog__management {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-4);
+.obs-copy-link {
+  min-width: 7.5rem;
+}
+
+.obs-link-icon {
+  aspect-ratio: 1;
+  min-width: var(--control-height);
+  padding: 0.55rem;
+}
+
+.obs-link-settings {
+  position: relative;
+}
+
+.obs-link-settings__actions {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 3;
+  display: grid;
+  gap: var(--space-1);
+  width: 11rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-medium);
+  background: var(--color-overlay);
+  box-shadow: var(--shadow-lift);
+}
+
+.obs-link-settings__actions .ds-control {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.obs-link-settings__actions .ds-tooltip__bubble {
+  max-width: 12rem;
 }
 
 .obs-link-dialog__notice:empty {

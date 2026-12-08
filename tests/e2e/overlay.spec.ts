@@ -698,7 +698,14 @@ test('replacement preserves access on issue failure and retries revocation of th
   const field = dialog.getByLabel('Private browser-source URL');
   await expect(field).toHaveAttribute('type', 'password');
 
+  const settings = dialog.getByRole('button', { name: 'URL settings' });
   const replace = dialog.getByRole('button', { name: 'Replace URL' });
+  await expect(replace).toHaveCount(0);
+  await settings.click();
+  await replace.hover();
+  await expect(
+    dialog.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
+  ).toBeVisible();
   await replace.click();
   state.issueFailure = 503;
   await replace.click();
@@ -711,6 +718,7 @@ test('replacement preserves access on issue failure and retries revocation of th
   await replace.click();
   await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
   await expect(field).toHaveAttribute('type', 'password');
+  await settings.click();
   await expect(replace).toBeDisabled();
   expect(state.issuedIds).toHaveLength(2);
 
@@ -721,9 +729,11 @@ test('replacement preserves access on issue failure and retries revocation of th
   expect(state.issued).toBe(3);
 
   const revoke = dialog.getByRole('button', { name: 'Revoke URL' });
+  await settings.click();
   await revoke.click();
   await dialog.getByRole('button', { name: 'Back' }).click();
   expect(state.revoked).toHaveLength(1);
+  await settings.click();
   await revoke.click();
   await revoke.click();
   await expect(dialog.getByRole('status')).toContainText('Overlay URL revoked');
@@ -746,10 +756,17 @@ test('synthetic private OBS access uses explicit Copy and Show controls', async 
   const dialog = await openUrl(page);
   await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
   await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Copy private OBS link' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Private OBS link copied' }),
-  ).toBeVisible();
+  const copy = dialog.getByRole('button', { name: 'Copy link' });
+  await expect(copy).toBeVisible();
+  await dialog.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished));
+  });
+  const before = await dialog.boundingBox();
+  await copy.click();
+  const copied = dialog.getByRole('button', { name: 'Copied' });
+  await expect(copied.locator('svg.lucide-check')).toBeVisible();
+  await expect(copied).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(before);
   expect(await page.evaluate(() => (window as unknown as { copiedObs: string }).copiedObs)).toBe(
     `${origin}/overlay/${displayId}#grant=${'s'.repeat(43)}`,
   );
@@ -772,7 +789,7 @@ test('synthetic blocked clipboard explains the visible private-link fallback wit
   const state = await owner(page);
   const dialog = await openUrl(page);
   await dialog.getByRole('button', { name: 'Create overlay URL' }).click();
-  await page.getByRole('button', { name: 'Copy private OBS link' }).click();
+  await page.getByRole('button', { name: 'Copy link' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clipboard access is unavailable' }),
   ).toBeVisible();
@@ -804,6 +821,16 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   await expect(help).toHaveCSS('animation-name', 'none');
   await help.getByRole('button', { name: 'Close dialog' }).press('Escape');
   await expect(guide).toBeFocused();
+  const opacity = await page.getByRole('slider', { name: 'Opacity' }).boundingBox();
+  const guideBounds = await guide.boundingBox();
+  const preview = await page
+    .getByRole('group', { name: 'Stream preview 1920 by 1080' })
+    .boundingBox();
+  const saved = await page.getByRole('button', { name: 'Saved ✓' }).boundingBox();
+  expect(guideBounds!.y).toBeGreaterThan(opacity!.y + opacity!.height);
+  expect(saved!.y).toBeGreaterThan(preview!.y + preview!.height);
+  expect(saved!.width).toBeCloseTo(preview!.width);
+
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
