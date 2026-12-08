@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, ShoppingBag } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
 import { supportedTemplate } from '@/entities/overlay-template/index';
@@ -10,9 +11,11 @@ import { createTemplateClient, createTemplateSelectionClient } from '@/services/
 export function OverlayLooks({
   session,
   disabled,
+  onSelecting,
 }: {
   session: CreatorSession;
   disabled: boolean;
+  onSelecting: (selecting: boolean) => void;
 }) {
   const templates = useMemo(() => createTemplateClient(session), [session]);
   const selector = useMemo(
@@ -61,19 +64,26 @@ export function OverlayLooks({
       selected?.templateId === option.item.id
     )
       return;
+    onSelecting(true);
     try {
       selector.prepare(resources.data, selection.data, option.item.id);
       await selector.select(true);
     } finally {
-      if (!scope.signal.aborted) await selection.refetch();
+      if (!scope.signal.aborted) {
+        await selection.refetch();
+        onSelecting(false);
+      }
     }
   };
   return (
     <div className="obs-templates">
+      <label className="obs-templates__label" htmlFor="obs-style">
+        Style
+      </label>
       <div className="obs-style-row">
-        <label>
-          <span className="obs-templates__label">Style</span>
+        <div className="obs-style-control">
           <select
+            id="obs-style"
             className="obs-style-trigger"
             value={family?.id ?? ''}
             disabled={busy || !selected}
@@ -97,8 +107,10 @@ export function OverlayLooks({
               );
             })}
           </select>
-        </label>
+          <ChevronDown className="obs-style-chevron" size={14} aria-hidden="true" />
+        </div>
         <ActionLink href="/shop" className="obs-shop-link" aria-label="Open Shop">
+          <ShoppingBag size={16} aria-hidden="true" />
           Shop
         </ActionLink>
       </div>
@@ -114,7 +126,8 @@ export function OverlayLooks({
               aria-label={option.label}
               title={owned ? option.label : option.label + ' · Locked'}
               aria-pressed={active === option}
-              disabled={busy || !owned}
+              disabled={!owned}
+              aria-disabled={busy || undefined}
               style={{ '--swatch': option.swatch } as CSSProperties}
               onClick={() => void choose(option).catch(() => undefined)}
             />

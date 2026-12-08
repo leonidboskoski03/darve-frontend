@@ -1,4 +1,5 @@
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -26,6 +27,7 @@ export function StreamStage({
   disabled?: boolean;
   onChange: (next: Preferences['styles']) => void;
 }) {
+  const keyboardHint = useId();
   const shellRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<null | {
@@ -85,6 +87,16 @@ export function StreamStage({
     }
   };
 
+  const signX = styles.position.endsWith('right') ? -1 : 1;
+  const signY = styles.position.startsWith('bottom') ? -1 : 1;
+  const move = (marginX: number, marginY: number) => {
+    onChange({
+      ...styles,
+      marginX: clamp(Math.round(marginX), 0, 1920),
+      marginY: clamp(Math.round(marginY), 0, 1080),
+    });
+  };
+
   const onPointerMove = (event: ReactPointerEvent) => {
     const drag = dragRef.current;
     const field = fieldRef.current;
@@ -93,13 +105,7 @@ export function StreamStage({
     if (rect.width <= 0 || rect.height <= 0) return;
     const dx = ((event.clientX - drag.startX) / rect.width) * 1920;
     const dy = ((event.clientY - drag.startY) / rect.height) * 1080;
-    const signX = styles.position.endsWith('right') ? -1 : 1;
-    const signY = styles.position.startsWith('bottom') ? -1 : 1;
-    onChange({
-      ...styles,
-      marginX: clamp(Math.round(drag.startMarginX + dx * signX), 0, 1920),
-      marginY: clamp(Math.round(drag.startMarginY + dy * signY), 0, 1080),
-    });
+    move(drag.startMarginX + dx * signX, drag.startMarginY + dy * signY);
   };
 
   const startDrag = (event: ReactPointerEvent) => {
@@ -119,7 +125,28 @@ export function StreamStage({
 
   return (
     <div className="obs-preview">
-      <div className="obs-preview__canvas" aria-label="Stream preview 1920 by 1080">
+      <div
+        className="obs-preview__canvas"
+        role="group"
+        aria-label="Stream preview 1920 by 1080"
+        aria-describedby={keyboardHint}
+        tabIndex={0}
+        onKeyDown={(event) => {
+          const step = event.shiftKey ? 10 : 1;
+          const direction = {
+            ArrowLeft: [-step, 0],
+            ArrowRight: [step, 0],
+            ArrowUp: [0, -step],
+            ArrowDown: [0, step],
+          }[event.key];
+          if (disabled || !direction) return;
+          event.preventDefault();
+          move(styles.marginX + direction[0]! * signX, styles.marginY + direction[1]! * signY);
+        }}
+      >
+        <span className="sr-only" id={keyboardHint}>
+          Use arrow keys to move the overlay. Hold Shift to move ten pixels at a time.
+        </span>
         <p className="obs-preview__hint">Drag overlay to move · use Size for scale</p>
         <span className="obs-preview__res" aria-hidden="true">
           1920 × 1080
