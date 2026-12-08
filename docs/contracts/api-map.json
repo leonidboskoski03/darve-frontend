@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "f9bdebb309a0693c197c220fe0f895b24a3fa137",
-  "status": "Creator coin history entries (GET /api/coins/ledger) may carry mission (mission id) or template {id,name} saying what the entry was for; no new operations.",
+  "sourceRevision": "2590ce0343fd051aae5f729e886ccdd84aebfd57",
+  "status": "Coin notifications: GET /api/coins/account carries seenRevision; POST /api/coins/seen moves it forward.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
@@ -314,7 +314,7 @@
         "file": "apps/api/src/modules/coins/templates.routes.ts",
         "line": 5,
         "handler": "c.account",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -335,7 +335,7 @@
         "file": "apps/api/src/modules/coins/templates.routes.ts",
         "line": 6,
         "handler": "c.missions",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -356,7 +356,7 @@
         "file": "apps/api/src/modules/coins/templates.routes.ts",
         "line": 7,
         "handler": "c.ledger",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -375,9 +375,9 @@
       "publicExports": ["coinEnvelope", "CoinCatalogueDataSchema"],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 8,
+        "line": 9,
         "handler": "c.catalogue",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -396,9 +396,9 @@
       "publicExports": ["coinEnvelope", "CoinCatalogueDataSchema"],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 9,
+        "line": 10,
         "handler": "c.entitlements",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -422,9 +422,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 10,
+        "line": 11,
         "handler": "c.redeem",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -448,9 +448,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 11,
+        "line": 12,
         "handler": "c.purchase",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -469,9 +469,9 @@
       "publicExports": ["coinEnvelope", "TemplatePurchaseDataSchema"],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 12,
+        "line": 13,
         "handler": "c.purchaseRead",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -490,9 +490,9 @@
       "publicExports": ["coinEnvelope", "TemplateSelectionSchema"],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 13,
+        "line": 14,
         "handler": "c.preferences",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -511,9 +511,9 @@
       "publicExports": ["TemplateSelectionInputSchema", "coinEnvelope", "TemplateSelectionSchema"],
       "source": {
         "file": "apps/api/src/modules/coins/templates.routes.ts",
-        "line": 14,
+        "line": 15,
         "handler": "c.select",
-        "sha256": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05"
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
       },
       "frontend": "F09"
     },
@@ -3509,6 +3509,27 @@
         "sha256": "ee34068d7822de9adb89e5c690e617a5dbec5767b04bb068bef82d095a9d68d8"
       },
       "frontend": "F08-09"
+    },
+    {
+      "id": "public-api:POST /api/coins/seen",
+      "origin": "public-api",
+      "method": "POST",
+      "path": "/api/coins/seen",
+      "authority": "creator",
+      "csrf": "Origin + X-CSRF-Token",
+      "idempotency": "none (moves forward only)",
+      "request": "CoinNoticeSeenInputSchema",
+      "query": "empty",
+      "response": "coinEnvelope(CoinNoticeSeenDataSchema)",
+      "successStatuses": [200],
+      "publicExports": ["CoinNoticeSeenInputSchema", "coinEnvelope", "CoinNoticeSeenDataSchema"],
+      "source": {
+        "file": "apps/api/src/modules/coins/templates.routes.ts",
+        "line": 8,
+        "handler": "c.seen",
+        "sha256": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2"
+      },
+      "frontend": "F09"
     }
   ],
   "sourceFiles": {
@@ -3576,7 +3597,7 @@
     "apps/api/src/modules/challenges/challenge-projections.routes.ts": "0d9e82712e684c9aadefd94c2969e1a9fbd027aa95f5a2fe3d5e114d4fa26d7c",
     "apps/api/src/modules/coins/templates.controller.ts": "b0e9886aa670449e142194895533df7597ef6686c2551db614200adbce15bf1a",
     "apps/api/src/modules/coins/templates.mapper.ts": "e250312ea8f5ac717c2f6267c33284e932fd1b5b40a190ce35aa9c5bc3f57443",
-    "apps/api/src/modules/coins/templates.routes.ts": "2dc8adfb3363f59c7d9a6ab6e20e5f448ad65073a429913aca96247947b9ad05",
+    "apps/api/src/modules/coins/templates.routes.ts": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2",
     "apps/api/src/modules/collection/collection-chat.controller.ts": "a7b9cae1e5216e3fe1462e171fb92cc687267092f56f899a90655dedaa709db4",
     "apps/api/src/modules/collection/collection-chat.mapper.ts": "ba83826076416c6530974ddc424075a00326eb1f314d74cb40087be8eb7b69f9",
     "apps/api/src/modules/collection/collection.controller.ts": "25c7a03dce03f75cf6e04201ff855496a541421026bfaccba832bd54d159f106",

@@ -52,6 +52,7 @@ async function scenario(page: Page) {
     signedOut: false,
     reads: [] as string[],
     mutations: [] as string[],
+    seenBodies: [] as unknown[],
   };
   const json = (route: Route, value: unknown, status = 200) =>
     route.fulfill({
@@ -74,6 +75,12 @@ async function scenario(page: Page) {
     }
     if (url.pathname === '/api/session') {
       await json(route, state.signedOut ? { authenticated: false } : syntheticReportingSession);
+      return;
+    }
+    if (url.pathname === '/api/coins/seen' && request.method() === 'POST') {
+      const body = request.postDataJSON() as { revision: number };
+      state.seenBodies.push(body);
+      await json(route, envelope({ seenRevision: body.revision }));
       return;
     }
     if (request.method() !== 'GET') state.mutations.push(url.pathname);
@@ -270,4 +277,28 @@ test('logout disposes coin work and no mutation controls are offered', async ({ 
   await expect(page.getByRole('heading', { name: 'Your balance' })).toHaveCount(0);
   expect(state.mutations).toEqual([]);
   await expect(page.getByRole('button', { name: /claim|redeem|buy/i })).toHaveCount(0);
+});
+
+test('coins that arrived since the last notification are announced after sign-in', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  // The backend remembers revision 5 as already notified; 6 and 7 are new mission rewards.
+  state.account = { ...state.account, revision: 7, seenRevision: 5 } as typeof state.account;
+  await page.goto(base);
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  await expect(notifications.getByText('Mission completed')).toBeVisible();
+  await expect(notifications.getByText('+20 coins')).toBeVisible();
+  await expect.poll(() => state.seenBodies).toEqual([{ revision: 7 }]);
+});
+test('a creator never notified before starts from now without old notifications', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  state.account = { ...state.account, revision: 7, seenRevision: null } as typeof state.account;
+  await page.goto(base);
+  await expect.poll(() => state.seenBodies).toEqual([{ revision: 7 }]);
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('Mission completed'),
+  ).toHaveCount(0);
 });

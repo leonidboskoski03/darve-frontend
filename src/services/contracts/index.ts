@@ -31,6 +31,8 @@ export {
   CoinMissionSchema,
   CoinMissionsDataSchema,
   CoinLedgerItemSchema,
+  CoinNoticeSeenInputSchema,
+  CoinNoticeSeenDataSchema,
   CoinStaffLedgerItemSchema,
   CoinCreatorListQuerySchema,
   CoinCreatorListSchema,

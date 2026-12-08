@@ -8,10 +8,9 @@ import { coinAlerts } from './model';
 const POLL_MS = 60_000;
 /**
  * Mounted once in the signed-in workspace. Checks the coin account every minute (and on
- * focus); when its revision moved past the last announced one, reads the newest history
- * page and shows a notification per new mission reward or support adjustment. The last
- * announced revision lives in memory only (no browser storage), so this covers what
- * happens while Darve is open.
+ * focus). The backend remembers the last ledger revision this creator was notified about
+ * (seenRevision), so coins that arrived while signed out are announced after the next
+ * sign-in: newer history rows become notifications, then the mark moves forward.
  */
 export function CoinAlerts({
   session,
@@ -21,7 +20,8 @@ export function CoinAlerts({
   snapshot: CreatorSnapshot;
 }) {
   const client = useMemo(() => createCoinReadClient(session), [session]);
-  const seenRef = useRef<number | null>(null);
+  // What this tab already announced, so a slow mark never repeats a notification.
+  const announced = useRef(0);
   const account = useQuery({
     queryKey: snapshot.scope.key(['coins', 'account']),
     queryFn: ({ signal }) => client.account(signal),
@@ -29,30 +29,35 @@ export function CoinAlerts({
     refetchInterval: POLL_MS,
     refetchOnWindowFocus: true,
   });
-  const revision = account.isError ? null : (account.data?.data.revision ?? null);
+  const data = account.isError ? null : (account.data?.data ?? null);
+  const revision = data?.revision ?? null;
+  // undefined: not known (no data yet, or a backend without the field): stay quiet.
+  const stored = data?.seenRevision;
   useEffect(() => {
-    if (revision === null) return;
-    const seen = seenRef.current;
-    // First read: start from now instead of announcing old history.
-    if (seen === null || revision < seen) {
-      seenRef.current = revision;
-      return;
+    if (revision === null || stored === undefined || revision === 0) return;
+    const mark = () => void client.markSeen(revision).catch(() => undefined);
+    // Never marked before (first sign-in with this feature): start from now, no old news.
+    if (stored === null) {
+      announced.current = revision;
+      return mark();
     }
-    if (revision === seen) return;
+    const seen = Math.max(stored, announced.current);
+    if (revision <= seen) return;
     const controller = new AbortController();
     client
       .ledger({}, controller.signal)
       .then((page) => {
-        if (controller.signal.aborted) return;
-        seenRef.current = Math.max(seenRef.current ?? 0, revision);
+        if (controller.signal.aborted || announced.current >= revision) return;
+        announced.current = revision;
         for (const alert of coinAlerts(page.data.items, seen))
           showToast({ ...alert, tone: 'success', duration: 8000 });
+        mark();
         void snapshot.scope.queryClient.invalidateQueries({
           queryKey: snapshot.scope.key(['coins']),
         });
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [revision, client, snapshot.scope]);
+  }, [revision, stored, client, snapshot.scope]);
   return null;
 }
