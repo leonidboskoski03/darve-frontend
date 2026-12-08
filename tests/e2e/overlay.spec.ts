@@ -607,6 +607,7 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   const colour = page.getByRole('button', { name: 'Twitch', exact: true });
   const corner = page.getByRole('button', { name: 'Top right' });
   const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
   await corner.click();
   await page.getByLabel('Opacity', { exact: true }).fill('0.7');
   let release!: () => void;
@@ -627,7 +628,12 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   }
   await expect(layout.locator('[data-template="compact-twitch"]')).toBeVisible();
   await save.click();
-  await expect(page.getByRole('button', { name: 'Saved ✓' })).toBeDisabled();
+  const savedButton = page.getByRole('button', { name: 'Saved', exact: true });
+  await expect(savedButton).toBeDisabled();
+  await expect(savedButton.locator('svg.lucide-check')).toBeVisible();
+  await page.getByRole('button', { name: 'Bottom right' }).click();
+  await expect(save).toBeEnabled();
+  await expect(savedButton).toHaveCount(0);
   expect(state.templateChanges).toBe(1);
   expect(state.saved).toEqual([
     {
@@ -638,10 +644,8 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   expect(state.preferences.streamDelaySeconds).toBe(10);
 });
 
-async function openUrl(page: Page, managed = false) {
-  await page
-    .getByRole('button', { name: managed ? 'Manage OBS link' : 'Get OBS link', exact: true })
-    .click();
+async function openUrl(page: Page) {
+  await page.getByRole('button', { name: 'OBS link', exact: true }).click();
   return page.getByRole('dialog', { name: 'Overlay URL', exact: true });
 }
 
@@ -656,11 +660,11 @@ test('one click issues an OBS link and reopening it keeps the same grant', async
   await expect(dialog.getByLabel('OBS link', { exact: true })).toBeVisible();
   expect(state.issued).toBe(2);
   await dialog.getByRole('button', { name: 'Close dialog' }).click();
-  await openUrl(page, true);
+  await openUrl(page);
   await expect(dialog.getByLabel('OBS link', { exact: true })).toBeVisible();
   expect(state.issued).toBe(2);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Get OBS link', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeEnabled();
   await expect(dialog).toHaveCount(0);
   expect(state.issued).toBe(2);
 });
@@ -670,7 +674,7 @@ for (const failure of ['network', 500, 'malformed-503'] as const) {
     const state = await owner(page, false);
     state.issueFailure = failure;
     const dialog = await openUrl(page);
-    const create = dialog.getByRole('button', { name: 'Get OBS link' });
+    const create = dialog.getByRole('button', { name: 'Create link' });
     const warning = dialog
       .getByRole('alert')
       .filter({ hasText: 'Darve couldn’t confirm whether a new URL was created.' });
@@ -810,13 +814,13 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   await list.getByRole('option', { name: 'Compact' }).press('Escape');
   await expect(dropdown).toBeFocused();
   await expect(page.getByRole('button', { name: 'Setup guide' })).toHaveCount(0);
-  const getLink = page.getByRole('button', { name: 'Get OBS link', exact: true });
+  const getLink = page.getByRole('button', { name: 'OBS link', exact: true });
   const opacity = await page.getByRole('slider', { name: 'Opacity' }).boundingBox();
   const linkBounds = await getLink.boundingBox();
   const preview = await page
     .getByRole('group', { name: 'Stream preview 1920 by 1080' })
     .boundingBox();
-  const saved = await page.getByRole('button', { name: 'Saved ✓' }).boundingBox();
+  const saved = await page.getByRole('button', { name: 'Save', exact: true }).boundingBox();
   expect(linkBounds!.y).toBeGreaterThan(opacity!.y + opacity!.height);
   expect(saved!.y).toBeGreaterThan(preview!.y + preview!.height);
   expect(saved!.width).toBeCloseTo(preview!.width);
@@ -837,11 +841,12 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   );
   expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
   expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
-  expect(gear!.x).toBeGreaterThan(copy!.x + copy!.width);
+  expect(gear!.x - (copy!.x + copy!.width)).toBeCloseTo(8);
+  expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
   expect(gear!.y).toBeCloseTo(copy!.y);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
   await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
-  await expect(page.getByRole('button', { name: 'Manage OBS link' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeFocused();
 
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

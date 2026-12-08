@@ -1,5 +1,6 @@
 import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
 import { PageIntro } from '@/design-system/page-intro';
 import { Button } from '@/design-system/button';
 import { createOverlayOwner, overlayMessage, type Preferences } from '@/services/overlay/index';
@@ -133,6 +134,7 @@ function StyleForm({
 }) {
   const formId = useId();
   const [draft, setDraft] = useState<Preferences['styles'] | null>(null);
+  const [saved, setSaved] = useState(false);
   const [selectingLook, setSelectingLook] = useState(false);
   const styles = draft ?? value?.styles;
   const dirty =
@@ -144,6 +146,11 @@ function StyleForm({
       styles.marginX !== value.styles.marginX ||
       styles.marginY !== value.styles.marginY);
   const saveDisabled = busy || refreshing || selectingLook || !dirty;
+  const showSaved = saved && !dirty;
+  const updateDraft = (next: Preferences['styles']) => {
+    setSaved(false);
+    setDraft(next);
+  };
   return (
     <div className="obs-look__layout">
       <div className="obs-controls">
@@ -160,8 +167,11 @@ function StyleForm({
                     expectedVersion: value.version,
                     styles,
                   }),
-                ).then((saved) => {
-                  if (saved) setDraft(null);
+                ).then((confirmed) => {
+                  if (confirmed) {
+                    setDraft(null);
+                    setSaved(true);
+                  }
                 });
               }}
             >
@@ -181,7 +191,7 @@ function StyleForm({
                     aria-pressed={styles.position === id}
                     disabled={busy}
                     onClick={() =>
-                      setDraft({
+                      updateDraft({
                         ...styles,
                         position: id,
                         marginX: 24,
@@ -208,7 +218,7 @@ function StyleForm({
                     step={0.05}
                     disabled={busy}
                     value={styles.scale}
-                    onChange={(e) => setDraft({ ...styles, scale: e.target.valueAsNumber })}
+                    onChange={(e) => updateDraft({ ...styles, scale: e.target.valueAsNumber })}
                   />
                 </label>
                 <label className="obs-slider">
@@ -224,7 +234,7 @@ function StyleForm({
                     step={0.05}
                     disabled={busy}
                     value={styles.opacity}
-                    onChange={(e) => setDraft({ ...styles, opacity: e.target.valueAsNumber })}
+                    onChange={(e) => updateDraft({ ...styles, opacity: e.target.valueAsNumber })}
                   />
                 </label>
               </div>
@@ -239,11 +249,12 @@ function StyleForm({
             preview={preview(value.template)}
             styles={styles}
             disabled={busy}
-            onChange={setDraft}
+            onChange={updateDraft}
           />
           <div className="obs-save">
             <Button type="submit" form={formId} disabled={saveDisabled}>
-              {dirty ? 'Save' : 'Saved ✓'}
+              <span aria-live="polite">{showSaved ? 'Saved' : 'Save'}</span>
+              {showSaved && <Check size={16} aria-hidden="true" />}
             </Button>
           </div>
         </>

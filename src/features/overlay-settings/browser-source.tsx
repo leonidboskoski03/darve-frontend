@@ -144,12 +144,12 @@ export function BrowserSource({
             if (!grant && !issueFailure) void issue();
           }}
         >
-          {grant ? 'Manage OBS link' : 'Get OBS link'}
+          OBS link
           <Link2 size={16} aria-hidden="true" />
         </Button>
       </div>
       {previousGrantId && !open && (
-        <p role="status">Open Manage OBS link to finish revoking the previous URL.</p>
+        <p role="status">Open OBS link to finish revoking the previous URL.</p>
       )}
       {open && (
         <Dialog open title="Overlay URL" className="obs-url-dialog" onDismiss={dismiss}>
@@ -295,7 +295,7 @@ export function BrowserSource({
                 ) : (
                   <div className="obs-browser-actions">
                     <Button disabled={blocked || issueLocked} onClick={() => void issue()}>
-                      {issueFailure && !issueLocked ? 'Retry getting OBS link' : 'Get OBS link'}
+                      {issueFailure && !issueLocked ? 'Retry getting OBS link' : 'Create link'}
                     </Button>
                   </div>
                 )}
