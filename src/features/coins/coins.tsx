@@ -141,7 +141,7 @@ function Pager({
     <nav className="coins-pager" aria-label={label}>
       <button
         type="button"
-        className="coins-pager__arrow"
+        className="coins-pager__arrow coins-pager__arrow--previous"
         aria-label={previousLabel}
         hidden={page === 0}
         disabled={page === 0 || busy}
@@ -151,7 +151,7 @@ function Pager({
       </button>
       <button
         type="button"
-        className="coins-pager__arrow"
+        className="coins-pager__arrow coins-pager__arrow--next"
         aria-label={nextLabel}
         hidden={!hasNext}
         disabled={!hasNext || busy}

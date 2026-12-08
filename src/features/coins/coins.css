@@ -806,9 +806,9 @@
   outline-offset: 2px;
 }
 
-.coins-pager__arrow[hidden] {
-  display: grid;
-  visibility: hidden;
+/* Previous always sits at the start of the row, next always at the end. */
+.coins-pager__arrow--next {
+  margin-left: auto;
 }
 .coins-pager__arrow:disabled {
   opacity: 0.35;
