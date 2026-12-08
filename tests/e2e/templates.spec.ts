@@ -1,7 +1,11 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { signOut, muteWorkspaceAlerts } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { syntheticTemplateSession } from '../../src/services/templates/fixture.test-helper';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
+import { compactAsset } from '../../src/entities/overlay-template/verified-asset';
+// Installed renderer version of the approved compact asset.
+const compactVersion = compactAsset.version;
 import { catalogueTemplate } from '../../src/entities/overlay-template/index';
 const stamp = '2026-11-04T12:00:00.000Z',
   base = 'http://127.0.0.1:4175/tests/fixtures/creator.html?view=templates';
@@ -83,13 +87,16 @@ async function scenario(page: Page) {
           await route.abort('failed');
           return;
         }
-        const asset = catalogueTemplate(state.selected, 1)!;
+        const asset = catalogueTemplate(
+          state.selected,
+          state.selected === 'standalone' ? 1 : compactVersion,
+        )!;
         await json(
           route,
           envelope({
             revision: state.selectionRevision,
             templateId: asset.id,
-            assetVersion: 1,
+            assetVersion: asset.version,
             available: true,
             renderer: { key: asset.key, hash: asset.hash },
           }),
@@ -149,6 +156,7 @@ async function scenario(page: Page) {
           ? 'synchronization_pending'
           : 'owned'
         : 'not_owned',
+      palette: null,
     };
     const free = {
       id: 'standalone',
@@ -159,6 +167,7 @@ async function scenario(page: Page) {
       available: true,
       owned: true,
       ownershipState: 'owned',
+      palette: null,
     };
     if (path === '/api/coins/account') {
       await json(
@@ -186,8 +195,10 @@ async function scenario(page: Page) {
                     ...premium,
                     id: 'darve_compact',
                     displayName: 'Darve Compact',
+                    assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
+                    palette: null,
                   },
                 ]
               : []),
@@ -208,8 +219,10 @@ async function scenario(page: Page) {
                     ...premium,
                     id: 'darve_compact',
                     displayName: 'Darve Compact',
+                    assetVersion: compactVersion,
                     owned: true,
                     ownershipState: 'owned',
+                    palette: null,
                   },
                 ]
               : []),
@@ -219,13 +232,16 @@ async function scenario(page: Page) {
       return;
     }
     if (path === '/api/template-preferences') {
-      const asset = catalogueTemplate(state.selected, 1)!;
+      const asset = catalogueTemplate(
+        state.selected,
+        state.selected === 'standalone' ? 1 : compactVersion,
+      )!;
       await json(
         route,
         envelope({
           revision: state.selectionRevision,
           templateId: asset.id,
-          assetVersion: 1,
+          assetVersion: asset.version,
           available: true,
           renderer: { key: asset.key, hash: asset.hash },
         }),
@@ -255,6 +271,7 @@ async function scenario(page: Page) {
     }
     throw Error('Unexpected synthetic request ' + path);
   });
+  await muteWorkspaceAlerts(page, { coins: false });
   return state;
 }
 async function review(page: Page) {
@@ -351,7 +368,7 @@ test('price race requires a fresh review of the new exact cost', async ({ page }
   await expect(page.getByRole('heading', { name: 'Price changed — review again' })).toBeVisible();
   await review(page);
   await expect(confirm(page)).not.toBeChecked();
-  await expect(confirm(page)).toHaveAccessibleName(/30 coin cost/);
+  await expect(confirm(page)).toHaveAccessibleName(/spend 30 coins/);
   expect(state.posts).toHaveLength(1);
   state.mode = 'pending';
   await confirm(page).check();
@@ -394,7 +411,7 @@ test('transient command survives in-app navigation and never auto posts', async 
   await page.getByRole('button', { name: 'Confirm redemption', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Redemption result unconfirmed' })).toBeVisible();
   await page.getByRole('link', { name: 'View missions and coin history' }).click();
-  await expect(page.getByRole('heading', { name: 'Coins', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your balance', level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Redemption result unconfirmed' })).toBeVisible();
   expect(state.posts).toHaveLength(1);
@@ -479,10 +496,7 @@ test('logout removes held private intent', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(base);
   await review(page);
-  const logout = page.getByRole('button', { name: 'Sign out', exact: true });
-  if (!(await logout.isVisible()))
-    await page.getByRole('button', { name: 'Open workspace navigation' }).click();
-  await logout.click();
+  await signOut(page);
   await expect(page.getByRole('heading', { name: 'Review redemption', exact: true })).toHaveCount(
     0,
   );

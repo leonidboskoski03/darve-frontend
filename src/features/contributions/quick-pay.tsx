@@ -9,6 +9,7 @@ import {
   type PublicChallengeDto,
   type QuickPayAttempt,
 } from '@/services/contributions/index';
+import { ContributionSuccess } from './success-panel';
 import type { PrimaryAmount, PrimaryQuotes } from './primary-quotes';
 
 const sdkError = 'Quick Pay could not open. You can use the checkout options below.';
@@ -36,7 +37,7 @@ export function QuickPay({
   }>();
   const locked = !!held;
   const amount = held?.picked ?? picked;
-  const amountMinor = quickPayMinor(amount.text);
+  const amountMinor = amount.donorInvalid ? null : quickPayMinor(amount.text);
   const wallet = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const attempt = useRef<QuickPayAttempt | null>(null);
@@ -81,7 +82,12 @@ export function QuickPay({
       return Promise.reject(new Error('Review the amount and fee before continuing'));
     const held =
       attempt.current ??
-      runtime.quickPay.prepare(current.challenge, current.amountMinor, current.quote);
+      runtime.quickPay.prepare(
+        current.challenge,
+        current.amountMinor,
+        current.quote,
+        current.amount.donorName,
+      );
     attempt.current = held;
     setHeld({ picked: current.amount, quote: current.quote });
     setProblem(null);
@@ -200,9 +206,12 @@ export function QuickPay({
     <section className="contribution-checkout" aria-labelledby="quick-pay-heading">
       <h2 id="quick-pay-heading">Quick Pay</h2>
       {progress === 'confirmed' ? (
-        <p role="status">
-          <strong>Payment confirmed</strong> — <a href={'/receipts/' + receiptId}>View receipt</a>
-        </p>
+        <ContributionSuccess
+          amountMinor={quickPayMinor(amount.text)}
+          currency={challenge?.terms.goal.currency}
+          donorName={amount.donorName}
+          receiptHref={receiptId ? '/receipts/' + receiptId : null}
+        />
       ) : (
         <>
           {!locked && quoteQuery.isFetching && <p role="status">Checking the fee…</p>}

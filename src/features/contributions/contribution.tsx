@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import {
+  checkDonorName,
   contributionMessage,
   contributionMoney,
   type ContributionRuntime,
@@ -9,6 +10,7 @@ import {
 import './contributions.css';
 import { ChallengeDetails } from './challenge-details';
 import { ChallengeSummary } from './challenge-summary';
+import { DonorNameField } from './donor-name-field';
 import { CheckoutFlow } from './checkout-flow';
 import { AmountPicker } from './primary-amount';
 import { usePrimaryQuotes } from './primary-quotes';
@@ -25,6 +27,17 @@ export function Contribution({
   onReceipt: (id: string) => void;
 }) {
   const [amount, setAmount] = useState({ text: '', revision: 0 });
+  const [donor, setDonor] = useState('');
+  const donorCheck = useMemo(() => checkDonorName(donor), [donor]);
+  // The name is part of each reviewed request: changing it resets the review.
+  const picked = useMemo(
+    () => ({
+      ...amount,
+      donorName: donorCheck.state === 'ok' ? donorCheck.name : undefined,
+      donorInvalid: donorCheck.state === 'invalid',
+    }),
+    [amount, donorCheck],
+  );
   const query = useQuery(
     {
       queryKey: ['public-challenge', publicId],
@@ -91,6 +104,16 @@ export function Contribution({
           onAmount={(text) => setAmount((current) => ({ text, revision: current.revision + 1 }))}
         />
       )}
+      {value?.checkoutAvailability.available && (
+        <DonorNameField
+          value={donor}
+          check={donorCheck}
+          onChange={(text) => {
+            setDonor(text);
+            setAmount((current) => ({ ...current, revision: current.revision + 1 }));
+          }}
+        />
+      )}
       {read && (
         <ChallengeDetails
           value={read.data}
@@ -103,16 +126,24 @@ export function Contribution({
       <QuickPay
         runtime={runtime}
         challenge={value ?? null}
-        picked={amount}
+        picked={picked}
         quoteQuery={quotes.paypal}
       />
       <StripeEmbedded
         runtime={runtime}
         challenge={value ?? null}
-        picked={amount}
+        picked={picked}
         quoteQuery={quotes.stripe}
       />
-      <CheckoutFlow runtime={runtime} current={value ?? null} onReceipt={onReceipt} />
+      <CheckoutFlow
+        runtime={runtime}
+        current={value ?? null}
+        donor={{
+          name: picked.donorName,
+          invalid: picked.donorInvalid,
+        }}
+        onReceipt={onReceipt}
+      />
       <p className="contribution-footnote">
         Already contributed? <a href="/receipts">Find your receipt</a> in the original browser.
       </p>

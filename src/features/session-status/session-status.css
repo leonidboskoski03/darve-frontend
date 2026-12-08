@@ -1,4 +1,5 @@
 .session-status {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7,17 +8,151 @@
   min-width: 0;
   max-width: 100%;
 }
+
 .session-status p {
   margin: 0;
   overflow-wrap: anywhere;
   min-width: 0;
   max-width: 100%;
 }
+
+.session-status--profile {
+  gap: 0;
+}
+
+.session-status__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.2rem 0.15rem 0.2rem 0.35rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.session-status__toggle:hover,
+.session-status__toggle:focus-visible {
+  background: #161618;
+}
+
 .session-status__name {
   display: inline-block;
-  max-inline-size: min(24rem, 100%);
+  max-inline-size: min(12rem, 42vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
+  color: #c4c4cc;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.session-status__avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 9999px;
+  background: #ffb444;
+  color: #1a1205;
+}
+
+.session-status__chevron {
+  flex: none;
+  color: #b4b4be;
+  transition: transform 0.18s ease;
+}
+
+.session-status.is-open .session-status__chevron {
+  transform: rotate(180deg);
+  color: #fff;
+}
+
+.session-status__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 40;
+  display: grid;
+  min-width: 12rem;
+  padding: 0.4rem;
+  border: 1px solid #2a2a2e;
+  border-radius: 0.75rem;
+  background: #0b0b0c;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.session-status__menu[hidden] {
+  display: none !important;
+}
+
+.session-status__item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #b4b4be;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.session-status__item svg {
+  flex: none;
+  color: #b4b4be;
+}
+
+.session-status__item:hover,
+.session-status__item:focus-visible {
+  background: #17161b;
+  color: #ffffff;
+}
+
+.session-status__item:hover svg,
+.session-status__item:focus-visible svg {
+  color: #ffffff;
+}
+
+.session-status__divider {
+  height: 1px;
+  margin: 0.3rem 0.45rem;
+  background: #2a2a2e;
+}
+
+.session-status__item--danger {
+  color: #f05252;
+}
+
+.session-status__item--danger svg {
+  color: #f05252;
+}
+
+.session-status__item--danger:hover,
+.session-status__item--danger:focus-visible {
+  background: #2d1a1a;
+  color: #f05252;
+}
+
+.session-status__item--danger:hover svg,
+.session-status__item--danger:focus-visible svg {
+  color: #f05252;
+}
+
+/* Already on phone — hide the QR remote entry. Desktop Account menu unchanged. */
+@media (max-width: 52rem) {
+  .session-status__item--phone-remote {
+    display: none;
+  }
 }

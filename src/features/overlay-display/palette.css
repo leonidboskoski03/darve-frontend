@@ -1,0 +1,18 @@
+/*
+ * B76 staff colours: a palette replaces the look's colour variables. Kept out of the
+ * verified template sources; the look's renderer and layout are unchanged.
+ * display: contents keeps the wrapper out of layout while variables still inherit.
+ */
+.obs-palette {
+  display: contents;
+}
+.obs-palette[data-palette],
+.obs-palette[data-palette] * {
+  --p-accent: var(--pal-accent) !important;
+  --p-soft: var(--pal-soft) !important;
+  --p-mid: var(--pal-mid) !important;
+  --p-deep: var(--pal-deep) !important;
+  --p-line: color-mix(in srgb, var(--pal-accent) 50%, transparent) !important;
+  --p-glow: color-mix(in srgb, var(--pal-accent) 55%, transparent) !important;
+  --p-faint: color-mix(in srgb, var(--pal-accent) 20%, transparent) !important;
+}

@@ -15,6 +15,7 @@ import {
   feeText,
   minorText,
   percentToBasisPoints,
+  euroToMinor,
 } from './model';
 function ReviewForm({
   label,
@@ -188,7 +189,7 @@ export function PriceForm({
   return (
     <ReviewForm
       label="Template price"
-      disabled={disabled || !item.available}
+      disabled={disabled || (!item.available && !item.hidden)}
       prepare={(reason) =>
         client.prepare(
           'price',
@@ -212,6 +213,177 @@ export function PriceForm({
         onChange={(event) => setAmount(event.target.value)}
       />
       <p>Zero is an explicit free price. Price changes do not remove existing ownership.</p>
+    </ReviewForm>
+  );
+}
+const euro = (minor: string) => (Number(minor) / 100).toFixed(2);
+/** B15-08: the look's card price in EUR (Stripe test mode only); empty = not for sale. */
+export function CashPriceForm({
+  client,
+  item,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  item: StaffCoinTemplate;
+  disabled: boolean;
+}) {
+  const current = item.cashPrice?.amountMinor ?? null;
+  const [value, setValue] = useState(current ? euro(current) : '');
+  const minor = value.trim() ? euroToMinor(value) : null;
+  return (
+    <ReviewForm
+      label="Cash price"
+      disabled={disabled || (!item.available && !item.hidden)}
+      prepare={(reason) => {
+        if (value.trim() && !minor) throw new Error('invalid');
+        client.prepare(
+          'cash_price',
+          item.id,
+          {
+            expectedRevision: item.cashRevision ?? 0,
+            amountMinor: minor,
+            currency: 'EUR',
+            reason,
+            confirmation: { templateId: item.id },
+          },
+          `Look ${item.id} (${item.displayName}). New card price: ${minor ? '€' + euro(minor) : 'not for sale'}. Current: ${current ? '€' + euro(current) : 'not for sale'}. Stripe test mode only.`,
+        );
+      }}
+    >
+      <TextField
+        label="Card price in EUR"
+        inputMode="decimal"
+        placeholder="7.99"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      {value.trim() && !minor ? (
+        <p role="alert">Enter an amount from 0.50 to 1000.00, e.g. 7.99.</p>
+      ) : null}
+      <p>
+        Leave empty to stop card sales. Test payments only: no real money moves until VAT, invoices,
+        the withdrawal waiver and refunds are approved.
+      </p>
+    </ReviewForm>
+  );
+}
+type PaletteKey = 'accent' | 'soft' | 'mid' | 'deep';
+const paletteFields: { key: PaletteKey; label: string; hint: string }[] = [
+  { key: 'accent', label: 'Accent', hint: 'Main colour: borders, progress, highlights' },
+  { key: 'soft', label: 'Soft', hint: 'Light tint for text accents' },
+  { key: 'mid', label: 'Mid', hint: 'Dark tone behind the card' },
+  { key: 'deep', label: 'Deep', hint: 'Darkest background tone' },
+];
+/** B76: add a staff colour that every look gets, on its own verified design. */
+export function PaletteForm({
+  client,
+  taken,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  taken: string[];
+  disabled: boolean;
+}) {
+  const [paletteId, setPaletteId] = useState('');
+  const [name, setName] = useState('');
+  const [colours, setColours] = useState<Record<PaletteKey, string>>({
+    accent: '#ff7a1a',
+    soft: '#ffd2a8',
+    mid: '#3a1d0c',
+    deep: '#140904',
+  });
+  const duplicate = taken.includes(paletteId);
+  return (
+    <ReviewForm
+      label="Staff colour"
+      disabled={disabled}
+      prepare={(reason) => {
+        if (duplicate) throw new Error('taken');
+        client.prepare(
+          'palette',
+          paletteId,
+          { paletteId, name: name.trim(), colours, reason, confirmation: { paletteId } },
+          `Add colour ${name.trim()} (${paletteId}) to every look: accent ${colours.accent}, soft ${colours.soft}, mid ${colours.mid}, deep ${colours.deep}. Owners of a look get it at no cost. Colours are permanent and cannot be edited or removed yet.`,
+        );
+      }}
+    >
+      <TextField
+        label="Colour id"
+        required
+        pattern="[a-z][a-z0-9]{1,15}"
+        maxLength={16}
+        value={paletteId}
+        onChange={(event) => setPaletteId(event.target.value.toLowerCase())}
+      />
+      <p>2–16 lowercase letters or digits, starting with a letter. It can't be changed later.</p>
+      {duplicate ? <p role="alert">This colour id already exists.</p> : null}
+      <TextField
+        label="Colour name"
+        required
+        maxLength={40}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <div className="staff-palette-fields">
+        {paletteFields.map((field) => (
+          <label key={field.key} className="staff-palette-field">
+            <input
+              type="color"
+              value={colours[field.key]}
+              onChange={(event) =>
+                setColours((value) => ({ ...value, [field.key]: event.target.value.toLowerCase() }))
+              }
+            />
+            <span>
+              <strong>{field.label}</strong> {colours[field.key]}
+              <small>{field.hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p>
+        Every look gets this colour on its own verified design. Owners of a look get it at no cost.
+        It can't be edited or removed yet.
+      </p>
+    </ReviewForm>
+  );
+}
+/** B75: hide or show a whole look (all its colours) for everyone. */
+export function VisibilityForm({
+  client,
+  item,
+  disabled,
+}: {
+  client: StaffCoinClient;
+  item: StaffCoinTemplate;
+  disabled: boolean;
+}) {
+  const hide = !item.hidden;
+  return (
+    <ReviewForm
+      label={hide ? 'Hide look' : 'Show look'}
+      disabled={disabled}
+      prepare={(reason) =>
+        client.prepare(
+          'visibility',
+          item.id,
+          {
+            expectedHidden: item.hidden,
+            hidden: hide,
+            reason,
+            confirmation: { templateId: item.id },
+          },
+          hide
+            ? `Hide look ${item.displayName} (${item.id}) and all its colours for everyone, owners included. OBS shows Standalone for anyone using it until it is shown again.`
+            : `Show look ${item.displayName} (${item.id}) and its colours again in the shop and on OBS.`,
+        )
+      }
+    >
+      <p>
+        {hide
+          ? 'Hiding removes this look from the shop for everyone. Owners keep ownership; anyone using it on OBS sees Standalone until it is shown again.'
+          : 'This look is hidden for everyone. Showing it restores the shop listing and each owner’s saved OBS choice.'}
+      </p>
     </ReviewForm>
   );
 }

@@ -12,7 +12,7 @@ Object.assign(window, {
       client = createCoinReadClient(session);
       return session.getSnapshot().phase;
     },
-    async read(kind: keyof CoinReadClient, query: unknown = {}) {
+    async read(kind: Exclude<keyof CoinReadClient, 'markSeen'>, query: unknown = {}) {
       try {
         const signal = new AbortController().signal;
         const value = await (kind === 'ledger'

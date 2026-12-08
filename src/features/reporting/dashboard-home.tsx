@@ -1,5 +1,8 @@
+import { ContentState } from '@/design-system/content-state';
+import { Timer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/design-system/button';
+import { NavigationLink } from '@/design-system/navigation-link';
 import { Panel } from '@/design-system/panel';
 import { StatusBadge } from '@/design-system/status-badge';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
@@ -39,7 +42,9 @@ function CurrentChallenges({
       ) : query.isPending || query.isRefetching ? (
         <p role="status">Checking current funding windows…</p>
       ) : items.size === 0 ? (
-        <p>No open funding windows were returned.</p>
+        <ContentState kind="empty" title="Nothing open right now" icon={Timer} compact>
+          No open funding windows were returned.
+        </ContentState>
       ) : (
         <ul className="dashboard-challenges">
           {[...items.values()].map(({ challenge, serverTime }) => {
@@ -48,11 +53,11 @@ function CurrentChallenges({
             return (
               <li key={challenge.id}>
                 <h3>
-                  <a href={'/challenges/' + challenge.id}>
+                  <NavigationLink to={'/challenges/' + challenge.id}>
                     {challenge.contentAvailability === 'available'
                       ? (challenge.terms.text ?? 'View challenge')
                       : 'Challenge content unavailable'}
-                  </a>
+                  </NavigationLink>
                 </h3>
                 <p>
                   <StatusBadge>{fundingLabel(challenge.funding.state)}</StatusBadge>{' '}
@@ -106,7 +111,7 @@ function CurrentChallenges({
             Load more funding windows
           </Button>
         ) : null}
-        <a href="/challenges">View challenge history</a>
+        <NavigationLink to="/challenges">View challenge history</NavigationLink>
       </div>
     </Panel>
   );
@@ -148,17 +153,17 @@ export function DashboardHome({
             <h3>Streaming connections</h3>
             {connections}
             <p>
-              <a href="/integrations">Manage connections</a>
+              <NavigationLink to="/integrations">Manage connections</NavigationLink>
             </p>
             <h3>Receiving in the test environment</h3>
             {receiving}
             <p>
-              <a href="/account/payments">Open payout settings</a>
+              <NavigationLink to="/account/payments">Open payout settings</NavigationLink>
             </p>
             <nav className="dashboard-workspace__links" aria-label="Creator setup shortcuts">
-              <a href="/onboarding">Setup guide</a>
-              <a href="/account">Account settings</a>
-              <a href="/support">Creator support</a>
+              <NavigationLink to="/onboarding">Setup guide</NavigationLink>
+              <NavigationLink to="/account">Account settings</NavigationLink>
+              <NavigationLink to="/support">Creator support</NavigationLink>
             </nav>
           </Panel>
         </div>

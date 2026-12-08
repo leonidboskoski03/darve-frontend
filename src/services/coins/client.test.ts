@@ -50,6 +50,7 @@ const template = {
   available: true,
   owned: true,
   ownershipState: 'owned',
+  palette: null,
 };
 const selection = {
   revision: 1,

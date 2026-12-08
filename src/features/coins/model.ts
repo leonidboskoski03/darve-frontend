@@ -1,5 +1,6 @@
 import {
   CoinReadError,
+  coinAmount,
   type CoinMissionsResponse,
   type CoinLedgerResponse,
 } from '@/services/coins/index';
@@ -42,7 +43,7 @@ export function coinProblem(error: unknown) {
   if (error instanceof CoinReadError) {
     if (error.failure.status === 404) return 'Coin information is unavailable on this server.';
     if (error.failure.status === 400)
-      return 'This history link has expired or changed. Reload history from the start.';
+      return 'This history page has expired or changed. Go back to the first page.';
     if (error.failure.status === 429)
       return 'Too many requests. Wait before refreshing coin information.';
     if (
@@ -74,4 +75,41 @@ export function ledgerRows(pages: CoinLedgerResponse[]) {
     }
   }
   return rows;
+}
+
+type LedgerRow = CoinLedgerResponse['data']['items'][number];
+/** What a coin history entry was for, in words a creator understands. */
+export function ledgerLabel(row: LedgerRow): { title: string; detail: string } {
+  if (row.kind === 'mission')
+    return {
+      title: row.mission ? missionDetails[row.mission].title : 'Mission completed',
+      detail: 'Mission reward',
+    };
+  if (row.kind === 'redemption')
+    return {
+      title: row.template ? 'Unlocked ' + row.template.name : 'Unlocked an overlay look',
+      detail: 'Spent on an overlay look',
+    };
+  return row.delta.startsWith('-')
+    ? { title: 'Removed by Darve support', detail: 'Balance correction' }
+    : { title: 'Added by Darve support', detail: 'Balance correction' };
+}
+
+/** Notifications for coins that arrived after the last seen ledger revision (oldest first). */
+export function coinAlerts(rows: LedgerRow[], seenRevision: number) {
+  return rows
+    .filter((row) => row.revision > seenRevision && row.kind !== 'redemption')
+    .sort((a, b) => a.revision - b.revision)
+    .map((row) => {
+      const amount = coinAmount(row.delta.replace('-', ''));
+      if (row.kind === 'mission')
+        return {
+          title: 'Mission completed',
+          body:
+            (row.mission ? missionDetails[row.mission].title + ': ' : '') + '+' + amount + ' coins',
+        };
+      return row.delta.startsWith('-')
+        ? { title: 'Coins removed', body: 'Darve support removed ' + amount + ' coins.' }
+        : { title: 'Coins added', body: 'Darve support added ' + amount + ' coins.' };
+    });
 }

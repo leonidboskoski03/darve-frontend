@@ -54,6 +54,8 @@ async function scenario(
     accept?: (route: Route) => Promise<void>;
     disposition?: (route: Route) => Promise<void>;
     policy?: unknown;
+    /** Currencies the ready PayPal account receives; Stripe stays in setup. */
+    paypalCurrencies?: string[];
   } = {},
 ) {
   const state: {
@@ -115,6 +117,27 @@ async function scenario(
         state.data.items[0].selectedChallengeId = ids.challenge;
         await json(route, envelope(acceptedFixture()), 201);
       }
+      return;
+    }
+    if (
+      options.paypalCurrencies &&
+      (url.pathname === '/api/payment-accounts/stripe' ||
+        url.pathname === '/api/payment-accounts/paypal')
+    ) {
+      const paypal = url.pathname.endsWith('/paypal');
+      await json(
+        route,
+        envelope({
+          environment: 'test',
+          state: paypal ? 'ready' : 'pending',
+          version: 1,
+          country: 'US',
+          currencies: paypal ? options.paypalCurrencies : [],
+          observedAt: paypal ? new Date().toISOString() : null,
+          validUntil: paypal ? new Date(Date.now() + 3_600_000).toISOString() : null,
+          ...(paypal ? { walletActive: true, cardsActive: true } : {}),
+        }),
+      );
       return;
     }
     if (url.pathname === '/api/rounds/acceptance-policy') {
@@ -197,6 +220,36 @@ test('synthetic acceptance requires current optional disclosure and sends its ex
   await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
   await expect.poll(() => state.accepts.length).toBe(1);
   expect(state.accepts[0].body.extensionPolicyVersion).toBe('support-extension-v1');
+});
+test('acceptance defaults to a currency a ready payout account receives and flags the others', async ({
+  page,
+}) => {
+  const state = await scenario(page, { paypalCurrencies: ['USD'] });
+  await page.goto(fixture);
+  await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const currency = dialog.getByRole('combobox', { name: 'Currency' });
+  await expect(currency).toHaveValue('USD');
+  await expect(
+    currency.locator('option', { hasText: 'EUR (no ready payout account)' }),
+  ).toHaveCount(1);
+  await page.getByLabel('Funding goal', { exact: true }).fill('100');
+  await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
+  await currency.selectOption('EUR');
+  await expect(dialog.getByRole('alert')).toContainText(
+    'No ready Stripe or PayPal account can receive EUR. Choose USD, or finish payout setup.',
+  );
+  await expect(page.getByRole('link', { name: 'Open payout settings' })).toHaveAttribute(
+    'href',
+    '/account/payments',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Review exact terms', exact: true }),
+  ).toBeDisabled();
+  await currency.selectOption('USD');
+  await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('100.00 USD');
+  expect(state.accepts).toHaveLength(0);
 });
 test('synthetic acceptance without configured policy remains unavailable', async ({ page }) => {
   const state = await scenario(page, { policy: null });

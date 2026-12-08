@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/button';
 import { Panel } from '@/design-system/panel';
-import { catalogueTemplate, resolveOverlayTemplate } from '@/entities/overlay-template/index';
+import { showToast } from '@/design-system/toast-store';
+import {
+  resolveOverlayTemplate,
+  resolvePaletteDescriptor,
+  supportedTemplate,
+} from '@/entities/overlay-template/index';
 import type {
   TemplateSelectionClient,
   TemplateSelectionState,
@@ -91,9 +96,18 @@ export function TemplateSelection({
       resources.entitlements.data.templates.some(
         (owned) => owned.id === item.id && owned.ownershipState === 'owned',
       ) &&
-      catalogueTemplate(item.id, item.assetVersion),
+      supportedTemplate(item.id, item.assetVersion, item.palette),
   );
-  const current = value ? resolveOverlayTemplate(value.data) : null;
+  // Remember the name while the request runs; the confirmed state no longer carries it.
+  const pendingName = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.attempt) pendingName.current = state.attempt.name;
+    if (state.phase === 'confirmed' && pendingName.current) {
+      showToast({ title: 'OBS updated', body: pendingName.current + ' is now on your overlay.' });
+      pendingName.current = null;
+    }
+  }, [state]);
+  const current = value ? resolveOverlayTemplate(resolvePaletteDescriptor(value.data)) : null;
   return (
     <Panel
       title="OBS template"
@@ -104,8 +118,11 @@ export function TemplateSelection({
           <p>
             Selected:{' '}
             <strong>
-              {catalogueTemplate(value.data.templateId, value.data.assetVersion)?.name ??
-                value.data.templateId}
+              {supportedTemplate(
+                value.data.templateId,
+                value.data.assetVersion,
+                value.data.palette,
+              ) ?? value.data.templateId}
             </strong>
           </p>
           {!current && (

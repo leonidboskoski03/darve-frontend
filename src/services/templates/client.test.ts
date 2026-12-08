@@ -20,6 +20,7 @@ const item = {
   available: true,
   owned: false,
   ownershipState: 'not_owned' as const,
+  palette: null,
 };
 const resources = (): TemplateResources => ({
   account: envelope({

@@ -13,6 +13,7 @@ import {
   type EmbeddedStripeSession,
   type PublicChallengeDto,
 } from '@/services/contributions/index';
+import { ContributionSuccess } from './success-panel';
 import type { PrimaryAmount, PrimaryQuotes } from './primary-quotes';
 
 export function StripeEmbedded({
@@ -36,7 +37,7 @@ export function StripeEmbedded({
   const [problem, setProblem] = useState<string | null>(null);
   const slot = useRef<HTMLDivElement>(null);
   const submitting = useRef(false);
-  const amountMinor = quickPayMinor(picked.text);
+  const amountMinor = picked.donorInvalid ? null : quickPayMinor(picked.text);
   const available = challenge?.availablePaymentProviders.some(
     ({ provider, availability }) => provider === 'stripe' && availability.available,
   );
@@ -118,7 +119,7 @@ export function StripeEmbedded({
     const reviewedAttempt =
       attempt ??
       (accepted && challenge && amountMinor && quote
-        ? runtime.embeddedStripe.prepare(challenge, amountMinor, quote)
+        ? runtime.embeddedStripe.prepare(challenge, amountMinor, quote, picked.donorName)
         : null);
     if (!reviewedAttempt) return;
     submitting.current = true;
@@ -152,9 +153,12 @@ export function StripeEmbedded({
     <section className="contribution-checkout" aria-labelledby="stripe-embedded-heading">
       <h2 id="stripe-embedded-heading">Pay on this page (card / Apple Pay / Google Pay)</h2>
       {confirmed ? (
-        <p role="status">
-          <strong>Payment confirmed</strong> — <a href={'/receipts/' + checkoutId}>View receipt</a>
-        </p>
+        <ContributionSuccess
+          amountMinor={attempt?.body.amountMinor ?? null}
+          currency={attempt?.currency}
+          donorName={attempt?.body.donorName}
+          receiptHref={checkoutId ? '/receipts/' + checkoutId : null}
+        />
       ) : (
         <>
           {!session && (

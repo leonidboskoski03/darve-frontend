@@ -1,0 +1,549 @@
+.shop-page {
+  display: grid;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+
+.shop-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: none;
+}
+
+.shop-card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition:
+    transform var(--motion-standard) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-standard) var(--ease-out);
+}
+
+/* No lift on hover: the previews are drawn by one frame over the grid and stay put. */
+.shop-card:hover,
+.shop-card:focus-within {
+  border-color: var(--color-border-strong, #2a2a30);
+  box-shadow:
+    var(--shadow-card),
+    0 14px 36px rgb(0 0 0 / 28%);
+}
+
+/* One transparent frame over the grid draws every catalogue preview at its slot. */
+.shop-grid__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: top left;
+  background: transparent;
+  color-scheme: dark;
+  pointer-events: none;
+}
+
+.shop-card__hit {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shop-card__hit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-focus) 80%, transparent);
+  outline-offset: -2px;
+}
+
+.shop-card__media {
+  display: block;
+  width: 100%;
+  margin: 0;
+  /* Same space below the preview as above it, so the overlay is never cut off. */
+  padding: 0.85rem;
+  background: #080809;
+}
+
+.shop-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 236;
+  /* The card around it rounds the corners; the frame stays hidden until it has painted. */
+  overflow: hidden;
+  border-radius: 0;
+  background: radial-gradient(120% 140% at 15% 0%, rgb(255 255 255 / 4%), transparent 60%), #0b0b0e;
+  isolation: isolate;
+  box-shadow: none;
+}
+
+/* Loading shimmer until the frame reports its first paint. */
+.shop-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 5%) 45%, transparent 70%);
+  background-size: 220% 100%;
+  animation: shop-preview-shimmer 1.3s linear infinite;
+  transition: opacity 240ms var(--ease-out);
+  pointer-events: none;
+}
+.shop-grid.is-ready .shop-preview::before,
+.shop-preview.is-ready::before {
+  opacity: 0;
+  animation: none;
+}
+
+.shop-preview__frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+  transform-origin: top left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-out);
+}
+.shop-preview.is-ready .shop-preview__frame {
+  opacity: 1;
+}
+
+.shop-preview--hero {
+  max-width: 56rem;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.shop-card__body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.95rem 1rem 1.05rem;
+}
+
+.shop-card__copy {
+  min-width: 0;
+}
+
+.shop-card__kind {
+  margin: 0 0 0.45rem;
+}
+
+.shop-card__body h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.shop-card__price {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-card__cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  max-width: 11rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.shop-card__cta--open {
+  border: 1px solid #2a2a30;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.shop-card__cta--unlock {
+  border: 1px solid var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+  box-shadow: 0 0 18px rgb(160 0 112 / 22%);
+}
+
+.shop-card:hover .shop-card__cta--open,
+.shop-card:focus-within .shop-card__cta--open {
+  border-color: #3a3a42;
+  background: #1a1a1e;
+  color: #fff;
+}
+
+.shop-card:hover .shop-card__cta--unlock,
+.shop-card:focus-within .shop-card__cta--unlock {
+  filter: brightness(1.06);
+}
+
+.shop-product {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.shop-product__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.shop-product__back {
+  width: fit-content;
+  margin: 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.shop-product__back:hover,
+.shop-product__back:focus-visible {
+  color: var(--color-text);
+}
+
+.shop-product__panel {
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  padding: clamp(1.15rem, 2.4vw, 1.65rem);
+}
+
+.shop-product__layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.75fr) minmax(0, 1.55fr);
+  grid-template-rows: auto auto;
+  gap: 1.15rem 1.75rem;
+  align-items: start;
+}
+
+.shop-product__info {
+  min-width: 0;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.shop-product__visual {
+  display: grid;
+  justify-items: stretch;
+  min-width: 0;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+/* Rounded stage around the hero preview. */
+.shop-product__visual {
+  padding: clamp(0.6rem, 1.4vw, 0.9rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: radial-gradient(120% 160% at 20% 0%, rgb(255 255 255 / 5%), transparent 55%), #0b0b0e;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+.shop-product__visual .shop-preview--hero {
+  width: 100%;
+  border-radius: calc(var(--radius-large) - 0.35rem);
+}
+
+.shop-product__buy {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+}
+
+.shop-product__moments {
+  grid-column: 2;
+  grid-row: 2;
+  width: min(100%, 22rem);
+  justify-self: center;
+  align-self: center;
+}
+
+.shop-product__moments.ds-segment {
+  padding: 0.3rem;
+  border-radius: 0.85rem;
+  background: #0c0c0e;
+  border: 1px solid #2a2a30;
+}
+
+.shop-product__moments .ds-segment__thumb {
+  top: 0.3rem;
+  bottom: 0.3rem;
+  border-radius: 0.65rem;
+}
+
+.shop-product__moments .ds-segment__btn {
+  min-height: 2.35rem;
+  border-radius: 0.65rem;
+  font-weight: 650;
+}
+
+.shop-product__info h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.shop-product__price {
+  margin: 0 0 0.85rem;
+  color: var(--color-brand-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-product__blurb {
+  margin: 0 0 1.15rem;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.shop-product__variants {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.shop-product__label {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--letter-eyebrow);
+  text-transform: uppercase;
+}
+
+.shop-product__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.shop-product__swatch {
+  width: 1.85rem;
+  height: 1.85rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.shop-product__swatch:hover {
+  transform: scale(1.08);
+}
+
+.shop-product__swatch.is-active {
+  border-color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 18%),
+    0 0 0 3px color-mix(in srgb, var(--color-brand) 35%, transparent);
+}
+
+.shop-product__variant-name {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+.shop-product__note {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.shop-product__buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: stretch;
+  margin: 0;
+}
+
+.shop-product__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-brand);
+  background: var(--color-brand);
+  color: #fff !important;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 0 22px rgb(160 0 112 / 28%);
+}
+
+.shop-product__primary:hover {
+  filter: brightness(1.06);
+}
+
+.shop-product__buy .ds-control:disabled {
+  opacity: 0.55;
+}
+
+@keyframes shop-preview-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (max-width: 60rem) {
+  .shop-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shop-product__layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .shop-product__info,
+  .shop-product__visual,
+  .shop-product__buy,
+  .shop-product__moments {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .shop-product__moments {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+@media (max-width: 52rem) {
+  .shop-grid {
+    gap: 1.1rem;
+  }
+
+  .shop-product__visual .shop-preview--hero {
+    min-height: 14rem;
+  }
+
+  .shop-page:has(.shop-product) {
+    padding-bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shop-product__buy {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    z-index: calc(var(--layer-workspace-header) + 2);
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-top: 1px solid #2a2a30;
+    background: linear-gradient(180deg, rgb(15 15 17 / 92%) 0%, #0f0f11 40%), #0f0f11;
+  }
+
+  .shop-product__primary,
+  .shop-product__buy .ds-control {
+    width: 100%;
+    min-height: 3.15rem;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-card {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+  .shop-preview::before,
+  .shop-preview__frame {
+    animation: none;
+    transition: none;
+  }
+}
+
+.shop-skeleton__copy {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+/* B15-08: card purchase return, a fixed notification under the top bar (ds-toast look). */
+.shop-purchase {
+  position: fixed;
+  top: calc(3.25rem + var(--space-3));
+  right: var(--space-4);
+  z-index: var(--layer-toast);
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+/* Other notifications stack below the payment notice instead of under it. */
+body:has(.shop-purchase) .ds-toaster {
+  top: calc(3.25rem + var(--space-3) + 6.5rem);
+}
+
+.shop-purchase__link {
+  justify-self: start;
+  margin-top: 0.2rem;
+  color: var(--color-brand);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.shop-purchase__link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 40rem) {
+  .shop-purchase {
+    right: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+  }
+}

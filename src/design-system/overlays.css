@@ -1,0 +1,175 @@
+/* ── Drawer ─────────────────────────────────────────────────────────────── */
+html:has(.ds-drawer[open]) {
+  overflow: hidden;
+}
+.ds-drawer {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.ds-drawer::backdrop {
+  background: var(--color-backdrop);
+  animation: ds-fade-in var(--motion-standard) var(--ease-out);
+}
+.ds-drawer__panel {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(28rem, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-overlay);
+  box-shadow: var(--shadow-lift);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ds-drawer--right .ds-drawer__panel {
+  right: 0;
+  border-radius: var(--radius-large) 0 0 var(--radius-large);
+  animation: ds-drawer-right var(--motion-standard) var(--ease-out);
+}
+.ds-drawer--left .ds-drawer__panel {
+  left: 0;
+  border-radius: 0 var(--radius-large) var(--radius-large) 0;
+  animation: ds-drawer-left var(--motion-standard) var(--ease-out);
+}
+.ds-drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.ds-drawer__header .ds-control {
+  flex: none;
+  padding: var(--space-2);
+}
+.ds-drawer__description {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+}
+.ds-drawer__body {
+  margin-top: var(--space-6);
+}
+@keyframes ds-drawer-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes ds-drawer-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 52rem) {
+  .ds-drawer .ds-drawer__panel {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 1.15rem 1.15rem 0 0;
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+    animation: ds-sheet-in var(--motion-standard) var(--ease-out);
+  }
+}
+
+/* ── Tooltip ────────────────────────────────────────────────────────────── */
+.ds-tooltip {
+  position: relative;
+  display: inline-flex;
+}
+.ds-tooltip__bubble {
+  position: absolute;
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small, 8px);
+  background: var(--color-overlay);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity var(--motion-fast, 120ms) var(--ease-out),
+    transform var(--motion-fast, 120ms) var(--ease-out),
+    visibility 0s linear var(--motion-fast, 120ms);
+}
+.ds-tooltip__bubble--top {
+  bottom: calc(100% + 6px);
+}
+.ds-tooltip__bubble--bottom {
+  top: calc(100% + 6px);
+}
+.ds-tooltip__bubble[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+
+/* ── Accordion ──────────────────────────────────────────────────────────── */
+.ds-accordion {
+  display: grid;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+}
+.ds-accordion__item + .ds-accordion__item {
+  border-top: 1px solid var(--color-border);
+}
+.ds-accordion__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5, 1.25rem);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.ds-accordion__summary::-webkit-details-marker {
+  display: none;
+}
+.ds-accordion__summary:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-brand));
+  outline-offset: -2px;
+}
+.ds-accordion__icon {
+  flex: none;
+  color: var(--color-muted);
+  transition: transform var(--motion-standard) var(--ease-out);
+}
+.ds-accordion__item[open] .ds-accordion__icon {
+  transform: rotate(180deg);
+}
+.ds-accordion__content {
+  padding: 0 var(--space-5, 1.25rem) var(--space-4);
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-drawer::backdrop,
+  .ds-drawer__panel,
+  .ds-accordion__icon,
+  .ds-tooltip__bubble {
+    animation: none;
+    transition: none;
+  }
+}

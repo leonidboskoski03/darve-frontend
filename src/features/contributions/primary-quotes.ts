@@ -4,7 +4,13 @@ import {
   type ContributionRuntime,
   type PublicChallengeDto,
 } from '@/services/contributions/index';
-export type PrimaryAmount = { text: string; revision: number };
+// donorName is the checked overlay name; donorInvalid holds payment until it is fixed.
+export type PrimaryAmount = {
+  text: string;
+  revision: number;
+  donorName?: string | undefined;
+  donorInvalid?: boolean;
+};
 
 export function usePrimaryQuotes(
   runtime: ContributionRuntime,

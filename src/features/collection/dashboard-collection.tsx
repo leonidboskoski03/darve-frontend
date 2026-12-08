@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { Sparkles } from 'lucide-react';
 import { creatorTime } from '@/shared/creator-time';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -88,10 +90,15 @@ export function DashboardCollection({
         ) : current.data ? (
           <CurrentRound id={current.data} client={client} scope={snapshot.scope} />
         ) : (
-          <>
-            <p>No active collection. Choose a stream to start collecting ideas.</p>
-            <ActionLink href="/collection">Open collection setup</ActionLink>
-          </>
+          <ContentState
+            kind="empty"
+            title="No active collection"
+            icon={Sparkles}
+            compact
+            action={<ActionLink href="/collection">Open collection setup</ActionLink>}
+          >
+            Choose a stream to start collecting ideas.
+          </ContentState>
         )}
       </div>
       <Button

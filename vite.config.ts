@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       entries: [
         'index.html',
+        'template-preview.html',
         'tests/fixtures/primitives.html',
         'tests/fixtures/session.html',
         'tests/fixtures/realtime.html',
@@ -48,6 +49,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
+      // Transform the shop preview frame up front so the first shop visit is not cold.
+      warmup: { clientFiles: ['./src/app/template-preview-main.tsx'] },
       fs: {
         deny: [
           '.env',
@@ -68,6 +71,8 @@ export default defineConfig(({ mode }) => {
         input: {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           overlay: fileURLToPath(new URL('./overlay.html', import.meta.url)),
+          'template-preview': fileURLToPath(new URL('./template-preview.html', import.meta.url)),
+          'checkout-return': fileURLToPath(new URL('./checkout-return.html', import.meta.url)),
         },
       },
     },

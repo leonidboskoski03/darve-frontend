@@ -1,8 +1,8 @@
 {
   "id": "compact_twitch",
   "displayName": "Compact · Twitch",
-  "version": 1,
+  "version": 4,
   "rendererKey": "compact_twitch",
-  "assetHash": "d4cb1665589fbb268d122ccc77ff03a4064ddf88168145bbdac8f262054b75b6",
+  "assetHash": "12d96d2cda8225c90cb632b7375fcaab8dcbd0d2dd4558b37d97ad0495299a0f",
   "approvalHash": "da1517ac0d7d6b7c985b02c45c7a1ba657523d736a3e4a9d659b0d0f929ec159"
 }

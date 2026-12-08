@@ -50,6 +50,11 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
   const status = roundReviewMessage[state];
   const seconds = state === 'collecting' ? presentation.collectionSeconds : null;
   const { styles } = frame.preferences;
+  const collecting = state === 'collecting';
+  const timeLabel =
+    seconds !== null
+      ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+      : null;
   return (
     <div
       className="obs-stage"
@@ -75,17 +80,39 @@ export function OverlayDisplay({ reader }: { reader: OverlayReader }) {
             pulseKey="collection"
           />
         )}
-        <div className="obs-main">
-          <div className="obs-top">
-            <strong className="obs-status">{status}</strong>
-            {seconds !== null && (
-              <span className="obs-time" aria-label="Collection time remaining">
-                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+        {collecting ? (
+          <div className="obs-collect">
+            {timeLabel !== null && (
+              <span className="obs-collect-time" aria-label="Collection time remaining">
+                {timeLabel}
               </span>
             )}
+            <div className="obs-brand-lockup obs-brand-lockup--hero" aria-hidden="true">
+              <span className="obs-brand-mark" />
+              <span className="obs-brand-name">DARVE</span>
+            </div>
+            <h1 className="obs-collect-title">Collecting challenges...</h1>
+            <p className="obs-collect-hint">
+              Type <span className="obs-collect-cmd">#darve [your challenge]</span> in chat
+            </p>
           </div>
-          <h1>{state === 'collecting' ? 'What should we do next?' : status}</h1>
-        </div>
+        ) : (
+          <div className="obs-main">
+            <div className="obs-brand-lockup" aria-hidden="true">
+              <span className="obs-brand-mark" />
+              <span className="obs-brand-name">DARVE</span>
+            </div>
+            <div className="obs-top">
+              <strong className="obs-status">{status}</strong>
+              {timeLabel !== null && (
+                <span className="obs-time" aria-label="Collection time remaining">
+                  {timeLabel}
+                </span>
+              )}
+            </div>
+            <h1>{status}</h1>
+          </div>
+        )}
       </article>
     </div>
   );

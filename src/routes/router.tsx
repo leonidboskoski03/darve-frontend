@@ -63,6 +63,7 @@ export const createAppRouter = ({
             { path: '/account/payments', lazy: () => import('./payout-settings') },
             { path: '/obs', lazy: () => import('./overlay-settings') },
             { path: '/coins', lazy: () => import('./coins') },
+            { path: '/shop', lazy: () => import('./shop') },
             { path: '/templates', lazy: () => import('./templates') },
             { path: '/support', lazy: () => import('./support') },
             { path: '/support/:ticketId', lazy: () => import('./support') },

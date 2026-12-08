@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signOut } from './workspace-session';
 
 const fixture = 'http://127.0.0.1:4175/tests/fixtures/session.html';
 const session = {
@@ -50,9 +51,11 @@ test('synthetic transport fixture clears private drafts on confirmed logout and 
       });
   });
   await page.goto(fixture);
-  await expect(page.getByText('Signed in as Synthetic creator', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Account menu, signed in as Synthetic creator' }),
+  ).toBeVisible();
   await page.getByRole('textbox', { name: 'Temporary private draft' }).fill('private-fixture-text');
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(page.getByText('Signed out', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Temporary private draft' })).toHaveCount(0);
   expect(logoutCsrf).toBe(session.csrfToken);
@@ -83,7 +86,7 @@ test('synthetic logout network uncertainty hides private UI and requires explici
       });
   });
   await page.goto(fixture);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(
     page.getByText('Sign-out could not be confirmed. Private content is hidden.'),
   ).toBeVisible();

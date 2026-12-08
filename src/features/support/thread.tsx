@@ -1,8 +1,9 @@
+import { ContentState } from '@/design-system/content-state';
 import { useVisibleMessageRead } from '@/design-system/use-visible-message-read';
 import { playSupportSound } from '@/services/support-sound/index';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Link2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Link2, RefreshCw, MessageSquare } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { ContextRemoveButton } from '@/design-system/context-remove-button';
 import { supportContextLabel } from '@/shared/support-context-label';
@@ -238,7 +239,11 @@ export function TicketThread({
                       </li>
                     ))}
                   </ol>
-                  {!messages.length ? <p>No messages on this page.</p> : null}
+                  {!messages.length ? (
+                    <ContentState kind="empty" title="No messages yet" icon={MessageSquare} compact>
+                      Messages in this conversation appear here.
+                    </ContentState>
+                  ) : null}
                   <div className="support-pagination">
                     <Button
                       tone="secondary"

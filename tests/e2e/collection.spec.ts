@@ -154,9 +154,9 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
       .check();
     const start = page.getByRole('button', { name: 'Start collection', exact: true });
     await expect(start).toBeEnabled();
-    const menu = page.getByRole('button', { name: 'Open workspace navigation' });
-    if (test.info().project.name === 'desktop-chromium') await expect(menu).toBeHidden();
-    else await expect(menu).toBeVisible();
+    const tabs = page.getByRole('navigation', { name: 'Primary' });
+    if (test.info().project.name === 'desktop-chromium') await expect(tabs).toBeHidden();
+    else await expect(tabs).toBeVisible();
     if (provider === 'twitch') await capture(page, 'setup');
     await page.getByLabel('Collection duration').fill('0');
     await expect(start).toBeDisabled();
@@ -450,7 +450,7 @@ test('synthetic feature 401 hides the rejected round but keeps the creator signe
   await expect(page.getByText('Darve could not authorize this collection action.')).toBeVisible({
     timeout: 5000,
   });
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Account menu/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Collecting viewer ideas' })).toHaveCount(0);
 });
 test('synthetic partial connection pages cannot be mistaken for a complete source list', async ({
@@ -462,15 +462,13 @@ test('synthetic partial connection pages cannot be mistaken for a complete sourc
   await page.getByRole('button', { name: 'Load more accounts' }).click();
   await expect(page.getByRole('button', { name: 'Start collection', exact: true })).toBeEnabled();
 });
-test('synthetic workspace reflows at 320px and its keyboard drawer restores focus', async ({
-  page,
-}) => {
+test('synthetic workspace reflows at 320px and its More sheet restores focus', async ({ page }) => {
   await scenario(page);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(fixture);
   await expect(page.getByRole('button', { name: 'Start collection', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const trigger = page.getByRole('button', { name: 'Open workspace navigation' });
+  const trigger = page.getByRole('button', { name: 'More', exact: true });
   await trigger.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');

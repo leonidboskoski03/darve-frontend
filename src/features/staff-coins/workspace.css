@@ -157,3 +157,50 @@
 .staff-coins-creators tbody button[aria-current='true'] {
   font-weight: 700;
 }
+/* B76 staff colours */
+.staff-palette-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+.staff-palette-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.staff-palette-field input[type='color'] {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border, rgb(255 255 255 / 20%));
+  border-radius: var(--radius-2, 8px);
+  background: none;
+  cursor: pointer;
+}
+.staff-palette-field span {
+  display: grid;
+  gap: 2px;
+}
+.staff-palette-field small {
+  opacity: 0.7;
+}
+.staff-palette-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.staff-palette-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.staff-palette-chip {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 25%);
+}
+.staff-palette-chip:last-of-type {
+  margin-inline-end: var(--space-2);
+}

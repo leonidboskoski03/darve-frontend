@@ -274,6 +274,11 @@ test('M3-2 embedded Stripe waits for verified status', async ({ page }) => {
   state.embeddedPaid = true;
   await section.getByRole('button', { name: 'Check this payment' }).click();
   await expect(section.getByText('Payment confirmed')).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Payment confirmed' })).toBeFocused();
+  await expect(section.getByRole('status')).toContainText(
+    'Thank you!Payment confirmedYour 10.00 EUR contribution went through.',
+  );
+  await expect(section.getByRole('status')).toContainText('Your name is not shown on stream.');
   await expect(section.getByRole('link', { name: 'View receipt' })).toHaveAttribute(
     'href',
     '/receipts/' + ids.checkout,
@@ -331,6 +336,10 @@ test('M3-1 Quick Pay confirms a card contribution and links to the private recei
   await reviewQuick(page);
   await page.getByRole('button', { name: 'PayPal card' }).click();
   await expect(page.getByText('Payment confirmed', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Your 10.00 EUR contribution went through.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Payment confirmed' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'View receipt', exact: true })).toHaveAttribute(
     'href',
     '/receipts/' + ids.checkout,
@@ -559,4 +568,37 @@ test('synthetic checkout form supports keyboard, reduced motion, 320px reflow an
     true,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+test('an optional stream name is checked like the server and sent with the reviewed request', async ({
+  page,
+}) => {
+  const state = await setup(page);
+  state.embeddedRejected = true;
+  await page.goto(base + '?view=public&publicId=' + ids.public, { waitUntil: 'domcontentloaded' });
+  const name = page.getByLabel('Name shown on stream (optional)');
+  const section = page.getByRole('region', {
+    name: 'Pay on this page (card / Apple Pay / Google Pay)',
+  });
+  await page.getByLabel('Custom amount (EUR)').fill('10.00');
+  await name.fill('f u c k');
+  await expect(page.getByRole('alert')).toContainText('Choose a different name.');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  // The review cannot be confirmed and payment stays closed while the name is refused.
+  await section.getByRole('checkbox').click();
+  await expect(section.getByRole('checkbox')).not.toBeChecked();
+  await expect(section.getByRole('button', { name: 'Open card form' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Prepare checkout' })).toBeDisabled();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await name.fill('<b>');
+  await expect(page.getByRole('alert')).toContainText('Use letters, numbers');
+  await name.fill('  Mia   Plays ');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await section.getByRole('checkbox').check();
+  await expect(section.getByRole('button', { name: 'Open card form' })).toBeEnabled();
+  await section.getByRole('button', { name: 'Open card form' }).click();
+  await expect.poll(() => state.commands.length).toBe(1);
+  expect(JSON.parse(state.commands[0].body!)).toMatchObject({
+    amountMinor: '1000',
+    donorName: 'Mia Plays',
+  });
 });

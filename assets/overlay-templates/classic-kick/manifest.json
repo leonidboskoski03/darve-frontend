@@ -1,8 +1,8 @@
 {
   "id": "classic_kick",
   "displayName": "Classic · Kick",
-  "version": 1,
+  "version": 4,
   "rendererKey": "classic_kick",
-  "assetHash": "194f28a43bf7a37839f76d63ff4ac862bc16b1093be92d82ad8d5bb77e65a068",
+  "assetHash": "edb869386aed833a61db3085e8c64afb465524be88712c6f2ab0b49f3a6ae093",
   "approvalHash": "cf931be1bc9208b1eef2f37398e2946752c13383674eaba84849f5c34c41c97e"
 }

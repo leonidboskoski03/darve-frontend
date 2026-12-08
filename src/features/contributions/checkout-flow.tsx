@@ -13,10 +13,12 @@ import {
 export function CheckoutFlow({
   runtime,
   current,
+  donor,
   onReceipt,
 }: {
   runtime: ContributionRuntime;
   current: PublicChallengeDto | null;
+  donor: { name?: string | undefined; invalid: boolean };
   onReceipt: (id: string) => void;
 }) {
   const [amount, setAmount] = useState('10.00');
@@ -55,11 +57,11 @@ export function CheckoutFlow({
           if (mutation.isPending) return;
           try {
             setProblem(null);
-            if (!confirmed) return;
+            if (!confirmed || (!held && donor.invalid)) return;
             let attempt = held;
             if (!attempt) {
               if (!current || !provider) return;
-              attempt = runtime.payments.prepare(current, provider, amount);
+              attempt = runtime.payments.prepare(current, provider, amount, donor.name);
             }
             setHeld(attempt);
             mutation.mutate(attempt);
@@ -124,7 +126,11 @@ export function CheckoutFlow({
         <Button
           type="submit"
           aria-busy={mutation.isPending}
-          disabled={!confirmed || (!held && !current) || (!!held && !retry && !mutation.isPending)}
+          disabled={
+            !confirmed ||
+            (!held && (!current || donor.invalid)) ||
+            (!!held && !retry && !mutation.isPending)
+          }
         >
           {held
             ? proof

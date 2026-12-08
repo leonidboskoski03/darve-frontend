@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { SearchX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -107,7 +109,9 @@ export function CreatorTable({
           </tbody>
         </table>
       ) : settled && query.isSuccess ? (
-        <p>No creators match this search.</p>
+        <ContentState kind="empty" title="No creators found" icon={SearchX} compact>
+          Try a different name or id.
+        </ContentState>
       ) : null}
       {settled && query.hasNextPage && !query.isFetchNextPageError ? (
         <Button

@@ -3,6 +3,7 @@
 }
 .obs-qr > .obs-viewer-url {
   overflow-wrap: anywhere;
+  font-family: var(--font-body, 'Syne', sans-serif);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;

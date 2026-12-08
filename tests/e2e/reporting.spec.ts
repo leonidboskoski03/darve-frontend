@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { muteWorkspaceAlerts } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import {
   dashboardFixture,
@@ -242,6 +243,7 @@ async function scenario(
     }
     await route.fulfill({ status: 404, headers: cors });
   });
+  await muteWorkspaceAlerts(page);
   return state;
 }
 async function capture(page: Page, name: string) {

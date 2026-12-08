@@ -93,6 +93,20 @@
   border-radius: var(--radius-large);
   background: var(--color-surface);
 }
+/* Inside a dialog the dialog itself is the surface. */
+.template-review.template-review--bare,
+.template-result.template-result--bare {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.template-review--bare > p:first-child,
+.template-result--bare > p:first-child {
+  margin-top: 0;
+}
+.shop-redemption .templates-actions {
+  margin-top: var(--space-5);
+}
 .template-review h2,
 .template-result h2 {
   margin-top: 0;

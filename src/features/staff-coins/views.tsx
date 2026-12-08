@@ -1,9 +1,22 @@
+import { Badge } from '@/design-system/badge';
+import { ContentState } from '@/design-system/content-state';
+import { LayoutTemplate, Palette, EyeOff } from 'lucide-react';
+import { SkeletonRows } from '@/design-system/skeleton';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
 import { coinAmount } from '@/services/coins/index';
+import { paletteMember, templateFamily } from '@/entities/overlay-template/index';
 import type { StaffCoinClient } from '@/services/staff-coins/index';
-import { ConfigurationForm, AdjustmentForm, PriceForm, FeeForm } from './forms';
+import {
+  ConfigurationForm,
+  AdjustmentForm,
+  PriceForm,
+  CashPriceForm,
+  FeeForm,
+  VisibilityForm,
+  PaletteForm,
+} from './forms';
 import { feeText, minorText } from './model';
 import { History, ReadFailure } from './history';
 import { useAccountSync } from './use-account-sync';
@@ -39,7 +52,7 @@ export function Configuration({
       />
     );
   if (!read.data || read.isFetching)
-    return <p role="status">Reading reward configuration and history…</p>;
+    return <SkeletonRows label="Reading reward configuration and history…" />;
   const { current, history } = read.data;
   return (
     <>
@@ -111,7 +124,7 @@ export function Account({
       />
     );
   if (!read.data || read.isFetching)
-    return <p role="status">Reading the current creator account…</p>;
+    return <SkeletonRows label="Reading the current creator account…" />;
   const { current, history } = read.data;
   return (
     <>
@@ -192,9 +205,28 @@ export function Prices({
         refresh={() => void read.refetch()}
       />
     );
-  if (!read.data || read.isFetching) return <p role="status">Reading available template prices…</p>;
+  if (!read.data || read.isFetching)
+    return <SkeletonRows label="Reading available template prices…" />;
   const { catalogue, history } = read.data,
     item = catalogue.find((row) => row.id === template);
+  // One price per look: colours follow their family's default template.
+  const known = new Set(catalogue.map((row) => row.id));
+  const colourOf = (id: string) => {
+    const match = templateFamily(id);
+    return match && match.colour !== 'default' && known.has(match.family.ids.default)
+      ? match.family
+      : null;
+  };
+  const palettes = new Map(
+    catalogue.flatMap((row) => (row.palette ? [[row.palette.id, row.palette] as const] : [])),
+  );
+  const colours = (id: string) =>
+    (templateFamily(id)?.colour === 'default'
+      ? Object.values(templateFamily(id)!.family.ids).filter(
+          (value) => value !== id && known.has(value),
+        ).length
+      : 0) + catalogue.filter((row) => paletteMember(row.id)?.lookId === id).length;
+  const familyOfItem = item ? colourOf(item.id) : null;
   return (
     <>
       <section>
@@ -207,34 +239,114 @@ export function Prices({
           onChange={(event) => choose(event.target.value)}
         >
           <option value="">Choose a template</option>
-          {catalogue.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.displayName} ({row.id})
-            </option>
-          ))}
+          {catalogue
+            .filter((row) => !colourOf(row.id) && !paletteMember(row.id))
+            .map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.displayName} ({row.id})
+                {colours(row.id) ? ` · price covers ${colours(row.id)} colours` : ''}
+                {row.hidden ? ' · hidden' : ''}
+              </option>
+            ))}
         </select>
-        {!catalogue.length ? <p>No templates are available to inspect.</p> : null}
-        {item ? (
+        {!catalogue.length ? (
+          <ContentState kind="empty" title="No templates yet" icon={LayoutTemplate} compact>
+            The catalogue is empty.
+          </ContentState>
+        ) : null}
+        {item && familyOfItem ? (
+          <p role="status">
+            {item.id} is a {familyOfItem.label} colour. Its price follows{' '}
+            <Button tone="secondary" onClick={() => choose(familyOfItem.ids.default)}>
+              {familyOfItem.ids.default}
+            </Button>
+          </p>
+        ) : item ? (
           <>
             <p>
-              Template {item.id} · Version {item.assetVersion} ·{' '}
-              {item.available ? 'Available' : 'Unavailable'}
+              Template {item.id} · Version {item.assetVersion}{' '}
+              <Badge
+                size="sm"
+                tone={item.hidden ? 'warning' : item.available ? 'success' : 'neutral'}
+                icon={item.hidden ? EyeOff : undefined}
+              >
+                {item.hidden ? 'Hidden for everyone' : item.available ? 'Available' : 'Unavailable'}
+              </Badge>
             </p>
             <p>
               Current price:{' '}
               {item.amount === null ? 'Not configured' : coinAmount(item.amount) + ' coins'} · Price
               revision: {item.priceRevision ?? 'none'}
             </p>
+            <p>
+              Card price (test mode):{' '}
+              {item.cashPrice
+                ? '€' + (Number(item.cashPrice.amountMinor) / 100).toFixed(2)
+                : 'Not for sale'}{' '}
+              · Cash revision: {item.cashRevision ?? 0}
+            </p>
+            {colours(item.id) ? (
+              <p>This price also applies to its {colours(item.id)} colour versions.</p>
+            ) : null}
             <PriceForm
               key={item.id + ':' + item.priceRevision}
               client={client}
               item={item}
               disabled={blocked || !client.access.getSnapshot().permissions.includes('coins.price')}
             />
+            {item.id !== 'standalone' ? (
+              <CashPriceForm
+                key={'cash:' + item.id + ':' + String(item.cashRevision)}
+                client={client}
+                item={item}
+                disabled={
+                  blocked || !client.access.getSnapshot().permissions.includes('coins.price')
+                }
+              />
+            ) : null}
+            {item.id !== 'standalone' ? (
+              <VisibilityForm
+                key={'visibility:' + item.id + ':' + String(item.hidden)}
+                client={client}
+                item={item}
+                disabled={
+                  blocked || !client.access.getSnapshot().permissions.includes('coins.price')
+                }
+              />
+            ) : null}
           </>
         ) : template ? (
           <p role="alert">The requested template is not in the current catalogue.</p>
         ) : null}
+      </section>
+      <section aria-labelledby={selectId + '-palettes'}>
+        <h2 id={selectId + '-palettes'}>Staff colours</h2>
+        {palettes.size ? (
+          <ul className="staff-palette-list">
+            {[...palettes.values()].map((palette) => (
+              <li key={palette.id}>
+                {[palette.accent, palette.soft, palette.mid, palette.deep].map((hex, index) => (
+                  <span
+                    key={index}
+                    className="staff-palette-chip"
+                    style={{ background: hex }}
+                    aria-hidden="true"
+                  />
+                ))}
+                {palette.name} ({palette.id})
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ContentState kind="empty" title="No staff colours yet" icon={Palette} compact>
+            Each look offers its built-in colours only. Add one below.
+          </ContentState>
+        )}
+        <PaletteForm
+          client={client}
+          taken={[...palettes.keys()]}
+          disabled={blocked || !client.access.getSnapshot().permissions.includes('coins.price')}
+        />
       </section>
       {history ? (
         <History
@@ -279,7 +391,7 @@ export function Fees({
         refresh={() => void read.refetch()}
       />
     );
-  if (!read.data || read.isFetching) return <p role="status">Reading the fee agreement…</p>;
+  if (!read.data || read.isFetching) return <SkeletonRows label="Reading the fee agreement…" />;
   const current = read.data.items[0] ?? null;
   return (
     <>

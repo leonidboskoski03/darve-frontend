@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { signOut } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { CoinMissionSchema } from '../../src/services/contracts/index';
 import { syntheticReportingSession } from '../../src/services/reporting/fixture.test-helper';
@@ -51,6 +52,7 @@ async function scenario(page: Page) {
     signedOut: false,
     reads: [] as string[],
     mutations: [] as string[],
+    seenBodies: [] as unknown[],
   };
   const json = (route: Route, value: unknown, status = 200) =>
     route.fulfill({
@@ -73,6 +75,12 @@ async function scenario(page: Page) {
     }
     if (url.pathname === '/api/session') {
       await json(route, state.signedOut ? { authenticated: false } : syntheticReportingSession);
+      return;
+    }
+    if (url.pathname === '/api/coins/seen' && request.method() === 'POST') {
+      const body = request.postDataJSON() as { revision: number };
+      state.seenBodies.push(body);
+      await json(route, envelope({ seenRevision: body.revision }));
       return;
     }
     if (request.method() !== 'GET') state.mutations.push(url.pathname);
@@ -125,7 +133,11 @@ async function scenario(page: Page) {
         );
         return;
       }
-      await json(route, envelope({ items: [row(2)], nextCursor: 'private-opaque-page' }));
+      // First backend page: revisions 7..2 (six rows), so the second view page needs the cursor.
+      await json(
+        route,
+        envelope({ items: [7, 6, 5, 4, 3, 2].map(row), nextCursor: 'private-opaque-page' }),
+      );
       return;
     }
     await json(route, error('NOT_FOUND'), 404);
@@ -135,16 +147,30 @@ async function scenario(page: Page) {
 test('shows six real-contract mission states and exact paginated history', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(base);
-  await expect(page.getByRole('heading', { name: 'Coins', exact: true })).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveCount(6);
-  await expect(page.getByText('Completed', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('Current reward: 0 coins', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your balance', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to Shop' })).toHaveAttribute('href', '/shop');
+  // All six missions, five per page; the one being worked on shows its progress.
+  const missions = page.getByRole('region', { name: 'Milestones' });
+  await expect(missions.getByRole('listitem')).toHaveCount(5);
+  await expect(missions.getByRole('img', { name: 'In progress', exact: true })).toHaveCount(1);
+  await expect(missions.getByRole('img', { name: 'Completed', exact: true })).toHaveCount(2);
+  await expect(missions.getByText('0 coins', { exact: true })).toBeVisible();
+  await expect(missions.getByText('+20 coins', { exact: true })).toBeVisible();
   await expect(
-    page.getByRole('progressbar', { name: '10 qualifying suggestions progress' }),
-  ).toHaveAttribute('value', '10');
-  await page.getByRole('button', { name: 'Load more history' }).click();
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
-  await expect(page.getByRole('table').getByText('+20', { exact: true })).toBeVisible();
+    page.getByRole('progressbar', { name: '100 qualifying suggestions progress' }),
+  ).toHaveAttribute('aria-valuenow', '11');
+  const history = page.getByRole('list', { name: 'Recorded coin activity' });
+  const pager = page.getByRole('navigation', { name: 'Coin history pages' });
+  // Five rows per page: revisions 7..3, then 2 and 1 (1 comes from the cursor page).
+  await expect(history.getByRole('listitem')).toHaveCount(5);
+  await expect(pager.getByRole('button', { name: 'Newer entries' })).toBeHidden();
+  await pager.getByRole('button', { name: 'Older entries' }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+  await expect(history.getByText('+10', { exact: true })).toBeVisible();
+  await expect(history.getByText('Mission completed', { exact: true })).toHaveCount(2);
+  await expect(pager.getByRole('button', { name: 'Older entries' })).toBeHidden();
+  await pager.getByRole('button', { name: 'Newer entries' }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(5);
   expect(state.reads.some((r) => r.includes('cursor=private-opaque-page'))).toBe(true);
   expect(page.url()).not.toContain('opaque');
   expect(state.mutations).toEqual([]);
@@ -165,8 +191,10 @@ test('unconfigured rewards, confirmed zero and empty history stay distinct', asy
   await expect(page.getByText('Rewards not configured', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
-  ).toHaveText(['0 coins', '0 coins']);
-  await expect(page.getByText('Current reward: Not configured', { exact: true })).toHaveCount(6);
+  ).toHaveText(['0 coins']);
+  await expect(page.getByText('Not set', { exact: true })).toHaveCount(5);
+  await page.getByRole('button', { name: 'More milestones' }).click();
+  await expect(page.getByText('Not set', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'No coin activity yet' })).toBeVisible();
 });
 test('pending and unknown available coins never become an available zero', async ({ page }) => {
@@ -178,7 +206,7 @@ test('pending and unknown available coins never become an available zero', async
   await expect(page.getByText('Verification pending', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
-  ).toHaveText(['30 coins', 'Unconfirmed']);
+  ).toHaveText(['Unconfirmed', '30 coins']);
 });
 test('a backend with the coin feature off shows unavailable information without a wallet', async ({
   page,
@@ -191,47 +219,41 @@ test('a backend with the coin feature off shows unavailable information without 
     'unavailable on this server',
   );
   await expect(page.getByRole('definition')).toHaveCount(0);
-  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Recorded coin activity' })).toHaveCount(0);
 });
-test('failed reads hide old amounts and a keyboard refresh recovers safely', async ({ page }) => {
+test('failed reads show no amounts and no refresh control', async ({ page }) => {
   const state = await scenario(page);
-  await page.goto(base);
-  const balance = page.getByRole('region', { name: 'Your balance' }),
-    refresh = page.getByRole('button', { name: 'Refresh coins', exact: true });
-  await expect(balance.getByRole('definition')).toHaveCount(2);
-  await expect(refresh).toBeEnabled();
   state.accountFailure = true;
-  await refresh.focus();
-  await page.keyboard.press('Enter');
+  await page.goto(base);
+  const balance = page.getByRole('region', { name: 'Your balance' });
   await expect(balance.getByRole('alert')).toContainText('temporarily unavailable');
   await expect(balance.getByRole('definition')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('private fixture diagnostic');
-  state.accountFailure = false;
-  await expect(refresh).toBeEnabled();
-  await refresh.click();
-  await expect(balance.getByRole('definition')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Refresh coins' })).toHaveCount(0);
 });
-test('an expired cursor clears the history view and reload starts from the first page', async ({
+test('an expired cursor clears the history view and the first page can be loaded again', async ({
   page,
 }) => {
   const state = await scenario(page);
   state.pageFailure = true;
   await page.goto(base);
-  await page.getByRole('button', { name: 'Load more history' }).click();
-  await expect(page.getByRole('alert')).toContainText('history link has expired or changed');
-  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Older entries' }).click();
+  await expect(page.getByRole('alert')).toContainText('history page has expired or changed');
+  await expect(page.getByRole('list', { name: 'Recorded coin activity' })).toHaveCount(0);
   state.pageFailure = false;
-  await page.getByRole('button', { name: 'Reload history' }).click();
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Back to the first page' }).click();
+  await expect(
+    page.getByRole('list', { name: 'Recorded coin activity' }).getByRole('listitem'),
+  ).toHaveCount(5);
   expect(state.reads.at(-1)).toBe('/api/coins/ledger');
 });
 test('overlapping pages fail verification instead of hiding a duplicate', async ({ page }) => {
   const state = await scenario(page);
   state.overlap = true;
   await page.goto(base);
-  await page.getByRole('button', { name: 'Load more history' }).click();
+  await page.getByRole('button', { name: 'Older entries' }).click();
   await expect(page.getByRole('alert')).toContainText('could not be verified');
-  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Recorded coin activity' })).toHaveCount(0);
 });
 test('large exact balances, reduced motion, mobile sizing and accessibility hold', async ({
   page,
@@ -243,7 +265,7 @@ test('large exact balances, reduced motion, mobile sizing and accessibility hold
   await page.goto(base);
   await expect(
     page.getByRole('region', { name: 'Your balance' }).getByRole('definition'),
-  ).toHaveText(['9,223,372,036,854,775,807 coins', '9,223,372,036,854,775,807 coins']);
+  ).toHaveText(['9,223,372,036,854,775,807 coins']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
@@ -251,8 +273,32 @@ test('logout disposes coin work and no mutation controls are offered', async ({ 
   const state = await scenario(page);
   await page.goto(base);
   await expect(page.getByRole('heading', { name: 'Your balance' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole('heading', { name: 'Your balance' })).toHaveCount(0);
   expect(state.mutations).toEqual([]);
   await expect(page.getByRole('button', { name: /claim|redeem|buy/i })).toHaveCount(0);
+});
+
+test('coins that arrived since the last notification are announced after sign-in', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  // The backend remembers revision 5 as already notified; 6 and 7 are new mission rewards.
+  state.account = { ...state.account, revision: 7, seenRevision: 5 } as typeof state.account;
+  await page.goto(base);
+  const notifications = page.getByRole('region', { name: 'Notifications' });
+  await expect(notifications.getByText('Mission completed')).toBeVisible();
+  await expect(notifications.getByText('+20 coins')).toBeVisible();
+  await expect.poll(() => state.seenBodies).toEqual([{ revision: 7 }]);
+});
+test('a creator never notified before starts from now without old notifications', async ({
+  page,
+}) => {
+  const state = await scenario(page);
+  state.account = { ...state.account, revision: 7, seenRevision: null } as typeof state.account;
+  await page.goto(base);
+  await expect.poll(() => state.seenBodies).toEqual([{ revision: 7 }]);
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('Mission completed'),
+  ).toHaveCount(0);
 });

@@ -3,6 +3,8 @@ import {
   CoinMissionsDataSchema,
   CoinLedgerItemSchema,
   CoinHistoryQuerySchema,
+  CoinNoticeSeenInputSchema,
+  CoinNoticeSeenDataSchema,
   CoinCatalogueDataSchema,
   TemplateSelectionSchema,
   coinEnvelope,
@@ -42,6 +44,7 @@ const ledgerSchema = coinPage(CoinLedgerItemSchema).refine(
     ),
 );
 const selectionSchema = coinEnvelope(TemplateSelectionSchema);
+const seenSchema = coinEnvelope(CoinNoticeSeenDataSchema);
 
 /** A safe failure code only: response bodies and private cursors never become error text. */
 export class CoinReadError extends Error {
@@ -89,6 +92,15 @@ export function createCoinReadClient(session: CreatorSession) {
         return value;
       });
     },
+    /** Records that coin notifications were shown up to this ledger revision. */
+    markSeen: (revision: number) =>
+      read({
+        path: '/api/coins/seen',
+        method: 'POST',
+        body: CoinNoticeSeenInputSchema.parse({ revision }),
+        schema: seenSchema,
+        success: [200],
+      }),
     catalogue: (signal: AbortSignal) =>
       read({ path: '/api/templates', schema: catalogueSchema, success: [200], signal }),
     entitlements: (signal: AbortSignal) =>

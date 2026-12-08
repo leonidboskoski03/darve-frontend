@@ -261,7 +261,14 @@ it('assigned Support reads only ticket-bound summary and rejects private fields'
   const { access, send } = await setup(false),
     client = createStaffSupportClient(access);
   send.mockResolvedValueOnce(
-    response(envelope({ balance: '20', progress: 10, progressCap: 1000, templates: [item()] })),
+    response(
+      envelope({
+        balance: '20',
+        progress: 10,
+        progressCap: 1000,
+        templates: [{ ...item(), hidden: undefined }],
+      }),
+    ),
   );
   expect((await client.coins(ids.ticket, new AbortController().signal)).balance).toBe('20');
   expect(send.mock.calls.at(-1)?.[0]).toBe(

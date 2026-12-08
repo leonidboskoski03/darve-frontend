@@ -15,6 +15,7 @@ async function scenario(page: Page, owner = true) {
     configuration: configuration(),
     account: account(),
     item: item(),
+    extra: [] as ReturnType<typeof item>[],
     writes: [] as { path: string; key: string | null; body: Record<string, unknown> }[],
     mode: 'ok' as 'ok' | 'stale' | 'lost',
     expired: false,
@@ -95,6 +96,24 @@ async function scenario(page: Page, owner = true) {
           data: { revision: 2, state: 'synchronization_pending', transactionId: ids.ticket },
         });
       }
+      if (path.endsWith('/coins/palettes')) {
+        const paletteId = String(body.paletteId);
+        const colours = body.colours as Record<'accent' | 'soft' | 'mid' | 'deep', string>;
+        state.extra = [
+          ...state.extra,
+          {
+            ...state.item,
+            id: state.item.id + '_p_' + paletteId,
+            palette: { id: paletteId, name: String(body.name), ...colours },
+          },
+        ];
+        return send(envelope({ paletteId, templates: 1 }));
+      }
+      if (path.endsWith('/visibility')) {
+        const hidden = Boolean(body.hidden);
+        state.item = { ...state.item, hidden, available: !hidden };
+        return send(envelope({ templateId: state.item.id, hidden }));
+      }
       if (path.endsWith('/prices')) {
         state.item = { ...state.item, amount: String(body.amount), priceRevision: 2 };
         return send(
@@ -149,7 +168,8 @@ async function scenario(page: Page, owner = true) {
         state.account.state = 'synchronized';
       return send(state.account);
     }
-    if (path === '/admin/v1/coins/templates') return send(envelope({ templates: [state.item] }));
+    if (path === '/admin/v1/coins/templates')
+      return send(envelope({ templates: [state.item, ...state.extra] }));
     if (path.endsWith('/configuration-history'))
       return send(envelope({ items: state.configuration.configurations, nextCursor: null }));
     if (path.endsWith('/ledger')) {
@@ -418,4 +438,74 @@ test('finds a creator by prefix and loads the selected coin account', async ({ p
     ids.creator,
   );
   expect(state.reads).toContain('/admin/v1/coins/accounts');
+});
+test('template prices are set once per look and colours point to it', async ({ page }) => {
+  const state = await scenario(page);
+  state.extra = ['comet', 'comet_kick', 'comet_twitch'].map((id) => ({
+    ...item(),
+    id,
+    displayName: 'Comet ' + id,
+  }));
+  await page.goto(base + '?view=prices&template=comet');
+  await expect(
+    page.getByRole('option', { name: 'Comet comet (comet) · price covers 2 colours' }),
+  ).toHaveCount(1);
+  await expect(page.getByRole('option', { name: /comet_kick/ })).toHaveCount(0);
+  await expect(page.getByText('This price also applies to its 2 colour versions.')).toBeVisible();
+  await page.goto(base + '?view=prices&template=comet_kick');
+  await expect(page.getByRole('status')).toContainText(
+    'comet_kick is a Comet colour. Its price follows',
+  );
+  await expect(page.getByLabel('New template price in coins')).toHaveCount(0);
+  await page.getByRole('button', { name: 'comet', exact: true }).click();
+  await expect(page.getByLabel('Template to inspect')).toHaveValue('comet');
+  await expect(page.getByLabel('New template price in coins')).toBeVisible();
+});
+
+test('staff hide a look for everyone and show it again', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(base + '?view=prices&template=synthetic_template');
+  await expect(page.getByText('Available', { exact: false }).first()).toBeVisible();
+  await page.getByLabel('Hide look reason').fill('Pulled for design review');
+  await page.getByRole('button', { name: 'Review hide look', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)?.body).toMatchObject({
+    expectedHidden: false,
+    hidden: true,
+    confirmation: { templateId: 'synthetic_template' },
+  });
+  await expect(page.getByText(/Hidden for everyone/)).toBeVisible();
+  await expect(page.getByRole('option', { name: /· hidden/ })).toHaveCount(1);
+  // Prices stay editable while a look is hidden.
+  await expect(page.getByLabel('New template price in coins')).toBeEnabled();
+  await page.getByLabel('Show look reason').fill('Review finished');
+  await page.getByRole('button', { name: 'Review show look', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)?.body).toMatchObject({ expectedHidden: true, hidden: false });
+  await expect(page.getByRole('option', { name: /· hidden/ })).toHaveCount(0);
+});
+
+test('staff add a colour that every look gets', async ({ page }) => {
+  const state = await scenario(page);
+  await page.goto(base + '?view=prices&template=synthetic_template');
+  await expect(page.getByText('No staff colours yet')).toBeVisible();
+  await page.getByLabel('Colour id').fill('sunset');
+  await page.getByLabel('Colour name').fill('Sunset');
+  await page.getByLabel('Staff colour reason').fill('Seasonal colour');
+  await page.getByRole('button', { name: 'Review staff colour', exact: true }).click();
+  await confirm(page);
+  expect(state.writes.at(-1)).toMatchObject({
+    path: '/admin/v1/coins/palettes',
+    body: {
+      paletteId: 'sunset',
+      name: 'Sunset',
+      colours: { accent: '#ff7a1a', soft: '#ffd2a8', mid: '#3a1d0c', deep: '#140904' },
+      confirmation: { paletteId: 'sunset' },
+    },
+  });
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sunset (sunset)' })).toBeVisible();
+  // A palette colour is not a separate template to price.
+  await expect(page.getByRole('option', { name: /_p_sunset/ })).toHaveCount(0);
+  await page.getByLabel('Colour id').fill('sunset');
+  await expect(page.getByText('This colour id already exists.')).toBeVisible();
 });

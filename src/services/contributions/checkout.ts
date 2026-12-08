@@ -163,7 +163,12 @@ export function createCheckoutCommands({
     }
   };
   return {
-    prepare(value: PublicChallengeDto, provider: Provider, decimal: string): CheckoutAttempt {
+    prepare(
+      value: PublicChallengeDto,
+      provider: Provider,
+      decimal: string,
+      donorName?: string,
+    ): CheckoutAttempt {
       active();
       if (
         value.contentAvailability !== 'available' ||
@@ -184,6 +189,7 @@ export function createCheckoutCommands({
         termsVersion: value.terms.version,
         paymentProvider: provider,
         amountMinor: amount,
+        ...(donorName ? { donorName } : {}),
         ...(value.fundingWindow
           ? {
               fundingWindow: {

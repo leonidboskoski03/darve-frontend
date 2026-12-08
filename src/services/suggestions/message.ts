@@ -10,7 +10,8 @@ export function reviewMessage(error: unknown) {
       'The server does not allow these terms. Review the goal, currency and duration before trying again.',
     POLICY_UNAVAILABLE:
       'Challenge terms are not configured on the server. Acceptance is unavailable.',
-    PAYMENT_SETUP_REQUIRED: 'A ready receiving account is required before accepting a challenge.',
+    PAYMENT_SETUP_REQUIRED:
+      'No ready Stripe or PayPal account can receive this currency. Finish payout setup or choose a currency your ready account supports.',
     INPUT_RESTRICTED: 'These source ideas are restricted and cannot be used.',
     RESULT_UNAVAILABLE: 'The published result is unavailable. Refresh before continuing.',
     ROUND_ALREADY_ACCEPTED:

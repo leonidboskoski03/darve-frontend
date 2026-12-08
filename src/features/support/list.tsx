@@ -1,3 +1,5 @@
+import { Badge } from '@/design-system/badge';
+import { ContentState } from '@/design-system/content-state';
 import { subscribeSupportList } from '@/services/support-live-list/index';
 import {
   isSupportSoundMuted,
@@ -15,6 +17,13 @@ import { SupportError } from '@/services/support/index';
 import { categoryLabels, statusLabels, ticketLabel, ticketReference, date } from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
+
+const statusTones = {
+  open: 'neutral',
+  in_progress: 'brand',
+  waiting_for_streamer: 'warning',
+  resolved: 'success',
+} as const;
 
 export function TicketList({
   client,
@@ -273,20 +282,21 @@ export function TicketList({
                           {ticketReference(ticket)} · Updated {date(ticket.updatedAt)}
                         </span>
                       </span>
-                      <span className="support-ticket__status">{statusLabels[ticket.status]}</span>
+                      <Badge
+                        tone={statusTones[ticket.status]}
+                        dot={ticket.status === 'waiting_for_streamer'}
+                      >
+                        {statusLabels[ticket.status]}
+                      </Badge>
                       <ArrowRight size={18} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <div className="support-empty">
-                <MessageSquare size={28} aria-hidden="true" />
-                <h3>No conversations on this page</h3>
-                <p>
-                  Open a ticket to ask for help. Your conversation will stay here when you return.
-                </p>
-              </div>
+              <ContentState kind="empty" title="No conversations on this page" icon={MessageSquare}>
+                Open a ticket to ask for help. Your conversation will stay here when you return.
+              </ContentState>
             )}
             <div className="support-pagination">
               <Button

@@ -58,3 +58,11 @@ export function feeText(fee: FeePolicy['currencies'][string]['darveFee'], curren
   if (fee.type === 'flat') return minorText(fee.amountMinor) + ' ' + currency + ' per payment';
   return percent + ' + ' + minorText(fee.amountMinor) + ' ' + currency + ' per payment';
 }
+
+/** Euro text such as '7.99' to cents ('799'); null when it is not a valid price. */
+export function euroToMinor(value: string) {
+  const match = /^([1-9][0-9]{0,3}|0)(?:[.,]([0-9]{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return cents >= 50 && cents <= 100000 ? String(cents) : null;
+}

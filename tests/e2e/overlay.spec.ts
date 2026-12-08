@@ -29,7 +29,7 @@ async function display(page: Page, compact = false) {
   const frame = OverlaySnapshotV2ResponseSchema.parse(acceptedFrame(2));
   frame.data.viewerUrl = 'https://example.test/s/synthetic-creator';
   if (compact) {
-    const asset = catalogueTemplate('darve_compact', 1)!;
+    const asset = catalogueTemplate('darve_compact', 4)!;
     frame.data.preferences.template = {
       revision: 2,
       templateId: asset.id,
@@ -169,7 +169,7 @@ test('compact approved renderer preserves transparency and QR pixels at broadcas
   await expect(page.locator('.obs-card')).toHaveCSS('width', '960px');
   for (const size of [150, 100]) {
     const pixels = await page
-      .getByRole('img', { name: 'Scan to view this challenge' })
+      .getByRole('img', { name: 'Scan to fund this challenge' })
       .evaluate(async (node, size) => {
         const image = new Image();
         image.src =
@@ -209,7 +209,8 @@ test('compact descriptor changes hide unsupported updates, wrong hashes and with
   const frame = await display(page, true),
     good = structuredClone(frame.data.preferences.template);
   for (const change of [
-    { assetVersion: 2 },
+    { assetVersion: 1 },
+    { assetVersion: 5 },
     { renderer: { key: 'darve_compact', hash: 'a'.repeat(64) } },
     { available: false },
   ]) {
@@ -249,7 +250,7 @@ test('synthetic rendered QR pixels independently decode to the exact selected pu
   page,
 }) => {
   const frame = await display(page);
-  const svg = page.getByRole('img', { name: 'Scan to view this challenge' });
+  const svg = page.getByRole('img', { name: 'Scan to fund this challenge' });
   await expect(page.getByText('example.test/s/synthetic-creator', { exact: true })).toBeVisible();
   for (const size of [150, 100]) {
     const pixels = await svg.evaluate(async (node, size) => {
@@ -331,9 +332,15 @@ test('synthetic OBS updates partial funding and suppresses the QR only when the 
     eligibleGross: '500',
     unclassifiedGross: '0',
   };
+  challenge.donors = { latest: 'mia.plays', top: 'Leo_77' };
   frame.data.version++;
   await page.evaluate((frame) => window.syntheticOverlay.emit(frame), frame);
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
+  const meta = page.locator('.obs-meta-line');
+  await expect(meta).toContainText('Latest');
+  await expect(meta).toContainText('mia.plays');
+  await expect(meta).toContainText('Top');
+  await expect(meta).toContainText('Leo_77');
   await expect(page.locator('.obs-funding strong')).toContainText('5.00');
   await expect(page.getByRole('img')).toBeVisible();
 
@@ -344,7 +351,8 @@ test('synthetic OBS updates partial funding and suppresses the QR only when the 
   frame.data.challenge!.performance.state = 'awaiting_performance';
   await page.evaluate((frame) => window.syntheticOverlay.emit(frame), frame);
   await expect(page.getByText('Goal reached', { exact: true })).toBeVisible();
-  await expect(page.getByText('Streamer declared complete')).toHaveCount(0);
+  await expect(page.getByText('Challenge completed')).toHaveCount(0);
+  await expect(page.getByText('Leo_77', { exact: true })).toBeVisible();
   await expect(page.getByRole('img')).toHaveCount(0);
   frame.data.version++;
   frame.data.challenge!.performance = {
@@ -356,7 +364,8 @@ test('synthetic OBS updates partial funding and suppresses the QR only when the 
     streamContextStatus: 'confirmed_original_broadcast',
   };
   await page.evaluate((frame) => window.syntheticOverlay.emit(frame), frame);
-  await expect(page.getByText('Streamer declared complete', { exact: true })).toBeVisible();
+  await expect(page.getByText('Challenge completed', { exact: true })).toBeVisible();
+  await expect(page.getByText('Streamer finished', { exact: true })).toBeVisible();
   await expect(page.getByRole('img')).toHaveCount(0);
 });
 test('synthetic closed contribution window retains challenge without QR and never declares performance', async ({
@@ -370,7 +379,7 @@ test('synthetic closed contribution window retains challenge without QR and neve
   await expect(page.getByRole('heading', { name: 'Synthetic challenge' })).toBeVisible();
   await expect(page.getByRole('img')).toHaveCount(0);
   await expect(page.getByText('Contribution window closed', { exact: true })).toBeVisible();
-  await expect(page.getByText('Streamer declared complete')).toHaveCount(0);
+  await expect(page.getByText('Challenge completed')).toHaveCount(0);
 });
 const envelope = (data: unknown) => ({
   schemaVersion: 1,

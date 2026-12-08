@@ -1,8 +1,8 @@
 {
   "id": "stardust_kick",
   "displayName": "Stardust · Kick",
-  "version": 1,
+  "version": 4,
   "rendererKey": "stardust_kick",
-  "assetHash": "db9e602b3119f3fff15a454dcd43a95ee2ddc70f7058465e0dc345ddef872d2a",
+  "assetHash": "9933d5828a389556059c79e14738d2594ae00cec94957e21be3b429245e7ad3e",
   "approvalHash": "ce8cdfbcbfed4f5b29566bc55108488061e637a575c7425df208562c28dfcfc6"
 }

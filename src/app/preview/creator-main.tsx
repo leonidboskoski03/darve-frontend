@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { createAppRouter } from '@/routes/router';
 import { MotionProvider } from '@/motion/provider';
+import { Toaster } from '@/design-system/toast';
 import '@/design-system/styles.css';
 import './collection-fixture.css';
 
@@ -35,8 +36,10 @@ const path =
         ? view === 'account'
           ? '/account'
           : '/account/payments' + window.location.hash
-        : view === 'templates'
-          ? '/templates'
+        : view === 'templates' || view === 'shop'
+          ? '/' +
+            view +
+            (query.has('look') ? '?look=' + encodeURIComponent(query.get('look')!) : '')
           : view === 'coins'
             ? '/coins'
             : view === 'support'
@@ -87,6 +90,7 @@ createRoot(root).render(
   <StrictMode>
     <MotionProvider>
       <RouterProvider router={createAppRouter({ apiOrigin: 'http://127.0.0.1:3310' })} />
+      <Toaster />
       {view === 'collection' || view === 'review' || reportingView ? (
         <aside className="collection-fixture-label" aria-label="Synthetic acceptance fixture">
           {reportingView

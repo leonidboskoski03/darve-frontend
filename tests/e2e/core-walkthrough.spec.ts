@@ -1,4 +1,5 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
+import { signOut, muteWorkspaceAlerts } from './workspace-session';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -302,27 +303,48 @@ async function scenario(page: Page, accepted = false) {
     state.unexpected.push(method + ' ' + path);
     return reply(route, failure(), 404);
   });
+  await muteWorkspaceAlerts(page);
   return state;
 }
 
+// Phones show three tabs under their own names; the other pages sit in More.
+const mobileTabs: Record<string, string> = {
+  Dashboard: 'Live',
+  Collection: 'Challenges',
+  History: 'History',
+};
+
 async function navigate(page: Page, label: string, heading: string) {
-  const menu = page.getByRole('button', {
-    name: 'Open workspace navigation',
-    includeHidden: true,
-  });
-  await expect(menu).toBeAttached();
-  if (await menu.isVisible()) {
-    await menu.focus();
+  const press = async (target: Locator) => {
+    await target.focus();
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Creator workspace' });
-    await dialog.getByRole('link', { name: label, exact: true }).focus();
+  };
+  if (label === 'Account') {
+    await press(page.getByRole('button', { name: 'Account menu' }));
+    await press(page.getByRole('menuitem', { name: 'Account', exact: true }));
+  } else if (label === 'Setup guide') {
+    // The setup guide left the menu; the dashboard links to it.
+    const guide = page.getByRole('main').getByRole('link', { name: 'Setup guide', exact: true });
+    if (!(await guide.count())) await navigate(page, 'Dashboard', 'Dashboard');
+    await press(guide);
   } else {
-    await page
-      .getByRole('navigation', { name: 'Creator workspace' })
-      .getByRole('link', { name: label, exact: true })
-      .focus();
+    const sidebar = page.getByRole('navigation', { name: 'Workspace' });
+    await expect(sidebar.or(page.getByRole('navigation', { name: 'Primary' }))).toBeVisible();
+    if (await sidebar.isVisible()) {
+      await press(sidebar.getByRole('link', { name: label, exact: true }));
+    } else if (mobileTabs[label]) {
+      await press(
+        page
+          .getByRole('navigation', { name: 'Primary' })
+          .getByRole('link', { name: mobileTabs[label], exact: true }),
+      );
+    } else {
+      await press(page.getByRole('button', { name: 'More', exact: true }));
+      await press(
+        page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: label, exact: true }),
+      );
+    }
   }
-  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('main')).toBeFocused();
@@ -367,23 +389,23 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   await accept.click();
   await expect(page.getByText('You have accepted this version.')).toBeVisible();
   for (const [label, heading] of [
+    ['Dashboard', 'Dashboard'],
     ['Setup guide', 'Overlay (OBS / Streamlabs)'],
     ['Account', 'Account settings'],
     ['Connections', 'Your streaming accounts'],
-    ['Payout settings', 'Payout settings'],
-    ['OBS display', 'OBS display'],
-    ['Dashboard', 'Dashboard'],
+    ['Payouts', 'Payout settings'],
+    ['Overlay', 'OBS display'],
     ['Collection', 'Start collection'],
-    ['Challenge history', 'Challenge history'],
+    ['History', 'Challenge history'],
   ]) {
     await navigate(page, label, heading);
     await audit(page);
-    if (label === 'OBS display')
+    if (label === 'Overlay')
       await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
     if (label === 'Setup guide') await page.goBack();
   }
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
@@ -411,14 +433,14 @@ test('synthetic long pages keep navigation in reach and full profile names avail
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   if (mobile) {
-    await expect(page.getByRole('button', { name: 'Open workspace navigation' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeInViewport();
   } else {
     const sidebar = page.locator('.workspace-sidebar');
     await expect(sidebar).toBeInViewport();
     expect((await sidebar.boundingBox())!.height).toBeLessThanOrEqual(720);
-    const termsLink = sidebar.getByRole('link', { name: 'Account terms', exact: true });
-    await termsLink.focus();
-    await expect(termsLink).toBeInViewport();
+    const supportLink = sidebar.getByRole('link', { name: 'Support', exact: true });
+    await supportLink.focus();
+    await expect(supportLink).toBeInViewport();
   }
   if (process.env.F01_CAPTURE_DIR)
     await page.screenshot({
@@ -442,7 +464,7 @@ test('synthetic receiving loading remains read-only and becomes usable only afte
   state.paypal = 'ready';
   try {
     await page.goto(fixture);
-    await navigate(page, 'Payout settings', 'Payout settings');
+    await navigate(page, 'Payouts', 'Payout settings');
     const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
     await expect(paypal.getByText('Checking status', { exact: true })).toBeVisible();
     await expect(paypal.getByRole('button', { name: 'Check PayPal status' })).toBeDisabled();
@@ -500,7 +522,7 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
 }) => {
   const state = await scenario(page, true);
   await page.goto(fixture);
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await navigate(page, 'Payouts', 'Payout settings');
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Setup pending', { exact: true })).toBeVisible();
   await expect(paypal.getByText('Receiving verified', { exact: true })).toHaveCount(0);
@@ -531,7 +553,7 @@ test('payout shows connected accounts, checks expired verification and explains 
   state.paypalExpired = true;
   state.paypalRateLimit = true;
   await page.goto(fixture);
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await navigate(page, 'Payouts', 'Payout settings');
   const stripe = page.getByRole('region', { name: 'Stripe', exact: true });
   await expect(stripe.getByText('Connected', { exact: true })).toBeVisible();
   await expect(stripe.getByText('acct_…4F2a', { exact: true })).toBeVisible();
@@ -557,7 +579,7 @@ test('signed-out dashboard deep link resumes after provider sign-in', async ({ p
   await page.goto(fixture.replace('view=terms', 'view=dashboard&timeZone=UTC'));
   await expect(page.getByRole('heading', { name: 'Connect your stream to Darve' })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/dashboard?timeZone=UTC');
-  await expect(page.getByRole('navigation', { name: 'Creator workspace' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Workspace' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue with Twitch' }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4175/dashboard?timeZone=UTC');
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
@@ -567,7 +589,7 @@ test('pending PayPal setup conflict keeps the creator authenticated', async ({ p
   const state = await scenario(page, true);
   state.paypalConflict = true;
   await page.goto(fixture.replace('view=terms', 'view=dashboard'));
-  await navigate(page, 'Payout settings', 'Payout settings');
+  await navigate(page, 'Payouts', 'Payout settings');
   await page.getByRole('button', { name: 'Verify PayPal receiving' }).click();
   await expect(
     page.getByRole('alert').getByText(/This PayPal setup started in another sign-in session/),
@@ -613,7 +635,7 @@ for (const [view, path] of [
         page.getByRole('heading', { name: 'Connect your stream to Darve' }),
       ).toBeVisible();
       expect(new URL(page.url()).searchParams.get('returnTo')).toBe(path);
-      await expect(page.getByRole('navigation', { name: 'Creator workspace' })).toHaveCount(0);
+      await expect(page.getByRole('navigation', { name: 'Workspace' })).toHaveCount(0);
       expect(privateReads).toEqual([]);
     },
   );

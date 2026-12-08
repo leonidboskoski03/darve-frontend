@@ -1,8 +1,8 @@
 {
   "id": "contour_twitch",
   "displayName": "Contour · Twitch",
-  "version": 1,
+  "version": 4,
   "rendererKey": "contour_twitch",
-  "assetHash": "facb041209e8bde25ca05a18c71fa4c0f4755113a4d62e2b2a6a8b6365100c08",
+  "assetHash": "90a0dd041a6b6db946654d2093e8ed785b25449f0494e21b3b8ac89e2e201297",
   "approvalHash": "4779443f99ea2ad7aa1833d761e9dd16bd24beee54b674858a5cd8ab536f0393"
 }

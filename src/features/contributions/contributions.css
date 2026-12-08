@@ -271,3 +271,39 @@
     gap: 0.25rem;
   }
 }
+
+.contribution-donor__error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+/* Viewer confirmation after a provider-confirmed payment. */
+.contribution-success {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
+  border-radius: 12px;
+  background: var(--color-success-surface);
+}
+.contribution-success__icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-success);
+}
+.contribution-success__kicker {
+  margin: 0;
+  color: var(--color-success);
+  font-weight: 700;
+}
+.contribution-success h3 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.contribution-success h3:focus {
+  outline: none;
+}
+.contribution-success p {
+  margin: 0;
+}

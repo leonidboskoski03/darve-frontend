@@ -1,3 +1,6 @@
+import { ticketStatus } from './ticket-status';
+import { Badge } from '@/design-system/badge';
+import { ContentState } from '@/design-system/content-state';
 import { subscribeSupportList } from '@/services/support-live-list/index';
 import {
   isSupportSoundMuted,
@@ -226,8 +229,10 @@ export function StaffDesk({
                   </p>
                   <small>
                     {ticketCode(item.id)} · {item.messageCount}{' '}
-                    {item.messageCount === 1 ? 'message' : 'messages'} ·{' '}
-                    {item.status.replaceAll('_', ' ')}
+                    {item.messageCount === 1 ? 'message' : 'messages'}{' '}
+                    <Badge size="sm" tone={ticketStatus[item.status].tone}>
+                      {ticketStatus[item.status].label}
+                    </Badge>
                   </small>
                   {'assigneeId' in item && client.access.getSnapshot().role === 'OWNER_ADMIN' ? (
                     <p>Assignment: {assignmentLabel(item)}</p>
@@ -265,7 +270,9 @@ export function StaffDesk({
             ))}
           </ul>
           {!page.data.items.length ? (
-            <p>No tickets on this page. Refresh to check for new work.</p>
+            <ContentState kind="empty" title="No tickets" compact>
+              Refresh to check for new work.
+            </ContentState>
           ) : null}
           <div className="staff-work-toolbar">
             <Button

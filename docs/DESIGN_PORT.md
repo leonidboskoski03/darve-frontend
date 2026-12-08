@@ -14,23 +14,23 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 ## Batches
 
-| #   | Screen                                                    | Status               | Notes                                                                                   |
-| --- | --------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178) |
-| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces     |
-| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg    |
-| 3   | Workspace frame: menu, layout, session status, coin chip  | ⏳                   | Includes the new phone-remote QR dialog                                                 |
-| 4   | Sign-in, account, connections                             | Sign-in reviewed     | Account and Connections redesigns remain open                                           |
-| 5   | Wizard (new 5-step onboarding)                            | ✅ Done, review next | Replaces the setup guide with the real creator wizard                                   |
-| 6   | Payout settings                                           | ⏳                   |                                                                                         |
-| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                            |
-| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                      |
-| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                         |
-| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                |
-| 11  | OBS settings, OBS display, templates                      | ⏳                   | Overlay CSS changes need refreshed template hashes; also the landing desktop OBS demo   |
-| 12  | Coins and Shop                                            | ⏳                   | Founder Shop uses hard-coded sample products; real data is a later technical task       |
-| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                 |
-| —   | Staff portal                                              | Later                | Separate plan                                                                           |
+| #   | Screen                                                    | Status               | Notes                                                                                      |
+| --- | --------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)    |
+| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces        |
+| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg       |
+| 3   | Workspace frame: menu, layout, session status, coin chip  | ✅ Done, review next | Grouped sidebar, account menu, phone tabs; workspace notifications for coins and support   |
+| 4   | Sign-in, account, connections                             | Sign-in reviewed     | Account and Connections redesigns remain open                                              |
+| 5   | Wizard (new 5-step onboarding)                            | ✅ Done, review next | Replaces the setup guide with the real creator wizard                                      |
+| 6   | Payout settings                                           | ⏳                   |                                                                                            |
+| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                               |
+| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                         |
+| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                            |
+| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                   |
+| 11  | OBS settings, OBS display, templates                      | 🟡 display card done | Founder card on every template (asset version 2); OBS settings and landing demo still open |
+| 12  | Coins and Shop                                            | 🟡 pages done        | Card checkout (D, Stripe sandbox only) done; family ownership (C) still open               |
+| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                    |
+| —   | Staff portal                                              | Later                | Separate plan                                                                              |
 
 ## Decision log
 

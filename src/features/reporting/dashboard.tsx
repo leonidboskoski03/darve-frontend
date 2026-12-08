@@ -1,3 +1,5 @@
+import { ContentState } from '@/design-system/content-state';
+import { Activity } from 'lucide-react';
 import { NavigationLink } from '@/design-system/navigation-link';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -214,7 +216,9 @@ export function Dashboard({
           <section className="report-panel">
             <h2>Recent activity</h2>
             {value.recentActivity.items.length === 0 ? (
-              <p>No retained activity in this reporting interval.</p>
+              <ContentState kind="empty" title="No activity yet" icon={Activity} compact>
+                Nothing happened in this reporting period.
+              </ContentState>
             ) : (
               <ol className="report-activity">
                 {value.recentActivity.items.map((item, index) => (

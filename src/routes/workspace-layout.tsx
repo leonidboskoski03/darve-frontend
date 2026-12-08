@@ -1,60 +1,131 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Cable,
-  Menu,
   Radio,
-  FileText,
-  ArrowUpRight,
   LayoutDashboard,
   History,
   Monitor,
-  MessageSquare,
-  Coins,
-  LayoutTemplate,
+  ShoppingBag,
   Wallet,
-  UserRound,
-  ListChecks,
+  Cable,
+  Headset,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Brand } from '@/design-system/brand';
-import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import '@fontsource/syne/latin-700.css';
 import './workspace-layout.css';
 
-const navigation = [
+const mainNavigation = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { href: '/onboarding', label: 'Setup guide', Icon: ListChecks },
-  { href: '/challenges', label: 'Challenge history', Icon: History },
   { href: '/collection', label: 'Collection', Icon: Radio },
-  { href: '/obs', label: 'OBS display', Icon: Monitor },
-  { href: '/coins', label: 'Coins', Icon: Coins },
-  { href: '/templates', label: 'Templates', Icon: LayoutTemplate },
-  { href: '/account', label: 'Account', Icon: UserRound },
+  { href: '/challenges', label: 'History', Icon: History },
+  { href: '/obs', label: 'Overlay', Icon: Monitor },
+  { href: '/shop', label: 'Shop', Icon: ShoppingBag },
+] as const;
+
+const accountNavigation = [
+  { href: '/account/payments', label: 'Payouts', Icon: Wallet },
   { href: '/integrations', label: 'Connections', Icon: Cable },
-  { href: '/account/payments', label: 'Payout settings', Icon: Wallet },
-  { href: '/support', label: 'Support', Icon: MessageSquare },
-  { href: '/terms', label: 'Account terms', Icon: FileText },
-];
-function Navigation({ close }: { close?: () => void }) {
+  { href: '/support', label: 'Support', Icon: Headset },
+] as const;
+
+const navigation = [...mainNavigation, ...accountNavigation];
+
+const mobileTabs = [
+  { href: '/dashboard', label: 'Live', Icon: LayoutDashboard },
+  { href: '/collection', label: 'Challenges', Icon: Radio },
+  { href: '/challenges', label: 'History', Icon: History },
+] as const;
+
+// Overlay and Shop have no tab of their own on phones, so More carries them.
+const moreLinks = [
+  { href: '/obs', label: 'Overlay', Icon: Monitor },
+  { href: '/shop', label: 'Shop', Icon: ShoppingBag },
+  { href: '/account/payments', label: 'Payouts', Icon: Wallet },
+  { href: '/integrations', label: 'Connections', Icon: Cable },
+  { href: '/support', label: 'Support', Icon: Headset },
+] as const;
+
+function pageTitle(pathname: string) {
+  const match = navigation.find(
+    (item) => pathname === item.href || pathname.startsWith(item.href + '/'),
+  );
+  if (pathname.startsWith('/challenges/')) return 'Challenge';
+  if (match) return match.label;
+  if (pathname.startsWith('/coins')) return 'Coins';
+  if (pathname.startsWith('/templates')) return 'Templates';
+  if (pathname === '/account/payments' || pathname.startsWith('/account/payments/'))
+    return 'Payout settings';
+  if (pathname.startsWith('/account')) return 'Account';
+  if (pathname.startsWith('/integrations')) return 'Connections';
+  if (pathname.startsWith('/support')) return 'Support';
+  if (pathname.startsWith('/onboarding')) return 'Setup';
+  if (pathname.startsWith('/terms')) return 'Terms';
+  return 'Darve';
+}
+
+function moreTabActive(pathname: string) {
+  return moreLinks.some((item) => pathname === item.href || pathname.startsWith(item.href + '/'));
+}
+
+function DesktopNavigation() {
   return (
-    <nav className="workspace-navigation" aria-label="Creator workspace">
-      {navigation.map(({ href, label, Icon }) => (
-        <NavLink key={href} to={href} end={href === '/account'} onClick={close}>
-          <Icon size={19} aria-hidden="true" />
-          {label}
-        </NavLink>
-      ))}
+    <nav className="workspace-navigation" aria-label="Workspace">
+      <div className="workspace-navigation__group" role="group" aria-label="Main">
+        {mainNavigation.map(({ href, label, Icon }) => (
+          <NavLink key={href} to={href}>
+            <Icon size={19} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </div>
+      <div className="workspace-navigation__group" role="group" aria-label="Account">
+        <p className="workspace-navigation__label">Account</p>
+        {accountNavigation.map(({ href, label, Icon }) => (
+          <NavLink key={href} to={href}>
+            <Icon size={19} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }
+
+function MoreSheet({ open, onDismiss }: { open: boolean; onDismiss: () => void }) {
+  return (
+    <Dialog
+      open={open}
+      title="More"
+      description="Jump to another page."
+      className="workspace-more-sheet"
+      onDismiss={onDismiss}
+    >
+      <nav className="workspace-more" aria-label="More pages">
+        {moreLinks.map(({ href, label, Icon }) => (
+          <NavLink key={href} to={href} onClick={onDismiss}>
+            <Icon size={20} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </Dialog>
+  );
+}
+
 export function Workspace({ children, session }: { children: ReactNode; session: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
+  const title = pageTitle(pathname);
   const main = useRef<HTMLElement>(null);
+  const moreActive = moreTabActive(pathname);
+
   useEffect(() => {
     main.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
+
   return (
     <div className="workspace-shell">
       <a className="skip-link" href="#workspace-main">
@@ -62,29 +133,17 @@ export function Workspace({ children, session }: { children: ReactNode; session:
       </a>
       <aside className="workspace-sidebar">
         <Link className="brand-link" to="/" title="Darve home">
-          <Brand /> <span className="alpha-label">ALPHA</span>
+          <Brand wordmark />
         </Link>
-        <Navigation />
-        <p className="workspace-sidebar__foot">
-          Built for your live stream.
-          <Link to="/welcome">
-            Public homepage <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
-        </p>
+        <DesktopNavigation />
       </aside>
       <div className="workspace-body">
         <header className="workspace-topbar">
-          <div>
-            <Button
-              className="workspace-menu"
-              tone="quiet"
-              aria-label="Open workspace navigation"
-              aria-haspopup="dialog"
-              onClick={() => setOpen(true)}
-            >
-              <Menu size={20} aria-hidden="true" />
-            </Button>
-            <span>Creator workspace</span>
+          <div className="workspace-topbar__lead">
+            <Link className="workspace-topbar__brand" to="/dashboard" title="Darve dashboard">
+              <Brand />
+            </Link>
+            <p className="workspace-topbar__title">{title}</p>
           </div>
           <div className="workspace-session">{session}</div>
         </header>
@@ -92,14 +151,27 @@ export function Workspace({ children, session }: { children: ReactNode; session:
           {children}
         </main>
       </div>
-      <Dialog
-        open={open}
-        title="Creator workspace"
-        description="Navigate your Darve account."
-        onDismiss={() => setOpen(false)}
-      >
-        <Navigation close={() => setOpen(false)} />
-      </Dialog>
+      <nav className="workspace-tabs" aria-label="Primary">
+        {mobileTabs.map(({ href, label, Icon }) => (
+          <NavLink key={href} to={href} className="workspace-tabs__item">
+            <Icon size={22} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          className={
+            'workspace-tabs__item workspace-tabs__more' + (moreActive || moreOpen ? ' active' : '')
+          }
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen(true)}
+        >
+          <MoreHorizontal size={22} aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
+      <MoreSheet open={moreOpen} onDismiss={() => setMoreOpen(false)} />
     </div>
   );
 }
