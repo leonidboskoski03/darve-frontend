@@ -106,7 +106,7 @@
   cursor: pointer;
 }
 
-.ds-menu-select__menu button:hover,
+.ds-menu-select__menu button:hover:not(:disabled),
 .ds-menu-select__menu button.is-active {
   background: #161618;
   color: #fff;
@@ -229,4 +229,54 @@ select.ds-menu-select-native option {
   padding: 0.55rem 0.75rem;
   color: #b4b4be;
   font-size: 0.875rem;
+}
+.ds-menu-select__menu button:has(.ds-menu-select__option-status) {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ds-menu-select__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-menu-select__option-status {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ds-menu-select__menu button.is-active:has(.ds-menu-select__option-status) {
+  background: var(--color-surface);
+}
+
+.ds-menu-select__menu button.is-active .ds-menu-select__option-status {
+  color: var(--color-brand-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-menu-select__menu {
+    animation: ds-menu-select-in var(--motion-fast) var(--ease-out);
+  }
+
+  @keyframes ds-menu-select-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.25rem);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-menu-select__control::after {
+    transition: none;
+  }
 }

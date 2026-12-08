@@ -4,6 +4,7 @@ export type MenuSelectOption = {
   value: string;
   label: string;
   disabled?: boolean;
+  status?: string | undefined;
 };
 
 type MenuSelectProps = {
@@ -33,6 +34,8 @@ export function MenuSelect({
 }: MenuSelectProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const listId = useId();
   const selected = options.find((option) => option.value === value);
   const label = selected?.label ?? placeholder ?? 'Choose…';
@@ -42,14 +45,13 @@ export function MenuSelect({
     const onPointer = (event: MouseEvent) => {
       if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
+    const initial =
+      list.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]:enabled') ??
+      list.current?.querySelector<HTMLButtonElement>('button:enabled');
+    initial?.focus();
     return () => {
       document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
@@ -64,15 +66,48 @@ export function MenuSelect({
         .filter(Boolean)
         .join(' ')}
       ref={root}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        const { key } = event;
+        if (key === 'Escape' && open) {
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+          return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+        if (!open) {
+          if (!disabled && (key === 'ArrowDown' || key === 'ArrowUp')) {
+            event.preventDefault();
+            setOpen(true);
+          }
+          return;
+        }
+        event.preventDefault();
+        const items = Array.from(
+          list.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [],
+        );
+        const current = items.findIndex((item) => item === document.activeElement);
+        const next =
+          key === 'Home'
+            ? 0
+            : key === 'End'
+              ? items.length - 1
+              : (current + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
+      }}
     >
       <button
         type="button"
         id={id}
+        ref={trigger}
         className="ds-menu-select__control"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={listId}
-        aria-label={ariaLabel}
+        aria-controls={open ? listId : undefined}
+        aria-label={ariaLabel ? ariaLabel + ' · ' + label : undefined}
         aria-labelledby={ariaLabelledby}
         disabled={disabled}
         onClick={() => setOpen((next) => !next)}
@@ -85,6 +120,7 @@ export function MenuSelect({
         <ul
           className="ds-menu-select__menu"
           id={listId}
+          ref={list}
           role="listbox"
           aria-labelledby={ariaLabelledby}
           aria-label={ariaLabelledby ? undefined : ariaLabel}
@@ -94,15 +130,22 @@ export function MenuSelect({
               <button
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={value === option.value}
                 className={value === option.value ? 'is-active' : undefined}
                 disabled={option.disabled}
                 onClick={() => {
-                  onChange(option.value);
                   setOpen(false);
+                  trigger.current?.focus();
+                  if (option.value !== value) onChange(option.value);
                 }}
               >
-                {option.label}
+                <span className="ds-menu-select__option-label">{option.label}</span>
+                {option.status && (
+                  <span className="ds-menu-select__option-status" aria-hidden="true">
+                    {option.status}
+                  </span>
+                )}
               </button>
             </li>
           ))}
