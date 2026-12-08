@@ -101,12 +101,13 @@ export function createOverlayOwner(session: CreatorSession) {
       }))!;
       return validateLink(result.data);
     },
-    async currentLink() {
+    async currentLink(signal?: AbortSignal) {
       try {
         const result = (await request({
           path: '/api/overlay-grants/current',
           schema: OverlayCurrentGrantResponseSchema,
           success: [200],
+          signal,
         }))!;
         return validateLink(result.data);
       } catch (error) {

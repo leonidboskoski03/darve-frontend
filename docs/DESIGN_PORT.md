@@ -96,3 +96,5 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - The centered replacement confirmation stays in place through the request. After the server confirms revocation of the old URL, the Replace arrows turn 180 degrees and give way to a green checkmark. Screen readers announce the result.
 
 - B83 makes the OBS link a stable creator setting. The gear loads the current link and creates one only when the server reports it missing. Confirming Replace creates a new link and revokes every previous link in the same server transaction.
+
+- B85 makes the wizard reuse the saved OBS link. The Create overlay URL button appears only when lookup confirms the link is missing and uses create-if-missing so concurrent setup cannot replace it.

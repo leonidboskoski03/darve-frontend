@@ -17,6 +17,8 @@ export function OverlayStep({
   scope: CreatorSnapshot['scope'];
   onRefresh: () => void;
 }) {
+  const [lookup, setLookup] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   const [link, setLink] = useState<string | null>(null);
   const [showLink, setShowLink] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -27,17 +29,32 @@ export function OverlayStep({
   const issueLocked = issueFailure !== null && !canRetryIssue;
 
   useEffect(() => {
+    const controller = new AbortController();
+    void client.currentLink(controller.signal).then(
+      (current) => {
+        if (controller.signal.aborted || scope.signal.aborted) return;
+        setLink(current?.presentationUrl ?? null);
+        setLookup('ready');
+      },
+      () => {
+        if (!controller.signal.aborted && !scope.signal.aborted) setLookup('failed');
+      },
+    );
+    return () => controller.abort();
+  }, [client, lookupAttempt, scope.signal]);
+
+  useEffect(() => {
     if (!copied) return;
     const id = window.setTimeout(() => setCopied(false), 1600);
     return () => window.clearTimeout(id);
   }, [copied]);
 
   async function createOverlayUrl() {
-    if (busy || issueLocked) return;
+    if (lookup !== 'ready' || busy || issueLocked || link) return;
     setBusy(true);
     setIssueFailure(null);
     try {
-      const result = await client.issue();
+      const result = await client.issue({ ifMissing: true });
       if (scope.signal.aborted) return;
       setLink(result.presentationUrl);
       onRefresh();
@@ -59,7 +76,27 @@ export function OverlayStep({
           <span>Paste this URL into OBS / Streamlabs as a Browser Source.</span>
         </div>
 
-        {link ? (
+        {lookup === 'loading' ? (
+          <p className="wizard__overlay-status" role="status">
+            Loading OBS link…
+          </p>
+        ) : lookup === 'failed' ? (
+          <div className="wizard__overlay-create">
+            <p className="wizard__overlay-status" role="alert">
+              Darve couldn’t load the OBS link.
+            </p>
+            <div className="obs-actions">
+              <Button
+                onClick={() => {
+                  setLookup('loading');
+                  setLookupAttempt((attempt) => attempt + 1);
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          </div>
+        ) : link ? (
           <div className="wizard__overlay-link">
             <label className="obs-url-field">
               <span>Darve overlay (paste as a Browser Source)</span>
