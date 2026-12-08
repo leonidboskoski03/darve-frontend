@@ -421,6 +421,7 @@ async function owner(page: Page, withDisplay = true) {
     revoked: [] as string[],
     issuedIds: [] as string[],
     revokeUnavailable: false,
+    revokeGate: null as Promise<void> | null,
     selectionReadGate: null as Promise<void> | null,
     selection: {
       displayId,
@@ -574,6 +575,7 @@ async function owner(page: Page, withDisplay = true) {
       return;
     }
     if (url.pathname.startsWith('/api/overlay-grants/')) {
+      await state.revokeGate;
       if (state.revokeUnavailable) return route.abort('failed');
       state.revoked.push(url.pathname.split('/').at(-1)!);
       await route.fulfill({ status: 204, headers: cors });
@@ -710,13 +712,20 @@ test('replacement preserves access on issue failure and retries revocation of th
   const arrows = replace.locator('.obs-replace-link__arrows');
   await expect(arrows).toHaveCSS('transform', 'none');
   await replace.click();
-  await expect(arrows).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)');
+  await expect(arrows).toHaveCSS('transform', 'none');
+  await expect(arrows).toHaveCSS('animation-name', 'none');
   expect(
     await arrows.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration)),
   ).toBeLessThan(0.001);
   const confirmation = dialog.getByRole('region', { name: 'Replace link?' });
   const confirm = confirmation.getByRole('button', { name: 'Yes' });
-  await expect(confirmation.getByRole('button', { name: 'No' })).toBeFocused();
+  const no = confirmation.getByRole('button', { name: 'No' });
+  await expect(no).toBeFocused();
+  const [yesBox, noBox] = await Promise.all([confirm.boundingBox(), no.boundingBox()]);
+  expect(yesBox!.x).toBeLessThan(noBox!.x);
+  const prompt = await confirmation.boundingBox();
+  expect(prompt!.x + prompt!.width / 2).toBeCloseTo(before!.x + before!.width / 2);
+  expect(prompt!.y + prompt!.height / 2).toBeCloseTo(before!.y + before!.height / 2);
   expect(await dialog.boundingBox()).toEqual(before);
   await expect(field).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
@@ -734,7 +743,20 @@ test('replacement preserves access on issue failure and retries revocation of th
 
   state.issueFailure = null;
   state.revokeUnavailable = true;
-  await confirm.click();
+  let finishRevoke!: () => void;
+  state.revokeGate = new Promise<void>((resolve) => {
+    finishRevoke = resolve;
+  });
+  try {
+    await confirm.click();
+    await expect.poll(() => state.issuedIds.length).toBe(2);
+    await expect(confirmation).toBeVisible();
+    await expect(confirm).toHaveAttribute('aria-busy', 'true');
+    await expect(arrows).toHaveCSS('animation-name', 'none');
+  } finally {
+    finishRevoke();
+    state.revokeGate = null;
+  }
   await expect(dialog.getByRole('alert')).toContainText('The previous URL may still work');
   await expect(field).toHaveAttribute('type', 'password');
   await expect(replace).toBeDisabled();
@@ -745,12 +767,16 @@ test('replacement preserves access on issue failure and retries revocation of th
   await expect(dialog.getByRole('status')).toContainText('Previous URL revoked.');
   await expect(replace.locator('svg.lucide-check')).toBeVisible();
   await expect(replace).toHaveAttribute('data-replaced', 'true');
+  await expect(arrows).toHaveCSS('animation-name', 'none');
   expect(await dialog.boundingBox()).toEqual(before);
   expect(state.revoked).toEqual([state.issuedIds[0]]);
   expect(state.issued).toBe(3);
 
   await expect(confirmation).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Revoke URL', exact: true })).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(arrows).toHaveCSS('animation-name', 'obs-link-replaced');
+  await expect(arrows).toHaveCSS('animation-duration', '0.65s');
 });
 
 test('synthetic private OBS access uses explicit Copy and Show controls', async ({ page }) => {

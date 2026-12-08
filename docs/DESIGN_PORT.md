@@ -93,4 +93,4 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 - Removed the standalone Revoke icon. Replace opens a compact Yes/No confirmation without moving or resizing the link dialog and still revokes the prior URL after issuing a new one.
 
-- The Replace arrows turn 180 degrees on confirmation. Once the server confirms revocation of the old URL, the control shows a checkmark and announces the result for screen readers.
+- The centered replacement confirmation stays in place through the request. After the server confirms revocation of the old URL, the Replace arrows turn 180 degrees and give way to a green checkmark. Screen readers announce the result.

@@ -60,12 +60,11 @@ export function BrowserSource({
   const revokePrevious = async (id: string) => {
     try {
       await client.revoke(id);
-      if (signal.aborted) return;
-      setPreviousGrantId(null);
-      setPreviousRevoked(true);
+      return !signal.aborted;
     } catch {
       if (!signal.aborted)
         setProblem('Darve couldn’t confirm revocation. The previous URL may still work.');
+      return false;
     }
   };
 
@@ -84,22 +83,24 @@ export function BrowserSource({
   const issue = () =>
     run(async () => {
       setIssueFailure(null);
+      let next: Grant;
       try {
-        const next = await client.issue();
-        if (signal.aborted) return;
-        resetCopy();
-        setGrant(next);
-        setShowUrl(false);
-        setConfirmReplacement(false);
-        onIssued();
+        next = await client.issue();
       } catch (error) {
         if (!signal.aborted) setIssueFailure({ error });
         return;
       }
-      if (grant) {
-        setPreviousGrantId(grant.id);
-        await revokePrevious(grant.id);
-      }
+      if (signal.aborted) return;
+
+      const revoked = grant ? await revokePrevious(grant.id) : false;
+      if (signal.aborted) return;
+      resetCopy();
+      setGrant(next);
+      setShowUrl(false);
+      setConfirmReplacement(false);
+      setPreviousGrantId(grant && !revoked ? grant.id : null);
+      setPreviousRevoked(revoked);
+      onIssued();
     });
 
   const dismiss = () => {
@@ -179,8 +180,9 @@ export function BrowserSource({
                         aria-label="Replace URL"
                         aria-expanded={confirmReplacement}
                         aria-controls={confirmReplacement ? confirmationId : undefined}
-                        disabled={blocked || issueLocked || Boolean(previousGrantId)}
+                        aria-disabled={blocked || issueLocked || Boolean(previousGrantId)}
                         onClick={() => {
+                          if (blocked || issueLocked || previousGrantId) return;
                           setPreviousRevoked(false);
                           setConfirmReplacement(true);
                         }}
@@ -200,8 +202,10 @@ export function BrowserSource({
                 <div className="obs-browser-actions obs-link-tools">
                   <Button
                     className="obs-copy-link"
-                    disabled={busy}
-                    onClick={() => void copy(grant.presentationUrl)}
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (!busy) void copy(grant.presentationUrl);
+                    }}
                   >
                     <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
                     {copyState === 'copied' ? (
@@ -221,6 +225,15 @@ export function BrowserSource({
 
                       <div className="obs-browser-actions">
                         <Button
+                          aria-busy={busy}
+                          aria-disabled={blocked || issueLocked}
+                          onClick={() => {
+                            if (!issueLocked) void issue();
+                          }}
+                        >
+                          Yes
+                        </Button>
+                        <Button
                           ref={focusCancel}
                           tone="secondary"
                           disabled={busy}
@@ -230,13 +243,6 @@ export function BrowserSource({
                           }}
                         >
                           No
-                        </Button>
-                        <Button
-                          busy={busy}
-                          disabled={blocked || issueLocked}
-                          onClick={() => void issue()}
-                        >
-                          Yes
                         </Button>
                       </div>
                     </section>
@@ -267,7 +273,14 @@ export function BrowserSource({
                   tone="danger"
                   busy={busy}
                   disabled={blocked}
-                  onClick={() => void run(() => revokePrevious(previousGrantId))}
+                  onClick={() =>
+                    void run(async () => {
+                      if (await revokePrevious(previousGrantId)) {
+                        setPreviousGrantId(null);
+                        setPreviousRevoked(true);
+                      }
+                    })
+                  }
                 >
                   Retry revoking previous URL
                 </Button>
