@@ -703,7 +703,7 @@ test('replacement preserves access on issue failure and retries revocation of th
   const replace = dialog.getByRole('button', { name: 'Replace URL', exact: true });
   await replace.hover();
   await expect(
-    dialog.getByRole('tooltip', { name: /Create a new URL and turn off this one/ }),
+    dialog.getByRole('tooltip', { name: 'Get a new link and disable this one.' }),
   ).toBeVisible();
   await replace.click();
   state.issueFailure = 503;
@@ -819,7 +819,8 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   expect(linkBounds!.y).toBeCloseTo(saved!.y);
   expect(linkBounds!.x).toBeGreaterThan(saved!.x + saved!.width);
   expect(saved!.y).toBeGreaterThan(preview!.y + preview!.height);
-  expect(saved!.width).toBeLessThan(preview!.width);
+  expect(saved!.width).toBeGreaterThan(linkBounds!.width);
+  expect(linkBounds!.x + linkBounds!.width - saved!.x).toBeCloseTo(preview!.width);
   await getLink.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Overlay URL' });
   const field = dialog.getByLabel('OBS link', { exact: true });
@@ -843,6 +844,7 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   expect(replace!.x).toBeGreaterThan(eye!.x + eye!.width);
   expect(revoke!.x).toBeGreaterThan(replace!.x + replace!.width);
   expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
+  expect(close!.width).toBeCloseTo(close!.height);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
   await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
   await expect(page.getByRole('button', { name: 'OBS link settings', exact: true })).toBeFocused();

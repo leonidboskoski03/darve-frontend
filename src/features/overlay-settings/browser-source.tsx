@@ -216,7 +216,7 @@ export function BrowserSource({
                         )}
                       </Button>
                     </Tooltip>
-                    <Tooltip label="Create a new URL and turn off this one. Update your OBS Browser Source.">
+                    <Tooltip label="Get a new link and disable this one.">
                       <Button
                         tone="secondary"
                         className="obs-link-icon"
@@ -227,7 +227,7 @@ export function BrowserSource({
                         <RefreshCw size={18} aria-hidden="true" />
                       </Button>
                     </Tooltip>
-                    <Tooltip label="Turn off this URL everywhere it’s used.">
+                    <Tooltip label="Disable this link.">
                       <Button
                         tone="danger"
                         className="obs-link-icon"
@@ -245,12 +245,12 @@ export function BrowserSource({
                     className="obs-copy-link"
                     onClick={() => void copy(grant.presentationUrl)}
                   >
+                    <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
                     {copyState === 'copied' ? (
                       <Check size={16} aria-hidden="true" />
                     ) : (
                       <Copy size={16} aria-hidden="true" />
                     )}
-                    <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
                   </Button>
                 </div>
                 {copyState === 'unavailable' && (
