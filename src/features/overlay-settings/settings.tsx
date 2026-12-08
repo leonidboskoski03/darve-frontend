@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { PageIntro } from '@/design-system/page-intro';
 import { Button } from '@/design-system/button';
 import {
   canRetryOverlayIssue,
@@ -13,9 +14,19 @@ import { createReportingClient } from '@/services/reporting/index';
 import { OverlayParamsSchema, OverlayPreferencesV2InputSchema } from '@/services/contracts/index';
 import type { CreatorSession } from '@/services/creator-session/index';
 import { useOverlaySelection } from './selection-query';
+import { StreamStage } from './stream-stage';
 import './settings.css';
 
-export function OverlaySettings({ session }: { session: CreatorSession }) {
+type LookComponents = {
+  Looks: ComponentType<{ session: CreatorSession; disabled: boolean }>;
+  preview: (template: Preferences['template']) => ReactNode;
+};
+
+export function OverlaySettings({
+  session,
+  Looks,
+  preview,
+}: LookComponents & { session: CreatorSession }) {
   const [client] = useState(() => createOverlayOwner(session)),
     [historyClient] = useState(() => createReportingClient(session));
   const [link, setLink] = useState<string | null>(null),
@@ -117,13 +128,41 @@ export function OverlaySettings({ session }: { session: CreatorSession }) {
   };
   return (
     <div className="obs-settings">
-      <header>
-        <p className="workspace-eyebrow">Broadcast</p>
-        <h1>OBS display</h1>
-        <p>Choose what viewers see and manage private access to your broadcast card.</p>
-      </header>
-      <section className="obs-settings-section">
-        <h2>Browser source access</h2>
+      <aside className="obs-mobile-banner" role="note">
+        Overlay setup works best on desktop. You&apos;ll paste this URL into OBS.
+      </aside>
+      <PageIntro
+        level={1}
+        titleId="obs-look-title"
+        title="Design & position"
+        lede="Place the overlay, pick a colour, then paste the Browser Source URL into OBS."
+      />
+      {preferences.isFetching && <p role="status">Checking display appearance…</p>}
+      {preferences.isError && (
+        <p role="alert">Display appearance is unavailable. Refresh before editing settings.</p>
+      )}
+      {currentPreferences && (
+        <StyleForm
+          session={session}
+          Looks={Looks}
+          preview={preview}
+          key={currentPreferences.version}
+          value={currentPreferences}
+          busy={busy}
+          save={(value) =>
+            void run(async () => {
+              await client.save(value);
+              await preferences.refetch();
+              setNotice('Display settings confirmed.');
+            })
+          }
+        />
+      )}
+      <section className="obs-panel" aria-labelledby="obs-link-title">
+        <div className="obs-panel__head">
+          <h2 id="obs-link-title">Browser Source</h2>
+          <p>Private URL for OBS / Streamlabs</p>
+        </div>
         <p>
           Paste the original private link into OBS. If the address changes after opening it, the
           shorter address only works in the same OBS browser. Keep the original link private.
@@ -158,100 +197,88 @@ export function OverlaySettings({ session }: { session: CreatorSession }) {
             }, 'issue')
           }
         >
-          {canRetryIssue ? 'Try creating the OBS link again' : 'Create private OBS link'}
+          {canRetryIssue ? 'Try creating the OBS link again' : 'Create overlay URL'}
         </Button>
         {link && (
-          <div>
-            <label>
-              Private browser-source URL
-              <input
-                aria-label="Private browser-source URL"
-                type={showLink ? 'text' : 'password'}
-                readOnly
-                value={link}
-                onFocus={(e) => e.target.select()}
-              />
-              <span>
-                Use Copy private OBS link, then paste into the Browser Source URL field. Keep the
-                complete value private.
+          <details className="obs-fold" open>
+            <summary>
+              <span className="obs-fold__copy">
+                <strong>Copy overlay URL</strong>
+                <span>Paste this URL into OBS / Streamlabs as a Browser Source.</span>
               </span>
-            </label>
-            <Button
-              tone="secondary"
-              onClick={() =>
-                void copyOverlayAccessLink(link).then((copied) => {
-                  if (!scope.signal.aborted)
-                    setNotice(
-                      copied
-                        ? 'Private OBS link copied. Paste it into the Browser Source URL field.'
-                        : 'Clipboard access is unavailable. Show the private link, select its complete value and copy it manually.',
-                    );
-                })
-              }
-            >
-              Copy private OBS link
-            </Button>
-            <Button
-              tone="quiet"
-              aria-pressed={showLink}
-              onClick={() => setShowLink((value) => !value)}
-            >
-              {showLink ? 'Hide private link' : 'Show private link'}
-            </Button>
-          </div>
+              <span className="obs-fold__chevron" aria-hidden="true" />
+            </summary>
+            <div className="obs-fold__body">
+              <label>
+                Private browser-source URL
+                <input
+                  aria-label="Private browser-source URL"
+                  type={showLink ? 'text' : 'password'}
+                  readOnly
+                  value={link}
+                  onFocus={(e) => e.target.select()}
+                />
+                <span>
+                  Use Copy private OBS link, then paste into the Browser Source URL field. Keep the
+                  complete value private.
+                </span>
+              </label>
+              <Button
+                tone="secondary"
+                onClick={() =>
+                  void copyOverlayAccessLink(link).then((copied) => {
+                    if (!scope.signal.aborted)
+                      setNotice(
+                        copied
+                          ? 'Private OBS link copied. Paste it into the Browser Source URL field.'
+                          : 'Clipboard access is unavailable. Show the private link, select its complete value and copy it manually.',
+                      );
+                  })
+                }
+              >
+                Copy private OBS link
+              </Button>
+              <Button
+                tone="quiet"
+                aria-pressed={showLink}
+                onClick={() => setShowLink((value) => !value)}
+              >
+                {showLink ? 'Hide private link' : 'Show private link'}
+              </Button>
+            </div>
+          </details>
         )}
-        <p>
-          In OBS: add a Browser Source, use a 1920 × 1080 canvas (or 1280 × 720), and paste the
-          private URL. Keep the background transparent. Hide/unload or scene-refresh must reconnect
-          to the current selection.
-        </p>
-        <div className="obs-inline">
-          <label>
-            Known grant ID to revoke
-            <input
-              value={grantId}
-              onChange={(e) => {
-                setGrantId(e.target.value);
-                setRevokeReviewed(false);
-              }}
-              disabled={busy}
-            />
-          </label>
-          <label className="obs-check">
-            <input
-              type="checkbox"
-              checked={revokeReviewed}
-              onChange={(e) => setRevokeReviewed(e.target.checked)}
-              disabled={busy}
-            />
-            Revoke this link's access, including its active OBS source.
-          </label>
-          <Button
-            tone="secondary"
-            disabled={
-              busy || !revokeReviewed || !OverlayParamsSchema.safeParse({ id: grantId }).success
-            }
-            onClick={() =>
-              void run(async () => {
-                setLink(null);
-                await client.revoke(grantId);
-                setNotice('This grant is revoked. Its source can no longer read the display.');
-                setRevokeReviewed(false);
-              })
-            }
-          >
-            Revoke OBS link
-          </Button>
-        </div>
+        <details className="obs-fold">
+          <summary>
+            <span className="obs-fold__copy">
+              <strong>OBS / Streamlabs step-by-step</strong>
+              <span>Follow these once to set up your overlay.</span>
+            </span>
+            <span className="obs-fold__chevron" aria-hidden="true" />
+          </summary>
+          <div className="obs-fold__body">
+            <ol className="obs-steps">
+              <li>Open OBS Studio (or Streamlabs Desktop)</li>
+              <li>Add a new Browser Source</li>
+              <li>Paste the private overlay URL</li>
+              <li>
+                Set dimensions to <strong>1920 × 1080</strong> (or 1280 × 720)
+              </li>
+              <li>Check “Refresh browser when scene becomes active”</li>
+            </ol>
+          </div>
+        </details>
       </section>
-      <section className="obs-settings-section">
-        <h2>Display selection</h2>
+      <section className="obs-panel" aria-labelledby="obs-selection-title">
+        <div className="obs-panel__head">
+          <h2 id="obs-selection-title">Display selection</h2>
+        </div>
         <p>
           A new collection selects its preparing round on the server. Showing an accepted challenge
           is a separate choice and never moves contributions between challenges.
         </p>
         {selection.isSuccess && selection.data === null && (
-          <p>Create a private OBS link to set up your first display.</p>
+          <p>Create an overlay URL to set up your first display.</p>
         )}
         {selection.isFetching && <p role="status">Checking current display selection…</p>}
         {selection.isError && (
@@ -419,29 +446,64 @@ export function OverlaySettings({ session }: { session: CreatorSession }) {
           </>
         )}
       </section>
-      {preferences.isFetching && <p role="status">Checking display appearance…</p>}
-      {preferences.isError && (
-        <p role="alert">Display appearance is unavailable. Refresh before editing settings.</p>
+      <section className="obs-danger" aria-labelledby="obs-danger-title">
+        <div className="obs-danger__copy">
+          <h2 id="obs-danger-title">Danger zone</h2>
+          <p>Stops OBS / Streamlabs from reading a Darve overlay URL.</p>
+        </div>
+        <div>
+          <label>
+            Known grant ID to revoke
+            <input
+              value={grantId}
+              onChange={(e) => {
+                setGrantId(e.target.value);
+                setRevokeReviewed(false);
+              }}
+              disabled={busy}
+            />
+          </label>
+          <label className="obs-check">
+            <input
+              type="checkbox"
+              checked={revokeReviewed}
+              onChange={(e) => setRevokeReviewed(e.target.checked)}
+              disabled={busy}
+            />
+            Revoke this link's access, including its active OBS source.
+          </label>
+          <Button
+            tone="secondary"
+            disabled={
+              busy || !revokeReviewed || !OverlayParamsSchema.safeParse({ id: grantId }).success
+            }
+            onClick={() =>
+              void run(async () => {
+                setLink(null);
+                await client.revoke(grantId);
+                setNotice('This grant is revoked. Its source can no longer read the display.');
+                setRevokeReviewed(false);
+              })
+            }
+          >
+            Revoke OBS link
+          </Button>
+        </div>
+      </section>
+      {problem?.action === 'other' && (
+        <p className="obs-toast" role="alert">
+          {overlayMessage(problem.error)}
+        </p>
       )}
-      {currentPreferences && (
-        <StyleForm
-          key={currentPreferences.version}
-          value={currentPreferences}
-          busy={busy}
-          save={(value) =>
-            void run(async () => {
-              await client.save(value);
-              await preferences.refetch();
-              setNotice('Display settings confirmed.');
-            })
-          }
-        />
+      {notice && (
+        <p className="obs-toast" role="status">
+          {notice}
+        </p>
       )}
-      {problem?.action === 'other' && <p role="alert">{overlayMessage(problem.error)}</p>}
-      {notice && <p role="status">{notice}</p>}
     </div>
   );
 }
+
 function SelectionRead({ selection }: { selection: Selection }) {
   return (
     <p>
@@ -456,10 +518,14 @@ function SelectionRead({ selection }: { selection: Selection }) {
   );
 }
 function StyleForm({
+  session,
+  Looks,
+  preview,
   value,
   busy,
   save,
-}: {
+}: LookComponents & {
+  session: CreatorSession;
   value: Preferences;
   busy: boolean;
   save: (value: unknown) => void;
@@ -467,106 +533,153 @@ function StyleForm({
   const [streamDelaySeconds, setStreamDelaySeconds] = useState(value.streamDelaySeconds ?? 0);
   const [styles, setStyles] = useState(value.styles),
     [reviewed, setReviewed] = useState(false);
+  const updateStyles = (next: Preferences['styles']) => {
+    setReviewed(false);
+    setStyles(next);
+  };
   return (
-    <section className="obs-settings-section">
-      <h2>Position and appearance</h2>
-      <p>
-        Template: {value.template.templateId}
-        {value.template.available ? '' : ' (unavailable)'}. Template purchases and selection belong
-        to the template library.
-      </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(
-            OverlayPreferencesV2InputSchema.parse({
-              expectedVersion: value.version,
-              styles,
-              streamDelaySeconds,
-            }),
-          );
-        }}
-      >
-        <div className="obs-style-grid">
-          <label>
-            <span id="stream-delay-label">Stream delay (seconds)</span>
-            <input
-              type="number"
-              required
-              min={0}
-              max={30}
-              step={1}
-              aria-labelledby="stream-delay-label"
-              aria-describedby="stream-delay-help"
-              value={Number.isNaN(streamDelaySeconds) ? '' : streamDelaySeconds}
-              disabled={busy}
-              onChange={(e) => {
-                setReviewed(false);
-                setStreamDelaySeconds(e.target.valueAsNumber);
-              }}
-            />
-            <span id="stream-delay-help">How far behind your stream viewers are.</span>
-          </label>
-          <label>
-            Position
-            <select
-              value={styles.position}
-              disabled={busy}
-              onChange={(e) => {
-                setReviewed(false);
-                setStyles({ ...styles, position: e.target.value as typeof styles.position });
-              }}
-            >
-              {(['bottom_left', 'bottom_right', 'top_left', 'top_right'] as const).map(
-                (position) => (
-                  <option key={position} value={position}>
-                    {position.replaceAll('_', ' ')}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-          {(['scale', 'opacity', 'marginX', 'marginY'] as const).map((name) => (
-            <label key={name}>
-              {
-                {
-                  scale: 'Scale',
-                  opacity: 'Opacity',
-                  marginX: 'Horizontal margin (px)',
-                  marginY: 'Vertical margin (px)',
-                }[name]
-              }
+    <section className="obs-panel" aria-labelledby="obs-look-title">
+      <div className="obs-look__layout">
+        <div className="obs-controls">
+          <Looks session={session} disabled={busy} />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              save(
+                OverlayPreferencesV2InputSchema.parse({
+                  expectedVersion: value.version,
+                  styles,
+                  streamDelaySeconds,
+                }),
+              );
+            }}
+          >
+            <div className="obs-sliders">
+              <label className="obs-slider">
+                <span className="obs-slider__row">
+                  <span>Size</span>
+                  <span className="obs-slider__value">{styles.scale.toFixed(2)}</span>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Size"
+                  min={0.25}
+                  max={2}
+                  step={0.05}
+                  disabled={busy}
+                  value={styles.scale}
+                  onChange={(e) => updateStyles({ ...styles, scale: e.target.valueAsNumber })}
+                />
+              </label>
+              <label className="obs-slider">
+                <span className="obs-slider__row">
+                  <span>Opacity</span>
+                  <span className="obs-slider__value">{styles.opacity.toFixed(2)}</span>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Opacity"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  disabled={busy}
+                  value={styles.opacity}
+                  onChange={(e) => updateStyles({ ...styles, opacity: e.target.valueAsNumber })}
+                />
+              </label>
+            </div>
+            <div className="obs-style-grid">
+              <label>
+                <span id="stream-delay-label">Stream delay (seconds)</span>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  max={30}
+                  step={1}
+                  aria-labelledby="stream-delay-label"
+                  aria-describedby="stream-delay-help"
+                  value={Number.isNaN(streamDelaySeconds) ? '' : streamDelaySeconds}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setReviewed(false);
+                    setStreamDelaySeconds(e.target.valueAsNumber);
+                  }}
+                />
+                <span id="stream-delay-help">How far behind your stream viewers are.</span>
+              </label>
+              <div className="obs-corners" role="group" aria-label="Corner">
+                {(
+                  [
+                    ['top_left', 'Top left'],
+                    ['top_right', 'Top right'],
+                    ['bottom_left', 'Bottom left'],
+                    ['bottom_right', 'Bottom right'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={'obs-corner' + (styles.position === id ? ' is-active' : '')}
+                    aria-pressed={styles.position === id}
+                    disabled={busy}
+                    onClick={() =>
+                      updateStyles({
+                        ...styles,
+                        position: id,
+                      })
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {(['marginX', 'marginY'] as const).map((name) => (
+                <label key={name}>
+                  {
+                    {
+                      marginX: 'Horizontal margin (px)',
+                      marginY: 'Vertical margin (px)',
+                    }[name]
+                  }
+                  <input
+                    type="number"
+                    required
+                    value={styles[name]}
+                    min={0}
+                    max={name === 'marginX' ? 1920 : 1080}
+                    step={1}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setReviewed(false);
+                      setStyles({ ...styles, [name]: e.target.valueAsNumber });
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+            <label className="obs-check">
               <input
-                type="number"
-                required
-                value={styles[name]}
-                min={name === 'scale' ? 0.25 : 0}
-                max={
-                  name === 'scale' ? 2 : name === 'opacity' ? 1 : name === 'marginX' ? 1920 : 1080
-                }
-                step={name === 'scale' || name === 'opacity' ? 0.05 : 1}
+                type="checkbox"
+                checked={reviewed}
                 disabled={busy}
-                onChange={(e) => {
-                  setReviewed(false);
-                  setStyles({ ...styles, [name]: e.target.valueAsNumber });
-                }}
+                onChange={(e) => setReviewed(e.target.checked)}
               />
+              Apply these settings to the current broadcast display.
             </label>
-          ))}
+            <Button type="submit" disabled={busy || !reviewed}>
+              Save display settings
+            </Button>
+          </form>
         </div>
-        <label className="obs-check">
-          <input
-            type="checkbox"
-            checked={reviewed}
-            disabled={busy}
-            onChange={(e) => setReviewed(e.target.checked)}
-          />
-          Apply these settings to the current broadcast display.
-        </label>
-        <Button type="submit" disabled={busy || !reviewed}>
-          Save display settings
-        </Button>
-      </form>
+        <StreamStage
+          preview={preview(value.template)}
+          styles={styles}
+          disabled={busy}
+          onChange={updateStyles}
+        />
+      </div>
     </section>
   );
 }

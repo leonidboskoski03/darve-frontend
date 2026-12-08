@@ -463,6 +463,44 @@ async function owner(page: Page, withDisplay = true) {
         return;
       }
     }
+    if (url.pathname === '/api/coins/account') {
+      await reply(
+        route,
+        envelope({
+          revision: 1,
+          balance: '0',
+          spendableBalance: '0',
+          state: 'synchronized',
+          redemptionAllowed: true,
+        }),
+      );
+      return;
+    }
+    if (['/api/templates', '/api/template-entitlements'].includes(url.pathname)) {
+      await reply(
+        route,
+        envelope({
+          templates: [
+            {
+              id: 'standalone',
+              displayName: 'Standalone',
+              assetVersion: 1,
+              available: true,
+              amount: '0',
+              priceRevision: 1,
+              owned: true,
+              ownershipState: 'owned',
+              palette: null,
+            },
+          ],
+        }),
+      );
+      return;
+    }
+    if (url.pathname === '/api/template-preferences') {
+      await reply(route, envelope(state.preferences.template));
+      return;
+    }
     if (url.pathname === '/api/challenges') {
       await reply(route, envelope({ items: [reportingChallenge()], nextCursor: null }));
       return;
@@ -588,7 +626,7 @@ async function owner(page: Page, withDisplay = true) {
       '/tests/fixtures/creator.html?view=obs' +
       (withDisplay ? '&displayId=' + displayId : ''),
   );
-  await expect(page.getByRole('heading', { name: 'OBS display', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design & position', exact: true })).toBeVisible();
   return state;
 }
 
@@ -596,13 +634,9 @@ test('synthetic OBS refresh with no owner display reads settings without creatin
   page,
 }) => {
   const state = await owner(page, false);
-  await expect(
-    page.getByRole('heading', { name: 'Position and appearance', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design & position', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Refresh display and settings' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Position and appearance', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design & position', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh display and settings' })).toBeEnabled();
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(state.issued).toBe(0);
@@ -705,7 +739,7 @@ test('synthetic OBS display changes cannot carry a checked selection review into
   await page.getByRole('checkbox', { name: /Show this selection/ }).check();
   state.issueDisplayId = foreignId;
   await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
+  await page.getByRole('button', { name: 'Create overlay URL' }).click();
   await expect(page.getByLabel('Private browser-source URL')).toHaveValue(new RegExp(foreignId));
   await expect(page.getByText('Current display: idle · version 1')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm display selection' })).toHaveCount(0);
@@ -727,7 +761,7 @@ test('synthetic OBS display changes cannot carry a checked selection review into
 test('OBS link remains blocked until reviewed and a 503 can be retried', async ({ page }) => {
   const state = await owner(page, false);
   state.issueFailure = 503;
-  const create = page.getByRole('button', { name: 'Create private OBS link' });
+  const create = page.getByRole('button', { name: 'Create overlay URL' });
   await expect(create).toBeDisabled();
   await expect(create).toHaveCSS('opacity', '0.45');
   await expect(page.getByText('Tick the box above to enable link creation.')).toBeVisible();
@@ -753,8 +787,8 @@ for (const failure of ['network', 500, 'malformed-503'] as const) {
   test(`OBS link creation stays locked after ${failure} and display refresh`, async ({ page }) => {
     const state = await owner(page, false);
     state.issueFailure = failure;
-    await page.getByText('Create a private OBS link to set up your first display.').waitFor();
-    const create = page.getByRole('button', { name: 'Create private OBS link' });
+    await page.getByText('Create an overlay URL to set up your first display.').waitFor();
+    const create = page.getByRole('button', { name: 'Create overlay URL' });
     await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
     await create.click();
     const warning = page
@@ -795,10 +829,10 @@ test('synthetic owner controls never issue on mount and require separate review 
   const state = await owner(page);
   expect(state.issued).toBe(0);
   await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
+  await page.getByRole('button', { name: 'Create overlay URL' }).click();
   await expect(page.getByLabel('Private browser-source URL')).toHaveValue(/#grant=/);
   expect(state.issued).toBe(1);
-  await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Create overlay URL' })).toBeDisabled();
   await page.getByRole('button', { name: 'Review for display' }).click();
   await expect(page.getByRole('button', { name: 'Confirm display selection' })).toBeDisabled();
   await page.getByRole('checkbox', { name: /Show this selection/ }).check();
@@ -828,7 +862,7 @@ test('synthetic private OBS access uses explicit Copy and Show controls without 
   );
   const state = await owner(page);
   await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
+  await page.getByRole('button', { name: 'Create overlay URL' }).click();
   await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Copy private OBS link' }).click();
   await expect(
@@ -863,7 +897,7 @@ test('synthetic blocked clipboard explains the visible private-link fallback wit
   );
   const state = await owner(page);
   await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
+  await page.getByRole('button', { name: 'Create overlay URL' }).click();
   await page.getByRole('button', { name: 'Copy private OBS link' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clipboard access is unavailable' }),
