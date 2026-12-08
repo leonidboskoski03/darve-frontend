@@ -28,6 +28,7 @@ export function BrowserSource({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const settingsId = useId();
+  const linkInputId = useId();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'unavailable'>('idle');
   const copyAttempt = useRef(0);
@@ -188,47 +189,9 @@ export function BrowserSource({
             ) : grant ? (
               <>
                 <div className="obs-link-field">
-                  <label className="ds-field">
-                    <span className="ds-field__label">OBS link</span>
-                    <input
-                      className="ds-input"
-                      type={showUrl ? 'text' : 'password'}
-                      autoComplete="off"
-                      readOnly
-                      value={grant.presentationUrl}
-                      onFocus={(event) => event.currentTarget.select()}
-                    />
+                  <label className="ds-field__label" htmlFor={linkInputId}>
+                    OBS link
                   </label>
-                  <Tooltip label={showUrl ? 'Hide private URL' : 'Show private URL'}>
-                    <Button
-                      tone="secondary"
-                      className="obs-link-icon"
-                      aria-label={showUrl ? 'Hide private link' : 'Show private link'}
-                      aria-pressed={showUrl}
-                      onClick={() => setShowUrl(!showUrl)}
-                    >
-                      {showUrl ? (
-                        <EyeOff size={18} aria-hidden="true" />
-                      ) : (
-                        <Eye size={18} aria-hidden="true" />
-                      )}
-                    </Button>
-                  </Tooltip>
-                </div>
-                <div className="obs-browser-actions obs-link-tools">
-                  <Button
-                    className="obs-copy-link"
-                    onClick={() => void copy(grant.presentationUrl)}
-                  >
-                    {copyState === 'copied' ? (
-                      <Check size={16} aria-hidden="true" />
-                    ) : (
-                      <Copy size={16} aria-hidden="true" />
-                    )}
-                    <span aria-live="polite">
-                      {copyState === 'copied' ? 'Copied' : 'Copy link'}
-                    </span>
-                  </Button>
                   <div
                     className="obs-link-settings"
                     onBlur={(event) => {
@@ -259,7 +222,7 @@ export function BrowserSource({
                       <div className="obs-link-settings__actions" id={settingsId}>
                         <Tooltip
                           label="Create a new URL and turn off this one. Update your OBS Browser Source."
-                          placement="bottom"
+                          placement="top"
                         >
                           <Button
                             tone="secondary"
@@ -269,7 +232,7 @@ export function BrowserSource({
                             <RefreshCw size={16} aria-hidden="true" /> Replace URL
                           </Button>
                         </Tooltip>
-                        <Tooltip label="Turn off this URL everywhere it’s used." placement="bottom">
+                        <Tooltip label="Turn off this URL everywhere it’s used." placement="top">
                           <Button
                             tone="danger"
                             disabled={blocked || Boolean(previousGrantId)}
@@ -281,6 +244,47 @@ export function BrowserSource({
                       </div>
                     )}
                   </div>
+                  <div className="obs-link-value">
+                    <input
+                      id={linkInputId}
+                      className="ds-input"
+                      type={showUrl ? 'text' : 'password'}
+                      autoComplete="off"
+                      readOnly
+                      value={grant.presentationUrl}
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                    <Tooltip label={showUrl ? 'Hide private URL' : 'Show private URL'}>
+                      <Button
+                        tone="secondary"
+                        className="obs-link-icon"
+                        aria-label={showUrl ? 'Hide private link' : 'Show private link'}
+                        aria-pressed={showUrl}
+                        onClick={() => setShowUrl(!showUrl)}
+                      >
+                        {showUrl ? (
+                          <EyeOff size={18} aria-hidden="true" />
+                        ) : (
+                          <Eye size={18} aria-hidden="true" />
+                        )}
+                      </Button>
+                    </Tooltip>
+                  </div>
+                </div>
+                <div className="obs-browser-actions obs-link-tools">
+                  <Button
+                    className="obs-copy-link"
+                    onClick={() => void copy(grant.presentationUrl)}
+                  >
+                    {copyState === 'copied' ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : (
+                      <Copy size={16} aria-hidden="true" />
+                    )}
+                    <span aria-live="polite">
+                      {copyState === 'copied' ? 'Copied' : 'Copy link'}
+                    </span>
+                  </Button>
                 </div>
                 {copyState === 'unavailable' && (
                   <p role="status">

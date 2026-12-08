@@ -86,3 +86,5 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Moved the URL and guide buttons below Opacity and placed a full-width Save button at the bottom. The URL dialog uses an icon to reveal the link, shows copy feedback on the button, and groups replacement and revocation under URL settings with tooltips.
 
 - The OBS link button issues a link on the first click and reopens that same link during the visit. Removed the setup guide from Overlay and simplified the Overlay and Shop headings.
+
+- Branded the native Size and Opacity sliders and aligned URL settings with the OBS link label. The Save button provides the success confirmation.

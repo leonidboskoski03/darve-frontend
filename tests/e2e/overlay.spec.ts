@@ -631,6 +631,7 @@ test('colour changes keep placement mounted and preserve an unsaved layout', asy
   const savedButton = page.getByRole('button', { name: 'Saved', exact: true });
   await expect(savedButton).toBeDisabled();
   await expect(savedButton.locator('svg.lucide-check')).toBeVisible();
+  await expect(page.getByText('Display settings confirmed.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Bottom right' }).click();
   await expect(save).toBeEnabled();
   await expect(savedButton).toHaveCount(0);
@@ -683,7 +684,7 @@ for (const failure of ['network', 500, 'malformed-503'] as const) {
     await dialog.getByRole('button', { name: 'Close dialog' }).click();
     await page.getByRole('button', { name: 'Top right' }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('Display settings confirmed.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
     await openUrl(page);
     await expect(warning).toBeVisible();
     await expect(create).toBeDisabled();
@@ -829,7 +830,7 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   const field = dialog.getByLabel('OBS link', { exact: true });
   await expect(field).toHaveAttribute('type', 'password');
   await expect(dialog).toHaveCSS('animation-name', 'none');
-  const [input, eye, copy, gear, title, close] = await Promise.all(
+  const [input, eye, copy, gear, title, close, linkLabel] = await Promise.all(
     [
       field,
       dialog.getByRole('button', { name: 'Show private link' }),
@@ -837,13 +838,15 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
       dialog.getByRole('button', { name: 'URL settings' }),
       dialog.getByRole('heading'),
       dialog.getByRole('button', { name: 'Close dialog' }),
+      dialog.getByText('OBS link', { exact: true }),
     ].map((element) => element.boundingBox()),
   );
   expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
   expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
-  expect(gear!.x - (copy!.x + copy!.width)).toBeCloseTo(8);
+  expect(gear!.x).toBeGreaterThan(linkLabel!.x + linkLabel!.width);
+  expect(gear!.y + gear!.height / 2).toBeCloseTo(linkLabel!.y + linkLabel!.height / 2);
   expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
-  expect(gear!.y).toBeCloseTo(copy!.y);
+  expect(gear!.y + gear!.height).toBeLessThan(input!.y);
   expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
   await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
   await expect(page.getByRole('button', { name: 'OBS link', exact: true })).toBeFocused();

@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentType, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { PageIntro } from '@/design-system/page-intro';
@@ -28,7 +28,6 @@ export function OverlaySettings({
   const [client] = useState(() => createOverlayOwner(session));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ error: unknown } | null>(null);
-  const [notice, setNotice] = useState('');
   const scope = session.getSnapshot().scope;
   const selection = useOverlaySelection(client, scope);
   const preferences = useQuery(
@@ -43,7 +42,6 @@ export function OverlaySettings({
     if (busy) return false;
     setBusy(true);
     setProblem(null);
-    setNotice('');
     try {
       await command();
       return !scope.signal.aborted;
@@ -96,7 +94,6 @@ export function OverlaySettings({
               } finally {
                 await preferences.refetch();
               }
-              setNotice('Display settings confirmed.');
             })
           }
         />
@@ -106,14 +103,12 @@ export function OverlaySettings({
           {overlayMessage(problem.error)}
         </p>
       )}
-      {notice && (
-        <p className="obs-toast" role="status">
-          {notice}
-        </p>
-      )}
     </div>
   );
 }
+
+const minimumScale = 0.25;
+const maximumScale = 2;
 
 function StyleForm({
   session,
@@ -213,8 +208,13 @@ function StyleForm({
                   <input
                     type="range"
                     aria-label="Size"
-                    min={0.25}
-                    max={2}
+                    min={minimumScale}
+                    max={maximumScale}
+                    style={
+                      {
+                        '--obs-range-fill': `${((styles.scale - minimumScale) / (maximumScale - minimumScale)) * 100}%`,
+                      } as CSSProperties
+                    }
                     step={0.05}
                     disabled={busy}
                     value={styles.scale}
@@ -234,6 +234,7 @@ function StyleForm({
                     step={0.05}
                     disabled={busy}
                     value={styles.opacity}
+                    style={{ '--obs-range-fill': `${styles.opacity * 100}%` } as CSSProperties}
                     onChange={(e) => updateDraft({ ...styles, opacity: e.target.valueAsNumber })}
                   />
                 </label>
