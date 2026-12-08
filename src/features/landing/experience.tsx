@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useMotionPreference } from '@/motion/use-motion-preference';
 import './experience.css';
 
@@ -9,6 +9,7 @@ const CHALLENGES = [
     goal: 300,
     pct: 80,
     deadline: '12 MIN LEFT',
+    seconds: 720,
   },
   {
     name: 'GET THE RONALDO 2002 HAIRCUT',
@@ -16,6 +17,7 @@ const CHALLENGES = [
     goal: 800,
     pct: 57.5,
     deadline: '24 MIN LEFT',
+    seconds: 1440,
   },
   {
     name: 'STREAM IN A DINOSAUR COSTUME',
@@ -23,11 +25,17 @@ const CHALLENGES = [
     goal: 150,
     pct: 60,
     deadline: '08 MIN LEFT',
+    seconds: 480,
   },
 ] as const;
 
 /** Concept 70 Experience — challenge select + illustrative OBS preview. Presentation only. */
-export function Experience() {
+export type DemoChallenge = { name: string; raised: number; goal: number; seconds: number };
+export function Experience({
+  OverlayDemo,
+}: {
+  OverlayDemo: ComponentType<{ challenge: DemoChallenge }>;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeChallenge, setActiveChallenge] = useState(0);
   const [demoLive, setDemoLive] = useState(false);
@@ -94,6 +102,7 @@ export function Experience() {
           <div className="dv64-game-scene">
             <div className="dv64-scene-grid" />
           </div>
+          <OverlayDemo challenge={selected} />
           <div className="dv64-overlay-mock" key={selected.name}>
             <div className="dv64-overlay-mock__top">
               <span className="dv64-overlay-mock__brand">DARVE</span>

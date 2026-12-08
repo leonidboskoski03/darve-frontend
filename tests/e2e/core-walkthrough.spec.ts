@@ -239,6 +239,19 @@ async function scenario(page: Page, accepted = false) {
       summary.recentActivity = { items: [], hasMore: false };
       return reply(route, envelope(summary));
     }
+    if (['/api/templates', '/api/template-entitlements'].includes(path))
+      return reply(route, envelope({ templates: [] }));
+    if (path === '/api/template-preferences')
+      return reply(
+        route,
+        envelope({
+          revision: 1,
+          templateId: 'standalone',
+          assetVersion: 1,
+          available: true,
+          renderer: { key: 'standalone', hash: null },
+        }),
+      );
     if (path === '/api/overlay-preferences')
       return reply(route, {
         schemaVersion: 2,
@@ -394,20 +407,20 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     ['Account', 'Account settings'],
     ['Connections', 'Your streaming accounts'],
     ['Payouts', 'Payout settings'],
-    ['Overlay', 'OBS display'],
+    ['Overlay', 'Design & position'],
     ['Collection', 'Start collection'],
     ['History', 'Challenge history'],
   ]) {
     await navigate(page, label, heading);
     await audit(page);
     if (label === 'Overlay')
-      await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Create overlay URL' })).toBeDisabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
     if (label === 'Setup guide') await page.goBack();
   }
   await signOut(page);
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
+  await expect(page.getByRole('heading', { level: 1, name: /LEGENDARY/ })).toBeVisible();
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);

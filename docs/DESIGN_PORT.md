@@ -14,23 +14,23 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 ## Batches
 
-| #   | Screen                                                    | Status               | Notes                                                                                      |
-| --- | --------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
-| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)    |
-| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces        |
-| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg       |
-| 3   | Workspace frame: menu, layout, session status, coin chip  | ✅ Done, review next | Grouped sidebar, account menu, phone tabs; workspace notifications for coins and support   |
-| 4   | Sign-in, account, connections                             | Sign-in reviewed     | Account and Connections redesigns remain open                                              |
-| 5   | Wizard (new 5-step onboarding)                            | ✅ Done, review next | Replaces the setup guide with the real creator wizard                                      |
-| 6   | Payout settings                                           | ⏳                   |                                                                                            |
-| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                               |
-| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                         |
-| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                            |
-| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                   |
-| 11  | OBS settings, OBS display, templates                      | 🟡 display card done | Founder card on every template (asset version 2); OBS settings and landing demo still open |
-| 12  | Coins and Shop                                            | 🟡 pages done        | Card checkout (D, Stripe sandbox only) done; family ownership (C) still open               |
-| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                    |
-| —   | Staff portal                                              | Later                | Separate plan                                                                              |
+| #   | Screen                                                    | Status               | Notes                                                                                    |
+| --- | --------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+| 0   | Design preview tool on `dev`                              | ✅ Done              | `tools/design`, `vite.design.config.ts`; port set by `DARVE_DESIGN_PORT` (default 5178)  |
+| 1   | Foundation: tokens, fonts, spacing, logo, base components | ✅ Done, review next | Founder palette, typography and shared controls apply to creator and staff surfaces      |
+| 2   | Landing and legal pages                                   | ✅ Done, review next | Compressed showcase video, illustrative quotes; legal texts as published on darve.gg     |
+| 3   | Workspace frame: menu, layout, session status, coin chip  | ✅ Done, review next | Grouped sidebar, account menu, phone tabs; workspace notifications for coins and support |
+| 4   | Sign-in, account, connections                             | Sign-in reviewed     | Account and Connections redesigns remain open                                            |
+| 5   | Wizard (new 5-step onboarding)                            | ✅ Done, review next | Replaces the setup guide with the real creator wizard                                    |
+| 6   | Payout settings                                           | ⏳                   |                                                                                          |
+| 7   | Viewer contribution page and receipts                     | ⏳                   | Most important for the pilot                                                             |
+| 8   | Collection (start and run a round)                        | ⏳                   | Conflict: keep newer round changes                                                       |
+| 9   | Review ideas and accept dialog                            | ⏳                   |                                                                                          |
+| 10  | Dashboard, reporting, past challenges                     | ⏳                   | Conflict: reporting period (backlog B43)                                                 |
+| 11  | OBS settings, OBS display, templates                      | ✅ Done, review next | Design and position, owned looks, private Browser Source URL, desktop landing demo       |
+| 12  | Coins and Shop                                            | 🟡 pages done        | Card checkout (D, Stripe sandbox only) done; family ownership (C) still open             |
+| 13  | Creator support                                           | ⏳                   | Conflict: keep Related context, paging and live updates                                  |
+| —   | Staff portal                                              | Later                | Separate plan                                                                            |
 
 ## Decision log
 
@@ -52,7 +52,7 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 - Ported the founder’s landing and public legal pages. The compressed showcase video went from 72.8 MB to 8.7 MB. Added Lenis 1.3.27 and preserved the reduced-motion experience.
 - Terms, Privacy and Safety keep the founder’s texts and dates unchanged: they match the documents already published on darve.gg (effective March 24, 2026). A draft notice was added first and removed after checking darve.gg. Labelled the streamer carousel “Illustrative examples.”
 - Checked the Twitch, YouTube and Kick links against dev. All three enter through `/authorize`, which offers the existing provider flows. Dev’s signed-in and OAuth return routes stay in place.
-- The landing’s interactive OBS sample: on phones it matches the founder (his small card). On desktop the founder iframes `/tests/fixtures/showcase.html`, which shows the real Darve Compact overlay but does not exist in a production build (it would be a broken frame on darve.gg). For now the small card is used at every width. **Open for batch 11:** render the real Darve Compact overlay inline on the landing at desktop widths (no test-fixture iframe), using the founder's overlay look ported in that batch.
+- The landing’s interactive OBS sample: on phones it matches the founder (his small card). On desktop the founder iframes `/tests/fixtures/showcase.html`, which shows the real Darve Compact overlay but does not exist in a production build (it would be a broken frame on darve.gg). Batch 11 renders Darve Compact inline above 720 px and retains the small card on phones.
 - Raised the “How it works” heading and timeline text contrast to pass the existing landing accessibility check.
 
 ### Batch 4+5 — sign-in and setup wizard
@@ -70,3 +70,11 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
   - Payouts shows the two founder buttons, which only **link an account the creator already has** (decision 2026-12-03). **Link Stripe account** goes straight to Stripe's sign-in for an existing account; **Link PayPal account** goes straight to PayPal after one consent tick box. Neither asks for a country: the backend records the country Stripe or PayPal reports. Creating a new account through Darve stays in payout settings. Connected accounts show _connected_; other states link to payout settings. **Skip for now** becomes **Continue** once an account is connected. The PayPal consent wording reuses the existing setup text; final wording is a founder/legal item.
   - The fee line says "A platform fee" instead of "10%" while the fee stays configurable.
   - Ready keeps the founder's tips. Its mobile panel says "dashboard" instead of the "Live tab" until the workspace frame (batch 3) lands. A chat-reading notice appears only when no connection can read chat.
+
+### Batch 11 — OBS settings and landing preview (2026-12-08)
+
+- Used the founder's Design & position layout, with a draggable stream preview, corner shortcuts, size and opacity sliders, and the Browser Source setup steps. Kept the versioned display selection and layout saves, stream delay, and editable margins for keyboard placement.
+- The Style and Colour controls use the same catalogue, ownership and supported-template checks as the Shop. Browser Source access uses the existing explicit issue, copy, reveal and revoke flows. The display lookup only establishes whether a display exists.
+- Reused the registered founder card and its production renderer in the stream placement preview and the inline desktop landing demo. Kept the renderer's title and contributor overflow fixes and all approved asset hashes. The landing demo uses synthetic challenge data and production components.
+- The design menu offers Overlay and Overlay · First setup. Use 5178 for the founder and 5179 for this port.
+- Local verification passed: dev gate, 34 architecture cases, acceptance build, and all 114 Playwright cases in the overlay, landing and affected core walkthrough specs. Side-by-side preview confirmed the placement canvas, owned colour selection, drag and first setup. Founder review and a native OBS smoke test remain open.

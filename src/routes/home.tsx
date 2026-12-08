@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Landing } from '@/features/landing/index';
+import { LandingOverlay } from './landing-overlay';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { LoadingState } from '@/design-system/loading-state';
 import {
@@ -14,7 +15,7 @@ export function PublicHome() {
   useEffect(() => {
     document.title = 'Darve · Make Your Stream Legendary';
   }, []);
-  return <Landing connectHref="/authorize" />;
+  return <Landing connectHref="/authorize" OverlayDemo={LandingOverlay} />;
 }
 
 function SignedInEntry() {

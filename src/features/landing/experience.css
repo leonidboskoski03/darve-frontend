@@ -534,3 +534,29 @@
     animation: none;
   }
 }
+.dv64-overlay-inline {
+  display: none;
+}
+
+@media (min-width: 721px) {
+  .dv64-overlay-inline {
+    position: absolute;
+    right: 3%;
+    bottom: 5%;
+    z-index: 3;
+    display: block;
+    width: min(760px, 94%);
+    aspect-ratio: 960 / 236;
+    pointer-events: none;
+  }
+
+  .dv64-overlay-inline__card {
+    width: 960px;
+    height: 236px;
+    transform-origin: top left;
+  }
+
+  .dv64-demo-stage .dv64-overlay-mock {
+    display: none;
+  }
+}
