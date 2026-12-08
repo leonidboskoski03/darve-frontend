@@ -113,6 +113,7 @@ export {
   OverlayBootstrapResponseSchema,
   OverlayIssueInputSchema,
   OverlayGrantIssuedResponseSchema,
+  OverlayCurrentGrantResponseSchema,
   OverlaySelectionInputSchema,
   OverlaySelectionResponseSchema,
   CurrentOverlaySelectionResponseSchema,
