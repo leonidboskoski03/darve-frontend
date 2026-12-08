@@ -91,4 +91,4 @@ Both previews need no backend. Pick a screen or situation in **Design states** (
 
 - A single gear beside Save opens the OBS link dialog. View, replace and revoke sit beside the URL, and Copy stays below it. Replacement and revocation still require confirmation.
 
-- Removed the standalone Revoke icon. Replace now opens a compact confirmation within the link dialog and still revokes the prior URL after issuing a new one.
+- Removed the standalone Revoke icon. Replace opens a compact Yes/No confirmation without moving or resizing the link dialog and still revokes the prior URL after issuing a new one.

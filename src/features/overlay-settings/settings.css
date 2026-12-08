@@ -561,6 +561,7 @@
 }
 
 .obs-link-tools {
+  position: relative;
   margin-block-start: var(--space-2);
 }
 
@@ -571,25 +572,38 @@
 }
 
 .obs-replacement-confirm {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 0;
+  inset-block-end: 0;
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  gap: var(--space-1);
+  width: 9rem;
+  padding: var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
 }
 
 .obs-replacement-confirm h3 {
   margin: 0;
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
   font-weight: 650;
 }
 
 .obs-replacement-confirm p {
   color: var(--color-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 .obs-replacement-confirm .obs-browser-actions {
   margin-block-start: var(--space-1);
+}
+
+.obs-replacement-confirm .ds-control {
+  flex: 1;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
 }

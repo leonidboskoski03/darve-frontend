@@ -695,6 +695,7 @@ for (const failure of ['network', 500, 'malformed-503'] as const) {
 test('replacement preserves access on issue failure and retries revocation of the previous URL independently', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const state = await owner(page);
   const dialog = await openUrl(page);
   const field = dialog.getByLabel('OBS link', { exact: true });
@@ -705,15 +706,18 @@ test('replacement preserves access on issue failure and retries revocation of th
   await expect(
     dialog.getByRole('tooltip', { name: 'Get a new link and disable this one.' }),
   ).toBeVisible();
+  const before = await dialog.boundingBox();
   await replace.click();
-  const confirmation = dialog.getByRole('region', { name: 'Replace OBS link?' });
-  const confirm = confirmation.getByRole('button', { name: 'Replace link' });
-  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  const confirmation = dialog.getByRole('region', { name: 'Replace link?' });
+  const confirm = confirmation.getByRole('button', { name: 'Yes' });
+  await expect(confirmation.getByRole('button', { name: 'No' })).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(before);
   await expect(field).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
-  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await confirmation.getByRole('button', { name: 'No' }).click();
   await expect(confirmation).toHaveCount(0);
   await expect(replace).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(before);
   expect(state.issuedIds).toHaveLength(1);
   await replace.click();
   state.issueFailure = 503;

@@ -202,37 +202,38 @@ export function BrowserSource({
                       <Copy size={16} aria-hidden="true" />
                     )}
                   </Button>
+                  {confirmReplacement && (
+                    <section
+                      className="obs-replacement-confirm"
+                      aria-labelledby={confirmationId + '-title'}
+                      id={confirmationId}
+                    >
+                      <h3 id={confirmationId + '-title'}>Replace link?</h3>
+                      <p>The old link will stop working.</p>
+
+                      <div className="obs-browser-actions">
+                        <Button
+                          ref={focusCancel}
+                          tone="secondary"
+                          disabled={busy}
+                          onClick={() => {
+                            setConfirmReplacement(false);
+                            replaceTrigger.current?.focus();
+                          }}
+                        >
+                          No
+                        </Button>
+                        <Button
+                          busy={busy}
+                          disabled={blocked || issueLocked}
+                          onClick={() => void issue()}
+                        >
+                          Yes
+                        </Button>
+                      </div>
+                    </section>
+                  )}
                 </div>
-                {confirmReplacement && (
-                  <section
-                    className="obs-replacement-confirm"
-                    aria-labelledby={confirmationId + '-title'}
-                    id={confirmationId}
-                  >
-                    <h3 id={confirmationId + '-title'}>Replace OBS link?</h3>
-                    <p>The old link will stop working. Paste the new link into OBS.</p>
-                    <div className="obs-browser-actions">
-                      <Button
-                        ref={focusCancel}
-                        tone="secondary"
-                        disabled={busy}
-                        onClick={() => {
-                          setConfirmReplacement(false);
-                          replaceTrigger.current?.focus();
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        busy={busy}
-                        disabled={blocked || issueLocked}
-                        onClick={() => void issue()}
-                      >
-                        Replace link
-                      </Button>
-                    </div>
-                  </section>
-                )}
                 {copyState === 'unavailable' && (
                   <p role="status">
                     Clipboard access is unavailable. Show the private link and copy it manually.
