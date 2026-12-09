@@ -9,9 +9,9 @@ describe('receiving error copy', () => {
     expect(receivingMessage(limited, true)).toBe('Too many attempts — wait a minute.');
     expect(receivingMessage(limited)).toBe('Too many attempts — wait a minute.');
   });
-  it('points a PayPal setup session conflict to Start over in the card', () => {
+  it('points a PayPal setup session conflict to Start again in the card', () => {
     const conflict = new ReceivingError(failure('http', 'SETUP_SESSION_MISMATCH', 409));
-    expect(receivingMessage(conflict, true)).toContain('open More actions and choose Start over');
+    expect(receivingMessage(conflict, true)).toContain('Press Start again on the PayPal card');
   });
   it('explains a PayPal account that already receives for another Darve account', () => {
     const owned = new ReceivingError(failure('http', 'ACCOUNT_IN_USE', 409));
