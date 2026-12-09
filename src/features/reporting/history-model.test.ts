@@ -3,7 +3,7 @@ import { HISTORY_PAGE_SIZE, pastStatus, timeToGoal } from './history-model';
 
 describe('history model', () => {
   it('shows seven challenges per page', () => {
-    expect(HISTORY_PAGE_SIZE).toBe(7);
+    expect(HISTORY_PAGE_SIZE).toBe(5);
   });
 
   it('labels past challenges by performance first, then funding', () => {

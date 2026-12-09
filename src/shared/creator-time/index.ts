@@ -10,6 +10,17 @@ export function creatorTime(value: string, timeZone?: string) {
   }).format(new Date(value));
 }
 
+/** Date and time in the viewer's own zone, without the zone name (e.g. 'Dec 7, 2026, 4:16 PM'). */
+export function localTime(value: string) {
+  return new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value));
+}
+
 /** 'just now', '2 min ago', '3 h ago', '2 days ago'. */
 export function timeAgo(then: number, now: number) {
   const seconds = Math.max(0, Math.round((now - then) / 1000));

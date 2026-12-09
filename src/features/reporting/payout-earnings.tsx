@@ -16,10 +16,14 @@ function Term({ children, tip }: { children: string; tip: string }) {
   );
 }
 
-const sum = (...values: (string | null)[]) =>
-  values.reduce((total, value) => total + (value ? BigInt(value) : 0n), 0n).toString();
+/** Gross minor units per payment, rounded to the nearest minor unit. */
+function averageMinor(gross: string, count: number) {
+  const total = BigInt(gross);
+  const n = BigInt(count);
+  return ((total * 2n + n) / (2n * n)).toString();
+}
 
-/** All-time contributions from the dashboard summary, one row per currency. */
+/** All-time contributions from the dashboard summary, one currency at a time. */
 export function PayoutEarnings({
   session,
   scope,
@@ -98,9 +102,13 @@ export function PayoutEarnings({
           </div>
           <div className="payout-earnings__tile">
             <dt>
-              <Term tip="Payments returned to viewers or reversed by their bank.">Refunded</Term>
+              <Term tip="What one viewer payment brings in on average.">Average contribution</Term>
             </dt>
-            <dd>{moneyDisplay(sum(row.refundedGross, row.reversedGross), row.currency)}</dd>
+            <dd>
+              {row.paymentCount > 0
+                ? moneyDisplay(averageMinor(row.grossContributions, row.paymentCount), row.currency)
+                : '—'}
+            </dd>
           </div>
         </dl>
       )}

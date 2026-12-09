@@ -3,7 +3,8 @@ import { useEffect, useMemo } from 'react';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { moneyDisplay } from '@/design-system/money-display';
-import { createReportingClient, reportTime } from '@/services/reporting/index';
+import { createReportingClient } from '@/services/reporting/index';
+import { localTime } from '@/shared/creator-time';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { useChallengePages } from './challenge-pages';
 import { HISTORY_PAGE_SIZE, pastStatus } from './history-model';
@@ -199,7 +200,7 @@ export function History({
                           </span>
                           <span className="challenges-board__past-copy">
                             <span className="challenges-board__past-title">
-                              <strong>{title}</strong>
+                              <strong title={title}>{title}</strong>
                               <span
                                 className={
                                   'challenges-board__past-badge challenges-board__past-badge--' +
@@ -211,7 +212,7 @@ export function History({
                             </span>
                             <span className="challenges-board__past-meta">
                               {author}
-                              {item.acceptedAt ? ` · ${reportTime(item.acceptedAt)}` : ''}
+                              {item.acceptedAt ? ` · ${localTime(item.acceptedAt)}` : ''}
                             </span>
                             <span className="challenges-board__past-goal">
                               <span

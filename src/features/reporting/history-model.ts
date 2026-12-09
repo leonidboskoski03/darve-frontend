@@ -1,7 +1,7 @@
 import { fundingLabel } from '@/services/reporting/index';
 
 /** Past challenges shown per page. */
-export const HISTORY_PAGE_SIZE = 7;
+export const HISTORY_PAGE_SIZE = 5;
 
 export function pastStatus(item: {
   funding: { state: 'pending' | 'funded' | 'unsuccessful' };
