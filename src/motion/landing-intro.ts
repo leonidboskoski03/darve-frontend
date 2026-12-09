@@ -116,6 +116,21 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
             return { x: box.left - base.left, y: box.top - base.top };
           },
         },
+        // The headline stays put and is cut along the liquid's edge as the wave climbs
+        // through it, so the wave alone wipes it away.
+        (edge) => {
+          const box = canvas.getBoundingClientRect();
+          const own = content.getBoundingClientRect();
+          const dx = own.left - box.left;
+          const dy = box.top - own.top;
+          const width = own.width;
+          const points = [`${-0.25 * width}px -100vh`, `${1.25 * width}px -100vh`];
+          for (let i = 32; i >= 0; i -= 1) {
+            const x = -0.25 * width + (1.5 * width * i) / 32;
+            points.push(`${x.toFixed(1)}px ${(edge(x + dx) + dy).toFixed(1)}px`);
+          }
+          content.style.clipPath = `polygon(${points.join(', ')})`;
+        },
       )
     : null;
   if (curtain) cleanups.push(() => curtain.dispose());
@@ -127,10 +142,10 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
     // The demo exists only once the wave starts moving; until then the grid stays live.
     reveal.style.visibility = p > 0 ? 'visible' : 'hidden';
     curtain?.set(p, Math.sin(Math.min(1, p) * Math.PI));
-    // The headline lifts away and fades as the wave climbs toward it.
-    // (gone before the crest reaches it, so it never hangs over the uncovered demo).
-    const lift = gsap.parseEase('power1.in')(gsap.utils.clamp(0, 1, (p - 0.03) / 0.37));
-    gsap.set(content, { y: -lift * innerHeight * 0.3, autoAlpha: 1 - lift });
+    // At rest the headline is whole, and once the wave has passed it is gone; in between
+    // the curtain cuts it frame by frame.
+    if (p <= 0) content.style.removeProperty('clip-path');
+    else if (p >= 1) content.style.clipPath = 'inset(0 0 100% 0)';
   };
   let chase: gsap.core.Tween | null = null;
   // The wave only follows the scroll once the headline has played (or the scroll has gone
@@ -164,6 +179,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   cleanups.push(() => {
     chase?.kill();
     reveal.style.removeProperty('visibility');
+    content.style.removeProperty('clip-path');
   });
 
   // The demo leaves as the section scrolls out.

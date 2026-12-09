@@ -47,34 +47,17 @@ const fragment = /* glsl */ `
   uniform vec3 uGlow;
   uniform vec3 uLip;
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
-  }
-
-  float fbm(vec2 p) {
-    return noise(p) * 0.6 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 7.1) * 0.1;
-  }
-
   // Height of the liquid edge (in pixels) along x: warped swells plus travelling waves.
+  // Built from sines only, so the edgeAt helper below draws exactly the same line on the CPU.
   float edgeAt(float x, float t) {
     float u = x / 420.0;
-    vec2 q = vec2(fbm(vec2(u * 1.3 + t * 0.12, t * 0.07)), fbm(vec2(u * 1.1 - t * 0.09, 4.0)));
-    float swell = fbm(vec2(u * 1.6, t * 0.1) + q * 1.8) - 0.5;
-    float waves = sin(u * 5.2 + t * 1.3) * 0.35 + sin(u * 11.0 - t * 1.9 + q.x * 3.0) * 0.15;
-    return (swell * 1.4 + waves) * 70.0;
+    float qx = sin(u * 1.7 + t * 0.35) * 0.6 + sin(u * 0.83 - t * 0.22 + 1.3) * 0.4;
+    float qy = sin(u * 1.13 - t * 0.28 + 2.1) * 0.5 + sin(u * 2.31 + t * 0.17) * 0.5;
+    float swell = sin(u * 1.6 + qx * 1.8 + t * 0.3) * 0.5
+      + sin(u * 0.71 + qy * 1.5 - t * 0.21 + 0.7) * 0.35
+      + sin(u * 3.7 + qx - t * 0.4) * 0.15;
+    float waves = sin(u * 5.2 + t * 1.3) * 0.35 + sin(u * 11.0 - t * 1.9 + qx * 3.0) * 0.15;
+    return (swell * 0.9 + waves) * 70.0;
   }
 
   vec3 grid(vec2 px) {
@@ -124,6 +107,19 @@ const fragment = /* glsl */ `
   }
 `;
 
+/** The shader's `edgeAt`, for clipping DOM content to the same line. */
+function edgeAt(x: number, t: number) {
+  const u = x / 420;
+  const qx = Math.sin(u * 1.7 + t * 0.35) * 0.6 + Math.sin(u * 0.83 - t * 0.22 + 1.3) * 0.4;
+  const qy = Math.sin(u * 1.13 - t * 0.28 + 2.1) * 0.5 + Math.sin(u * 2.31 + t * 0.17) * 0.5;
+  const swell =
+    Math.sin(u * 1.6 + qx * 1.8 + t * 0.3) * 0.5 +
+    Math.sin(u * 0.71 + qy * 1.5 - t * 0.21 + 0.7) * 0.35 +
+    Math.sin(u * 3.7 + qx - t * 0.4) * 0.15;
+  const waves = Math.sin(u * 5.2 + t * 1.3) * 0.35 + Math.sin(u * 11 - t * 1.9 + qx * 3) * 0.15;
+  return (swell * 0.9 + waves) * 70;
+}
+
 export type RevealCurtain = {
   /**
    * `progress` 0 = hidden (nothing to cover yet), just above 0 = the whole screen
@@ -138,6 +134,11 @@ export function createRevealCurtain(
   colours: { bg: string; glow: string; lip: string },
   /** A background grid to continue under the curtain: cell size and the canvas's offset in it. */
   grid?: { cell: number; offset: () => { x: number; y: number } },
+  /**
+   * Called on every drawn frame with the edge's height (canvas pixels from the top) at a
+   * canvas x, so content laid over the curtain can be cut along the very same line.
+   */
+  onFrame?: (edge: (x: number) => number) => void,
 ): RevealCurtain | null {
   let renderer: WebGLRenderer;
   try {
@@ -194,6 +195,11 @@ export function createRevealCurtain(
     const offset = grid?.offset();
     if (offset) uniforms.uOffset.value.set(offset.x, offset.y);
     renderer.render(scene, camera);
+    onFrame?.(
+      (x) =>
+        uniforms.uEdge.value * uniforms.uSize.value.y +
+        edgeAt(x, uniforms.uTime.value) * uniforms.uWave.value,
+    );
   };
 
   // The waves keep moving only while the edge is on its way.
