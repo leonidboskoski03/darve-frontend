@@ -20,11 +20,11 @@ function srgb(css: string) {
 }
 
 /**
- * A liquid curtain in the page's own colour laid over a section. Its top edge is a
- * domain-warped wave with a glossy lip; under it the page's grid is bent like seen through
- * water, straightening with depth; above it a couple of faint ripples run over what was
- * just uncovered. Moving the edge down uncovers the section. Presentation only, driven by
- * scroll through `set`.
+ * A liquid curtain in the page's own colour filling a screen. Its bottom edge is a
+ * domain-warped wave with a glossy lip; inside it the page's grid is bent like seen through
+ * water, straightening with distance; below it a couple of faint ripples run over what was
+ * just uncovered. As it is pulled up the wave climbs the screen and uncovers what lies
+ * beneath. Presentation only, driven by scroll through `set`.
  */
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -88,9 +88,9 @@ const fragment = /* glsl */ `
     vec2 page = local + uOffset;
     float t = uTime;
     float edge = uEdge * uSize.y + edgeAt(local.x, t) * uWave;
-    float depth = local.y - edge;
+    float depth = edge - local.y;
 
-    // Above the edge: uncovered, apart from faint ripples running up over the content.
+    // Below the edge: uncovered, apart from faint ripples running over the content.
     if (depth < 0.0) {
       float above = -depth;
       if (above > 220.0 || uWave <= 0.0) discard;
@@ -126,10 +126,10 @@ const fragment = /* glsl */ `
 
 export type RevealCurtain = {
   /**
-   * `edge` is how far down the section the curtain has been pulled (0 = covers all,
-   * 1 = gone); `wave` (0–1) scales the waves and ripples (0 = flat and still).
+   * `progress` 0 = hidden (nothing to cover yet), just above 0 = the whole screen
+   * covered, 1 = wiped away; `wave` (0–1) scales the waves and ripples.
    */
-  set: (edge: number, wave: number) => void;
+  set: (progress: number, wave: number) => void;
   dispose: () => void;
 };
 
@@ -188,11 +188,11 @@ export function createRevealCurtain(
     fitted = key;
     renderer.setSize(width, height, false);
     uniforms.uSize.value.set(width, height);
-    const offset = grid?.offset();
-    if (offset) uniforms.uOffset.value.set(offset.x, offset.y);
   };
   const render = () => {
     fit();
+    const offset = grid?.offset();
+    if (offset) uniforms.uOffset.value.set(offset.x, offset.y);
     renderer.render(scene, camera);
   };
 
@@ -211,16 +211,15 @@ export function createRevealCurtain(
 
   let state = '';
   return {
-    set(edge, wave) {
-      const done = edge >= 1;
-      const next = done ? 'done' : edge <= 0 && wave <= 0 ? 'closed' : 'moving';
-      uniforms.uEdge.value = edge;
+    set(progress, wave) {
+      const next = progress >= 1 ? 'done' : progress <= 0 ? 'idle' : 'moving';
+      // The edge starts below the screen (waves included) and ends above it.
+      uniforms.uEdge.value = 1.12 - progress * 1.3;
       uniforms.uWave.value = wave;
       if (next === state && next !== 'moving') return;
       state = next;
-      canvas.style.visibility = done ? 'hidden' : 'visible';
+      canvas.style.visibility = next === 'moving' ? 'visible' : 'hidden';
       setTicking(next === 'moving');
-      if (next === 'closed') render();
     },
     dispose() {
       setTicking(false);

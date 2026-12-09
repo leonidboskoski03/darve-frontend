@@ -1166,8 +1166,27 @@
   padding-bottom: 0.04em;
 }
 
-.dv65-line > span {
+/* Every word (and U, N) sits in its own mask so it can rise in or drop out of it. */
+.dv67-w,
+.dv67-l,
+.dv65-un,
+.dv65-written,
+.dv67-big {
   display: inline-block;
+}
+
+.dv67-w > span,
+.dv67-l > span {
+  display: inline-block;
+}
+
+.experience[data-staged] .dv67-w,
+.experience[data-staged] .dv67-l {
+  overflow: hidden;
+  vertical-align: bottom;
+  /* Room for the glyphs' overshoot inside the mask. */
+  padding-block: 0.02em 0.06em;
+  margin-block: -0.02em -0.06em;
 }
 
 .dv65-headline em {
@@ -1200,47 +1219,46 @@
   stroke-linejoin: round;
 }
 
-/* "UN" leaves through its own mask (motion on); "is" and "written." then close in. */
-.dv65-un,
-.dv65-is,
-.dv65-written {
-  display: inline-block;
-}
-
-.experience[data-staged] .dv65-un {
-  overflow: hidden;
-  vertical-align: bottom;
-}
-
-.dv65-un > span {
-  display: inline-block;
-}
-
-/* Staged (motion on): the headline holds mid-screen while the demo rises over it. */
+/*
+ * Staged (motion on): the headline screen and the demo pin together, the headline on top.
+ * The demo stays hidden until a wave wipes the headline screen away; the spacer is the
+ * scroll that wipe (and a moment after it) takes.
+ */
 .experience[data-staged] {
-  --dv65-hold: 110vh;
-  /* Puts the demo's top ~26% down the screen when the headline is done shrinking. */
-  --dv65-overlap: 74vh;
+  --dv65-hold: 150vh;
 }
 
-.experience[data-staged] .dv65-intro {
-  height: calc(100vh + var(--dv65-hold));
+.dv67-scene {
+  position: relative;
 }
 
 .experience[data-staged] .dv65-intro__stage {
   position: sticky;
   top: 0;
+  z-index: 3;
   height: 100vh;
   min-height: 0;
+  margin-bottom: -100vh;
   padding: 0;
+  pointer-events: none;
 }
 
-.experience[data-staged] .dv65-line {
-  overflow: hidden;
+.experience[data-staged] .dv65-intro__content {
+  position: relative;
+  z-index: 1;
 }
 
 .experience[data-staged] .dv65-reveal {
-  margin-top: calc(-1 * var(--dv65-overlap));
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  padding-top: 9vh;
+  box-sizing: border-box;
+  visibility: hidden;
+}
+
+.experience[data-staged] .dv67-hold {
+  height: var(--dv65-hold);
 }
 
 .dv65-reveal {
@@ -1250,17 +1268,18 @@
 
 .dv65-curtain {
   position: absolute;
-  /* Full section width, so its sides never show as a seam. */
-  inset: -2px calc(-1 * var(--page-gutter)) 0;
-  width: calc(100% + 2 * var(--page-gutter));
-  z-index: 5;
+  /* The whole screen, edge to edge of the section, so its sides never show a seam. */
+  inset: 0 calc(-1 * var(--page-gutter));
+  z-index: 0;
   display: none;
-  height: calc(100% + 2px);
+  width: calc(100% + 2 * var(--page-gutter));
+  height: 100%;
   pointer-events: none;
 }
 
 .experience[data-staged] .dv65-curtain {
   display: block;
+  visibility: hidden;
 }
 
 /* The small heading of the revealed demo. */
@@ -1338,8 +1357,7 @@
 
 @media (max-width: 720px) {
   .experience[data-staged] {
-    --dv65-hold: 80vh;
-    --dv65-overlap: 78vh;
+    --dv65-hold: 115vh;
   }
 
   .experience .challenge,
