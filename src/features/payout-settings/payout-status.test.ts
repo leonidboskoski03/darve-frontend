@@ -4,8 +4,8 @@ import {
   countryName,
   payoutOverview,
   providerSteps,
-  timeLeft,
-  validityLeft,
+  timeAgo,
+  linked,
   type ProviderReading,
 } from './payout-status';
 
@@ -76,16 +76,20 @@ describe('payout status', () => {
     ).toBe('danger');
   });
 
-  it('measures how much verification time is left', () => {
-    const observed = '2026-12-09T18:00:00Z';
-    const until = '2026-12-09T18:10:00Z';
-    const deadline = Date.parse(until);
-    expect(validityLeft(observed, until, deadline, deadline - 300_000)).toBeCloseTo(0.5);
-    expect(validityLeft(observed, until, deadline, deadline + 1)).toBe(0);
-    expect(validityLeft(null, until, deadline, deadline)).toBeNull();
-    expect(timeLeft(30_000)).toBe('under a minute');
-    expect(timeLeft(9 * 60_000 + 5_000)).toBe('9 min');
-    expect(timeLeft(65 * 60_000)).toBe('1 h 5 min');
+  it('says how long ago the provider was checked', () => {
+    const now = Date.parse('2026-12-09T20:00:00Z');
+    expect(timeAgo(now - 10_000, now)).toBe('just now');
+    expect(timeAgo(now - 2 * 60_000, now)).toBe('2 min ago');
+    expect(timeAgo(now - 3 * 3_600_000, now)).toBe('3 h ago');
+    expect(timeAgo(now - 26 * 3_600_000, now)).toBe('yesterday');
+    expect(timeAgo(now + 5_000, now)).toBe('just now');
+  });
+
+  it('treats any provider connection as linked', () => {
+    expect(linked('pending')).toBe(true);
+    expect(linked('ready')).toBe(true);
+    expect(linked('revoked')).toBe(false);
+    expect(linked('not_connected')).toBe(false);
   });
 
   it('names countries', () => {

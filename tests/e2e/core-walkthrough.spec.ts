@@ -580,7 +580,11 @@ test('payout shows connected accounts, checks expired verification and explains 
   await expect(stripe.getByRole('button', { name: 'Continue Stripe onboarding' })).toBeVisible();
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Connected', { exact: true })).toBeVisible();
-  await expect(paypal.getByText('Last checked', { exact: true })).toBeVisible();
+  await expect(paypal.getByText(/Checked with PayPal/)).toBeVisible();
+  await expect(paypal.getByRole('link', { name: /Open PayPal/ })).toHaveAttribute(
+    'target',
+    '_blank',
+  );
   await expect.poll(() => state.mutations).toEqual(['POST /api/payment-accounts/paypal/refresh']);
   await paypal.getByRole('button', { name: 'Verify PayPal again' }).click();
   await expect(paypal.getByRole('alert')).toContainText('Too many attempts — wait a minute.');

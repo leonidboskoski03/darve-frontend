@@ -110,27 +110,27 @@ export function payoutOverview(readings: ProviderReading[]): Overview | null {
   };
 }
 
-/** Share of the verification window still left, 0–1, for the validity meter. */
-export function validityLeft(
-  observedAt: string | null,
-  validUntil: string | null,
-  deadline: number | null,
-  now: number,
-) {
-  if (!observedAt || !validUntil || deadline === null) return null;
-  const span = Date.parse(validUntil) - Date.parse(observedAt);
-  if (!Number.isFinite(span) || span <= 0) return null;
-  return Math.min(1, Math.max(0, (deadline - now) / span));
+/** A connection exists with the provider (whatever its verification state). */
+export function linked(state: Status['state']) {
+  return !disconnected(state);
 }
 
-/** "12 min", "1 h 5 min", "under a minute". */
-export function timeLeft(ms: number) {
-  if (ms < 60_000) return 'under a minute';
-  const minutes = Math.floor(ms / 60_000);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+/** Each provider's own dashboard, in test mode while receiving runs in the test environment. */
+export const providerDashboard = {
+  stripe: 'https://dashboard.stripe.com/test/dashboard',
+  paypal: 'https://www.sandbox.paypal.com/myaccount/summary',
+} as const;
+
+/** 'just now', '2 min ago', '3 h ago', '2 days ago'. */
+export function timeAgo(then: number, now: number) {
+  const seconds = Math.max(0, Math.round((now - then) / 1000));
+  if (!Number.isFinite(seconds) || seconds < 45) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
 const regions =

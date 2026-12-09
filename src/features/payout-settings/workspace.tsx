@@ -5,6 +5,7 @@ import {
   Check,
   CircleAlert,
   CircleCheck,
+  ExternalLink,
   FlaskConical,
   Info,
   Lock,
@@ -15,6 +16,7 @@ import {
 import { Badge, type BadgeTone } from '@/design-system/badge';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
 import { Tooltip } from '@/design-system/tooltip';
+import { controlStyles } from '@/design-system/control-styles';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import type { CreatorSession } from '@/services/creator-session/index';
@@ -34,11 +36,12 @@ import {
 } from './model';
 import {
   countryName,
+  linked,
   payoutOverview,
+  providerDashboard,
   providerSteps,
   receivingReady,
-  timeLeft,
-  validityLeft,
+  timeAgo,
 } from './payout-status';
 import { SetupReview } from './setup';
 import { stripeReturnNotice } from './stripe-return';
@@ -79,50 +82,19 @@ export function InfoTip({ topic, label }: { topic: string; label: string }) {
   );
 }
 
-/** How much of the provider's confirmation is still current, as a draining bar. */
-function ValidityMeter({
-  observedAt,
-  validUntil,
-  deadline,
-  expired,
-}: {
-  observedAt: string | null;
-  validUntil: string | null;
-  deadline: number | null;
-  expired: boolean;
-}) {
+/** "2 min ago", kept current; the exact time shows on hover or focus. */
+function CheckedAgo({ at }: { at: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (deadline === null || expired) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
-  }, [deadline, expired]);
-  const left = expired ? 0 : validityLeft(observedAt, validUntil, deadline, now);
-  if (left === null) return null;
-  const low = left < 0.2;
+  }, []);
   return (
-    <div className="payout-validity" data-low={low || expired ? 'true' : undefined}>
-      <div className="payout-validity__text">
-        <span>
-          Verification{' '}
-          <InfoTip
-            topic="verification"
-            label="Darve asks the provider to confirm receiving and trusts that answer for a limited time. When it runs out, Darve checks again."
-          />
-        </span>
-        <span>
-          {expired || deadline === null
-            ? 'Expired'
-            : `Valid for ${timeLeft(Math.max(0, deadline - now))}`}
-        </span>
-      </div>
-      <span className="payout-validity__track" aria-hidden="true">
-        <span
-          className="payout-validity__fill"
-          style={{ transform: `scaleX(${left.toFixed(3)})` }}
-        />
-      </span>
-    </div>
+    <Tooltip label={creatorTime(at)}>
+      <time dateTime={at} tabIndex={0} className="payout-linked__time">
+        {timeAgo(Date.parse(at), now)}
+      </time>
+    </Tooltip>
   );
 }
 
@@ -238,6 +210,7 @@ function ProviderCard({
         : state === 'unconfigured'
           ? 'danger'
           : 'warning';
+  const receivingOk = !!shown && receivingReady({ provider, status: shown, expired });
   const walletOk = !!shown && 'walletActive' in shown && !expired && shown.walletActive;
   const cardsOk = !!shown && 'cardsActive' in shown && !expired && shown.cardsActive === true;
 
@@ -252,10 +225,7 @@ function ProviderCard({
         <ProviderLogo provider={provider} />
         <div className="payout-provider__name">
           <h2 id={'payout-' + provider}>{name}</h2>
-          <p>
-            {shown?.accountLabel ??
-              (provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account')}
-          </p>
+          <p>{provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account'}</p>
         </div>
         <Badge tone={tone} dot={tone === 'warning'} className="payout-provider__state">
           {label}
@@ -300,77 +270,70 @@ function ProviderCard({
         {details}
       </p>
 
-      {shown && (shown.state === 'ready' || shown.state === 'unavailable') ? (
-        <ValidityMeter
-          observedAt={shown.observedAt}
-          validUntil={shown.validUntil}
-          deadline={query.data?.deadline ?? null}
-          expired={expired}
-        />
-      ) : null}
-
-      {shown && (
-        <dl className="payout-facts">
-          <div>
-            <dt>Country</dt>
-            <dd>{countryName(shown.country) ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>
-              Currencies
-              <InfoTip
-                topic="currencies"
-                label="Currencies this account is verified to receive. Challenges in other currencies cannot be funded through it."
-              />
-            </dt>
-            <dd>
+      {shown && linked(shown.state) ? (
+        <div className="payout-linked">
+          <div className="payout-linked__main">
+            <span className="payout-linked__label">Linked account</span>
+            <strong className="payout-linked__id">{shown.accountLabel ?? `${name} account`}</strong>
+            <span className="payout-linked__meta">
+              {countryName(shown.country) ?? 'Country not reported'}
               {!expired && shown.currencies.length ? (
-                <span className="payout-chips">
+                <span className="payout-chips" aria-label="Currencies">
                   {shown.currencies.map((currency) => (
                     <span key={currency} className="payout-chip">
                       {currency}
                     </span>
                   ))}
                 </span>
-              ) : (
-                '—'
-              )}
+              ) : null}
+            </span>
+            {shown.observedAt ? (
+              <span className="payout-linked__confirm" data-ok={receivingOk ? 'true' : undefined}>
+                {receivingOk ? <CircleCheck size={14} aria-hidden="true" /> : null}
+                {receivingOk ? `Confirmed by ${name}` : `Checked with ${name}`} ·{' '}
+                <CheckedAgo at={shown.observedAt} />
+              </span>
+            ) : null}
+          </div>
+          <a
+            className={controlStyles('secondary', 'payout-linked__open')}
+            href={providerDashboard[provider]}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open {name}
+            <ExternalLink size={15} aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </div>
+      ) : null}
+
+      {shown && 'walletActive' in shown && linked(shown.state) ? (
+        <dl className="payout-facts">
+          <div>
+            <dt>PayPal wallet</dt>
+            <dd>
+              <Badge size="sm" tone={walletOk ? 'success' : 'neutral'}>
+                {walletOk ? 'Confirmed' : 'Unconfirmed'}
+              </Badge>
             </dd>
           </div>
-          {'walletActive' in shown ? (
-            <>
-              <div>
-                <dt>PayPal wallet</dt>
-                <dd>
-                  <Badge size="sm" tone={walletOk ? 'success' : 'neutral'}>
-                    {walletOk ? 'Confirmed' : 'Unconfirmed'}
-                  </Badge>
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  Card payments
-                  <InfoTip
-                    topic="card payments"
-                    label="Whether viewers can pay by card through your PayPal account, not only from a PayPal balance."
-                  />
-                </dt>
-                <dd>
-                  <Badge size="sm" tone={cardsOk ? 'success' : 'neutral'}>
-                    {cardsOk ? 'Confirmed' : 'Unconfirmed'}
-                  </Badge>
-                </dd>
-              </div>
-            </>
-          ) : null}
-          {shown.observedAt ? (
-            <div>
-              <dt>Last checked</dt>
-              <dd>{creatorTime(shown.observedAt)}</dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>
+              Card payments
+              <InfoTip
+                topic="card payments"
+                label="Whether viewers can pay by card through your PayPal account, not only from a PayPal balance."
+              />
+            </dt>
+            <dd>
+              <Badge size="sm" tone={cardsOk ? 'success' : 'neutral'}>
+                {cardsOk ? 'Confirmed' : 'Unconfirmed'}
+              </Badge>
+            </dd>
+          </div>
         </dl>
-      )}
+      ) : null}
       {problem ? (
         <p className="payout-feedback payout-feedback--problem" role="alert">
           <CircleAlert size={16} aria-hidden="true" />
