@@ -91,38 +91,60 @@
   position: relative;
 }
 
+/* A quiet hairline; the travelled part carries light that keeps flowing down it. */
 .dv63-track {
   position: absolute;
   left: 41px;
   top: 13px;
   bottom: 96px;
-  width: 2px;
-  background: #41323e;
+  width: 1px;
+  background: linear-gradient(180deg, #2e2630, #2e2630 85%, transparent);
 }
 
 .dv63-track-fill {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: 50%;
+  width: 2px;
   height: 0;
-  background: linear-gradient(180deg, #a00070 0%, #d0269b 100%);
-  box-shadow: 0 0 10px rgb(208 38 155 / 55%);
+  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgb(160 0 112 / 35%), #a00070 18%, #c8248f);
+  box-shadow: 0 0 6px rgb(208 38 155 / 30%);
   transition: none;
 }
 
-/* Glowing head riding the tip of the fill. */
+/* Soft pulses of light travelling down the filled line. */
 .dv63-track-fill::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #ffd1ec, #f05cb5 45%, transparent);
-  filter: blur(3px);
-  translate: -50% 50%;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(255 196 232 / 0%) 30%,
+    rgb(255 214 240 / 95%) 50%,
+    rgb(255 196 232 / 0%) 70%,
+    transparent 100%
+  );
+  background-size: 100% 220px;
+  background-repeat: repeat-y;
+  animation: dv63-flow 2.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.dv63-how.is-flowing .dv63-track-fill::after {
+  animation-play-state: running;
+}
+
+@keyframes dv63-flow {
+  from {
+    background-position: 0 -220px;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 .dv63-item {
@@ -130,20 +152,22 @@
   min-height: 0;
   padding-block: 96px;
   padding-inline: 0;
-  border-top: 1px solid #382d38;
-  opacity: 0.75;
-  transition:
-    opacity 0.45s ease,
-    filter 0.45s ease;
+  border-top: 1px solid #2a2330;
 }
 
-.dv63-item.is-past {
+/* Dim the content, never the item — a translucent item let the line show through its dot. */
+.dv63-side,
+.hiw-stage {
+  opacity: 0.75;
+  transition: opacity 0.45s ease;
+}
+
+.dv63-item.is-past :is(.dv63-side, .hiw-stage) {
   opacity: 0.78;
 }
 
-.dv63-item.is-active {
+.dv63-item.is-active :is(.dv63-side, .hiw-stage) {
   opacity: 1;
-  filter: none;
 }
 
 .dv63-item.is-active .dv63-copy h3 {
@@ -159,11 +183,12 @@
   left: -86px;
   /* top is synced in JS to the STEP 0X marker center */
   top: 0;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   box-sizing: border-box;
+  /* Solid (opaque) so the line stops at its edge instead of running through it. */
   background: #12151a;
-  border: 2px solid #4a3d48;
+  border: 1.5px solid #4a3d48;
   border-radius: 50%;
   z-index: 2;
   transform: translate(-50%, -50%);
@@ -205,8 +230,8 @@
 }
 
 .dv63-item.dv64-dot-lit .dv63-dot {
-  background: #d0269b;
-  border-color: #ffd1ec;
+  background: radial-gradient(circle at 40% 35%, #ff9fd6, #e0359f 55%, #b0127c);
+  border-color: #e0359f;
 }
 
 .dv63-item.dv64-dot-lit .dv63-dot::before {
@@ -570,17 +595,19 @@
     animation: none;
   }
 
-  .dv63-item,
   .dv63-dot,
   .dv63-dot::before {
     transition: none;
   }
 
-  .dv63-item.dv64-dot-hit .dv63-dot::after {
+  .dv63-item.dv64-dot-hit .dv63-dot::after,
+  .dv63-track-fill::after {
     animation: none;
   }
 
-  .dv63-item {
+  .dv63-side,
+  .hiw-stage {
     opacity: 1;
+    transition: none;
   }
 }

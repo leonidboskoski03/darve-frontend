@@ -545,17 +545,30 @@ button.landing-hero__cta {
   z-index: 2;
   width: 100%;
   aspect-ratio: 16 / 8.5;
-  border-radius: 24px;
+  border-radius: 28px;
   overflow: hidden;
   background: #171a1f;
-  border: 1px solid #393039;
-  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.3);
+  /* Plat4m-style framing: a hairline edge, two soft concentric rings and a deep shadow. */
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 8%),
+    0 0 0 12px rgb(255 255 255 / 2.2%),
+    0 0 0 13px rgb(255 255 255 / 6%),
+    0 0 0 30px rgb(255 255 255 / 1.2%),
+    0 0 0 31px rgb(255 255 255 / 3.5%),
+    0 40px 100px rgb(0 0 0 / 55%),
+    0 0 140px rgb(160 0 112 / 10%);
   isolation: isolate;
   flex-shrink: 0;
-  /* Plat4m start size before scroll scrub (avoids full→small flash). */
-  transform: scale(0.982);
-  transform-origin: 50% 50%;
+  /* Plat4m start size before the scroll scrub grows it to full width (avoids a flash). */
+  transform: scale(0.88);
+  transform-origin: 50% 0%;
   /* will-change toggled by ScrollTrigger while scrubbing — avoids permanent layer cost. */
+}
+
+@media (max-width: 52rem) {
+  .darve-showcase-frame {
+    transform: scale(0.96);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -959,4 +972,10 @@ button.landing-hero__cta {
 .landing .dv-line-mask {
   padding: 0.12em 0.08em;
   margin: -0.12em -0.08em;
+}
+
+/* Hero word masks — foot and side room so strokes and descenders never get shaved. */
+.landing-hero .dv-word-mask {
+  padding: 0.06em 0.05em 0.1em;
+  margin: -0.06em -0.05em -0.1em;
 }

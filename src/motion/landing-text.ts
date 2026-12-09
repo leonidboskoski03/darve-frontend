@@ -102,3 +102,43 @@ export function maskRevealLines(targets: Element | Element[], options: MaskRevea
     teardown();
   };
 }
+
+/**
+ * Load-time word reveal for the hero: every word rises out of its own clipped wrapper,
+ * line after line. Words (not characters) keep the display face's kerning intact.
+ * Returns a disposer that restores the original markup.
+ */
+export function maskRevealWords(groups: HTMLElement[][], options: { delay?: number } = {}) {
+  const splits: SplitText[] = [];
+  const tl = gsap.timeline({ delay: options.delay ?? 0.1 });
+  let at = 0;
+  groups.forEach((lines) => {
+    lines.forEach((line) => {
+      const split = SplitText.create(line, {
+        type: 'words',
+        mask: 'words',
+        wordsClass: 'dv-word',
+        aria: 'none',
+      });
+      splits.push(split);
+      tl.from(
+        split.words,
+        {
+          yPercent: 115,
+          rotate: 2,
+          transformOrigin: '0% 100%',
+          duration: 1.1,
+          ease: LANDING_EASE,
+          stagger: 0.08,
+        },
+        at,
+      );
+      at += 0.16;
+    });
+    at += 0.12;
+  });
+  return () => {
+    tl.kill();
+    splits.forEach((split) => split.revert());
+  };
+}

@@ -40,6 +40,17 @@ const OTHER = { user: 'sketchfox', title: 'Turn chat emotes into a movie poster'
 
 const TIMES = ['5 min', '10 min', '15 min', '30 min'] as const;
 
+/* Soft embers that drift out of a landing tip: direction and reach (share of the scene). */
+const SPARKS = Array.from({ length: 14 }, (_, index) => {
+  const angle = (index / 14) * Math.PI * 2 + (index % 3) * 0.35;
+  const reach = 0.07 + ((index * 37) % 10) / 100;
+  return {
+    dx: (Math.cos(angle) * reach).toFixed(3),
+    dy: (Math.sin(angle) * reach * 0.8 - 0.02).toFixed(3),
+    size: `${0.55 + ((index * 53) % 7) / 10}cqw`,
+  };
+});
+
 const TIPS = [
   { user: 'nova_tips', initial: 'N', color: '#5fd39a', amount: '+€5.00' },
   { user: 'kitebyte', initial: 'K', color: '#6fb6ff', amount: '+€10.00' },
@@ -315,12 +326,15 @@ export function ConfigureScene() {
           Time for viewers to fund it
         </span>
         <div className="hs-chips" data-hiw="part">
-          {TIMES.map((time) => (
-            <span className="hs-chip" data-hiw="chip" key={time}>
-              {time}
+          {TIMES.map((time, index) => (
+            <span className={`hs-chip${index === 1 ? ' is-on' : ''}`} data-hiw="chip" key={time}>
+              {/* Picking lands like a drop: a swirl fills the chip and a ripple rings out. */}
+              <i className="hs-chip__fill" data-hiw="chip-fill" />
+              <i className="hs-chip__ripple" data-hiw="chip-ripple" />
+              <span className="hs-chip__label">{time}</span>
             </span>
           ))}
-          <span className="hs-chip-on" data-hiw="chip-on" data-path="0,3,1" />
+          <i className="hs-drop" data-hiw="drop" data-path="0,3,1" />
         </div>
         <div className="hs-actions" data-hiw="part">
           <span className="hs-btn">Cancel</span>
@@ -373,8 +387,13 @@ export function FundScene() {
         </span>
         <span className="hs-flash" data-hiw="flash" />
         <span className="hs-sparks" data-hiw="sparks">
-          {Array.from({ length: 12 }, (_, index) => (
-            <i key={index} style={{ '--a': `${index * 30}deg` } as CSSProperties} />
+          {SPARKS.map((spark, index) => (
+            <i
+              key={index}
+              data-dx={spark.dx}
+              data-dy={spark.dy}
+              style={{ '--s': spark.size } as CSSProperties}
+            />
           ))}
         </span>
       </div>

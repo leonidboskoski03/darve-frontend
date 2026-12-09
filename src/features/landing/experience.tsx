@@ -10,6 +10,7 @@ const CHALLENGES = [
     pct: 80,
     deadline: '12 MIN LEFT',
     seconds: 720,
+    by: 'pixel_rider',
   },
   {
     name: 'GET THE RONALDO 2002 HAIRCUT',
@@ -18,6 +19,7 @@ const CHALLENGES = [
     pct: 57.5,
     deadline: '24 MIN LEFT',
     seconds: 1440,
+    by: 'nightowl',
   },
   {
     name: 'STREAM IN A DINOSAUR COSTUME',
@@ -26,7 +28,17 @@ const CHALLENGES = [
     pct: 60,
     deadline: '08 MIN LEFT',
     seconds: 480,
+    by: 'mia.plays',
   },
+] as const;
+
+/** What happens on stream, in order; the preview walks through it on every pick. */
+const FLOW = ['Chat suggests it', 'You pick it', 'Viewers fund it', 'You play it live'] as const;
+
+const TIPPERS = [
+  { user: 'Leo_77', amount: '+€10' },
+  { user: 'mia.plays', amount: '+€5' },
+  { user: 'nightowl', amount: '+€20' },
 ] as const;
 
 /** Concept 70 Experience — challenge select + illustrative OBS preview. Presentation only. */
@@ -55,6 +67,14 @@ export function Experience({
   }, [reduced]);
 
   const selected = CHALLENGES[activeChallenge]!;
+  const chat = [
+    { user: 'nightowl', text: '#darve get the ronaldo 2002 haircut' },
+    { user: 'pixel_rider', text: '#darve win with randomized controls' },
+    { user: 'mia.plays', text: '#darve stream in a dinosaur costume' },
+    { user: 'Leo_77', text: 'LETS GOOO', tip: '+€10' },
+    { user: selected.by, text: `funding ${selected.name.toLowerCase()}`, tip: '+€5' },
+    { user: 'kitebyte', text: 'scanned the QR, ez', tip: '+€20' },
+  ];
 
   return (
     <section
@@ -70,53 +90,113 @@ export function Experience({
         IS <em>UNWRITTEN.</em>
       </h2>
 
-      <div className="experience-challenges">
-        {CHALLENGES.map((challenge, index) => {
-          const active = index === activeChallenge;
-          return (
-            <button
-              key={challenge.name}
-              className={`challenge${active ? ' active' : ''}`}
-              type="button"
-              aria-pressed={active}
-              aria-label={`Select challenge: ${challenge.name}`}
-              onClick={() => setActiveChallenge(index)}
-            >
-              <span className="num landing-micro">{String(index + 1).padStart(2, '0')}</span>
-              <span className="name">{challenge.name}</span>
-              <span className="challenge__action" aria-hidden="true">
-                {active ? 'Selected' : 'Select'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <div className="experience-body">
+        <div className="experience-challenges">
+          <p className="experience-hint landing-micro">Pick one and watch your stream react</p>
+          {CHALLENGES.map((challenge, index) => {
+            const active = index === activeChallenge;
+            return (
+              <button
+                key={challenge.name}
+                className={`challenge${active ? ' active' : ''}`}
+                type="button"
+                aria-pressed={active}
+                aria-label={`Select challenge: ${challenge.name}`}
+                onClick={() => setActiveChallenge(index)}
+              >
+                <span className="num landing-micro">{String(index + 1).padStart(2, '0')}</span>
+                <span className="challenge__body">
+                  <span className="name">{challenge.name}</span>
+                  <span className="challenge__meta" aria-hidden="true">
+                    <span className="challenge__bar">
+                      <i style={{ width: `${challenge.pct}%` }} />
+                    </span>
+                    <span>
+                      €{challenge.raised} / €{challenge.goal}
+                    </span>
+                    <span>{challenge.deadline}</span>
+                  </span>
+                </span>
+                <span className="challenge__action" aria-hidden="true">
+                  {active ? 'Selected' : 'Select'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="dv64-experience-demo">
-        <div className="dv64-demo-stage">
-          <div className="dv64-stream-top">
-            <span>
-              <i /> LIVE STREAM
-            </span>
-          </div>
-          <div className="dv64-game-scene">
-            <div className="dv64-scene-grid" />
-          </div>
-          <OverlayDemo challenge={selected} />
-          <div className="dv64-overlay-mock" key={selected.name}>
-            <div className="dv64-overlay-mock__top">
-              <span className="dv64-overlay-mock__brand">DARVE</span>
-              <span className="dv64-overlay-mock__time">{selected.deadline}</span>
-            </div>
-            <p className="dv64-overlay-mock__title">{selected.name}</p>
-            <div className="dv64-overlay-mock__bar" aria-hidden="true">
-              <span style={{ width: `${selected.pct}%` }} />
-            </div>
-            <div className="dv64-overlay-mock__meta">
+        <div className="dv64-experience-demo">
+          <div className="dv64-demo-stage">
+            <div className="dv64-stream-top">
               <span>
-                €{selected.raised} / €{selected.goal}
+                <i /> LIVE STREAM
               </span>
-              <span>{Math.round(selected.pct)}%</span>
+              <span className="dv64-viewers" aria-hidden="true">
+                2,418 watching
+              </span>
+            </div>
+            <div className="dv64-game-scene">
+              <div className="dv64-scene-grid" />
+            </div>
+
+            {/* Illustrative stream chrome: chat feeding ideas and tips, the flow, tip toasts. */}
+            <div className="dv64-chat" aria-hidden="true">
+              <span className="dv64-chat__title">Stream chat</span>
+              <div className="dv64-chat__feed">
+                {/* Two copies roll up as one seamless loop. */}
+                <div className="dv64-chat__roll">
+                  {[...chat, ...chat].map((line, index) => (
+                    <p className="dv64-chat__line" key={index}>
+                      <b>{line.user}</b> {line.text}
+                      {'tip' in line ? <em>{line.tip}</em> : null}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <ol className="dv64-flow" aria-hidden="true" key={`flow-${selected.name}`}>
+              {FLOW.map((step, index) => (
+                <li key={step} style={{ animationDelay: `${index * 0.45}s` }}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {step}
+                  {index === 1 ? <small>{selected.name}</small> : null}
+                </li>
+              ))}
+            </ol>
+
+            <div className="dv64-tips" aria-hidden="true" key={`tips-${selected.name}`}>
+              {TIPPERS.map((tip, index) => (
+                <span
+                  className="dv64-tip"
+                  key={tip.user}
+                  style={{ animationDelay: `${0.8 + index * 1.6}s` }}
+                >
+                  <b>{tip.amount}</b> {tip.user} funded it
+                </span>
+              ))}
+            </div>
+
+            <span className="dv64-picked" aria-hidden="true" key={`picked-${selected.name}`}>
+              Now live on stream
+            </span>
+
+            <OverlayDemo challenge={selected} />
+            <div className="dv64-overlay-mock" key={selected.name}>
+              <div className="dv64-overlay-mock__top">
+                <span className="dv64-overlay-mock__brand">DARVE</span>
+                <span className="dv64-overlay-mock__time">{selected.deadline}</span>
+              </div>
+              <p className="dv64-overlay-mock__title">{selected.name}</p>
+              <div className="dv64-overlay-mock__bar" aria-hidden="true">
+                <span style={{ width: `${selected.pct}%` }} />
+              </div>
+              <div className="dv64-overlay-mock__meta">
+                <span>
+                  €{selected.raised} / €{selected.goal}
+                </span>
+                <span>{Math.round(selected.pct)}%</span>
+              </div>
             </div>
           </div>
         </div>

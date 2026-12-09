@@ -93,8 +93,9 @@
   /* Dragging moves cards, never highlights their text. */
   user-select: none;
   -webkit-user-select: none;
-  padding-block: 10px;
-  margin-block: -10px;
+  /* Room for the selected card's lift, outline and shadow; margins keep cards in place. */
+  padding: 16px 20px 64px;
+  margin: -16px -20px -64px;
 }
 
 .dv62-voice-window:active {

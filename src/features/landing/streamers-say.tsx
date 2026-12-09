@@ -113,9 +113,12 @@ export function StreamersSay() {
     const win = windowRef.current;
     const first = track?.firstElementChild;
     if (!track || !win || !first) return { step: 1, max: 0 };
+    // The window carries padding (room for the selected card's glow); measure inside it.
+    const style = getComputedStyle(win);
+    const inner = win.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return {
       step: first.getBoundingClientRect().width + GAP,
-      max: Math.max(0, track.scrollWidth - win.clientWidth),
+      max: Math.max(0, track.scrollWidth - inner),
     };
   }, []);
 

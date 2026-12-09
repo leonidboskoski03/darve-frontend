@@ -4,7 +4,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useMotionPreference } from './use-motion-preference';
 import { buildHowItWorks } from './landing-hiw';
-import { LANDING_EASE, maskRevealLines } from './landing-text';
+import {
+  LANDING_EASE,
+  LANDING_EASE_IN_OUT,
+  maskRevealLines,
+  maskRevealWords,
+} from './landing-text';
 import 'lenis/dist/lenis.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -71,47 +76,38 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       const mobile = window.matchMedia('(max-width: 52rem)').matches;
       const frame = root.querySelector<HTMLElement>('.darve-showcase-frame');
       const hero = root.querySelector<HTMLElement>('.landing-hero');
-      const startScale = mobile ? 0.99 : 0.982;
+      // Plat4m-style: the video sits a size smaller in its rings and grows to full width
+      // by the time 85% of it is on screen.
+      const startScale = mobile ? 0.96 : 0.88;
 
-      // Keep the video frame out of the hero-stage y/clearProps tween — that was
-      // fighting the Plat4m scale scrub (full → small → big flicker).
-      const stages = gsap.utils
-        .toArray<HTMLElement>(root.querySelectorAll('.hero-stage'))
-        .filter((el) => el !== frame);
-      if (stages.length) {
-        gsap.set(stages, { opacity: 0, y: mobile ? 16 : 36 });
-        gsap.to(stages, {
-          opacity: 1,
-          y: 0,
-          duration: mobile ? 0.7 : 0.95,
-          ease: 'power3.out',
-          stagger: mobile ? 0.06 : 0.11,
-          delay: 0.05,
-          clearProps: 'transform',
-        });
-      }
+      // Hero headline and subcopy: each word rises out of its own mask, line by line.
+      const heroLines = Array.from(root.querySelectorAll<HTMLElement>('.landing-hero__line'));
+      const heroCopy = Array.from(
+        root.querySelectorAll<HTMLElement>('.landing-hero__description > span'),
+      );
+      if (heroLines.length) disposers.push(maskRevealWords([heroLines, heroCopy]));
 
       if (frame && hero) {
         gsap.set(frame, {
           opacity: 0,
           scale: startScale,
-          transformOrigin: '50% 50%',
+          transformOrigin: '50% 0%',
           force3D: true,
         });
         gsap.to(frame, {
           opacity: 1,
-          duration: mobile ? 0.7 : 0.95,
-          ease: 'power3.out',
-          delay: mobile ? 0.17 : 0.27,
+          duration: 1.1,
+          ease: LANDING_EASE,
+          delay: mobile ? 0.5 : 0.75,
         });
         gsap.to(frame, {
           scale: 1,
-          ease: 'none',
+          ease: LANDING_EASE_IN_OUT,
           scrollTrigger: {
-            trigger: hero,
-            start: 'top top',
-            end: mobile ? 'top+=220 top' : 'top+=360 top',
-            scrub: mobile ? 0.35 : 0.45,
+            trigger: frame,
+            start: 'top bottom',
+            end: '85% bottom',
+            scrub: mobile ? 0.5 : 0.8,
             invalidateOnRefresh: true,
             fastScrollEnd: true,
             onRefresh: () => {

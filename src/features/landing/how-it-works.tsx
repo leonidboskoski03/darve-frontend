@@ -128,6 +128,12 @@ export function HowItWorks() {
       scheduleTimeline();
     };
 
+    // The light flowing down the line only runs while the section is on screen.
+    const flow = new IntersectionObserver(([entry]) => {
+      section.classList.toggle('is-flowing', Boolean(entry?.isIntersecting));
+    });
+    flow.observe(section);
+
     syncDotsToMarkers();
     updateTimeline();
     const settle = window.setTimeout(onResize, 50);
@@ -136,6 +142,8 @@ export function HowItWorks() {
     window.addEventListener('scroll', scheduleTimeline, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
+      flow.disconnect();
+      section.classList.remove('is-flowing');
       window.clearTimeout(settle);
       cancelAnimationFrame(frame);
       window.removeEventListener(LANDING_SCROLL_EVENT, scheduleTimeline);

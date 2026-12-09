@@ -639,6 +639,7 @@
 }
 
 .hs-chip {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 5.4cqw;
@@ -647,19 +648,69 @@
   background: #1d2026;
   color: #d6d8de;
   font-size: 1.85cqw;
+  overflow: hidden;
+  isolation: isolate;
 }
 
-/* Selection highlight — sits on the 10 min chip; motion slides it across the options. */
-.hs-chip-on {
+.hs-chip.is-on {
+  border-color: rgb(240 92 181 / 70%);
+  color: #fff;
+}
+
+.hs-chip__label {
+  position: relative;
+  z-index: 2;
+}
+
+/* The selected fill: a slowly turning magenta swirl that grows out from the drop point. */
+.hs-chip__fill {
   position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgb(255 190 230 / 30%), transparent 70%),
+    conic-gradient(from 40deg, #7a0055, #c42b92, #e86bbd, #a00070, #7a0055);
+  translate: -50% -50%;
+  transform: scale(0);
+  opacity: 0.9;
+}
+
+.hs-chip.is-on .hs-chip__fill {
+  transform: scale(1);
+}
+
+.hs-chip__ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 60%;
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 210 238 / 80%);
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The drop that falls onto the chosen chip. */
+.hs-drop {
+  position: absolute;
+  left: 0;
   top: 0;
-  bottom: 0;
-  left: calc((100% - 3.6cqw) / 4 + 1.2cqw);
-  width: calc((100% - 3.6cqw) / 4);
-  border: 1px solid #d0269b;
-  border-radius: 1.2cqw;
-  background: rgb(208 38 155 / 16%);
-  box-shadow: 0 0 2cqw rgb(208 38 155 / 30%);
+  z-index: 3;
+  width: 1.3cqw;
+  height: 1.7cqw;
+  border-radius: 50% 50% 50% 50% / 62% 62% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffc2e6 35%, #e0359f 80%);
+  box-shadow: 0 0 1.2cqw rgb(240 92 181 / 70%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .hs-actions {
@@ -849,17 +900,16 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 9cqw;
-  height: 0.3cqw;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #ffd1ec 40%, #fff);
-  box-shadow: 0 0 1cqw #f05cb5;
-  transform-origin: 0 50%;
-  rotate: var(--a);
-  translate: 1.5cqw 0;
+  /* Soft, slightly blurred embers rather than hard streaks. */
+  width: var(--s, 0.8cqw);
+  aspect-ratio: 1;
+  margin: calc(var(--s, 0.8cqw) / -2) 0 0 calc(var(--s, 0.8cqw) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, #ffc2e6 45%, rgb(240 92 181 / 0%));
+  box-shadow: 0 0 1.2cqw rgb(240 92 181 / 65%);
+  filter: blur(0.12cqw);
   opacity: 0;
   visibility: hidden;
-  scale: 1;
 }
 
 .hs-tip {
