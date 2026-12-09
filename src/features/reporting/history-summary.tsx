@@ -44,10 +44,6 @@ export function HistorySummary({
   }, 0);
   const dollars =
     money.length && dollarMinor !== null ? moneyDisplay(String(dollarMinor), 'USD') : null;
-  const euros =
-    euroRow && euroRow.grossContributions !== '0'
-      ? moneyDisplay(euroRow.grossContributions, 'EUR')
-      : null;
 
   if (query.isError) return null;
   return (
@@ -121,7 +117,6 @@ export function HistorySummary({
         ) : null}
         <span className="history-summary__sub">
           {payments} {payments === 1 ? 'payment' : 'payments'}
-          {dollars && euros ? ` · ${euros} converted at the ECB rate` : ''}
         </span>
       </div>
     </section>

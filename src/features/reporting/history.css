@@ -766,3 +766,6 @@
     white-space: nowrap;
   }
 }
+.history-head {
+  padding-top: 0.95rem;
+}

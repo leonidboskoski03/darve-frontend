@@ -125,22 +125,21 @@ export function History({
 
   return (
     <div className="history-page">
+      <div className="challenges-board__head history-head">
+        <div className="challenges-board__title">
+          <TitleRow
+            topic="past challenges"
+            info="Every challenge you accepted, newest first. Open one to see its funding, refunds and whether you marked it completed."
+          >
+            <h1 id="history-title">Past challenges</h1>
+          </TitleRow>
+          <span className="challenges-board__badge" aria-label={`${badge} challenges`}>
+            {badge}
+          </span>
+        </div>
+      </div>
       <HistorySummary session={session} scope={snapshot.scope} />
       <section className="challenges-board is-history" aria-labelledby="history-title">
-        <div className="challenges-board__head">
-          <div className="challenges-board__title">
-            <TitleRow
-              topic="past challenges"
-              info="Every challenge you accepted, newest first. Open one to see its funding, refunds and whether you marked it completed."
-            >
-              <h1 id="history-title">Past challenges</h1>
-            </TitleRow>
-            <span className="challenges-board__badge" aria-label={`${badge} challenges`}>
-              {badge}
-            </span>
-          </div>
-        </div>
-
         <div className="challenges-board__panel">
           {query.isError && !query.data ? (
             <div className="challenges-board__empty challenges-board__empty--error" role="alert">

@@ -26,7 +26,6 @@ export function AccountSettings({
         >
           <h1>Account settings</h1>
         </TitleRow>
-        <p>Review your Darve profile and manage how your account connects to other services.</p>
       </header>
       <div className="creator-account__grid">
         <Panel title="Profile">

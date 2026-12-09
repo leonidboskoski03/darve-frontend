@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ProviderMark } from '@/design-system/provider-mark';
@@ -54,12 +55,12 @@ export function CollectionSetup({
     <>
       {embedded ? null : (
         <div className="collection-page-heading">
-          <span className="collection-eyebrow">Your stream · Your choice</span>
-          <h1>Start collection</h1>
-          <p>
-            Give viewers a moment to share their next challenge. Collect ideas with{' '}
-            <strong>#darve</strong>, then review them before choosing.
-          </p>
+          <TitleRow
+            topic="collections"
+            info="Give viewers a moment to share their next challenge. They post ideas in chat with #darve, then you review them and pick one."
+          >
+            <h1>Start collection</h1>
+          </TitleRow>
         </div>
       )}
       <div className={embedded ? 'collection-setup-grid is-embedded' : 'collection-setup-grid'}>

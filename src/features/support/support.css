@@ -253,3 +253,7 @@
   border-radius: 50%;
   background: var(--color-brand-readable);
 }
+
+.support-heading {
+  align-items: flex-start;
+}

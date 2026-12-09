@@ -160,17 +160,12 @@ export function Connections({
     <section className="creator-connections" aria-labelledby="connections-title">
       <div className="creator-connections__header">
         <div>
-          <p className="creator-step">03 · Connections</p>
           <TitleRow
             topic="connections"
             info="The Twitch, YouTube and Kick accounts Darve reads chat from. Connect the one you stream on before you start a collection."
           >
             <h1 id="connections-title">Your streaming accounts</h1>
           </TitleRow>
-          <p className="creator-description">
-            Manage account identity and permissions separately. Availability below comes from the
-            server.
-          </p>
         </div>
         <Button
           tone="secondary"

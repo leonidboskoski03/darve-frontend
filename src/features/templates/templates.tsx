@@ -76,7 +76,6 @@ export function Templates({
           >
             <h1>Templates</h1>
           </TitleRow>
-          <p>Review ownership, availability and the current coin cost.</p>
         </div>
         <Button
           tone="secondary"

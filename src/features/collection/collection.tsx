@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useMemo } from 'react';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
@@ -47,8 +48,12 @@ function CollectionEntry({
       ) : null}
       {active ? (
         <section className="collection-panel">
-          <span className="collection-eyebrow">Your stream</span>
-          <h1>Continue your collection</h1>
+          <TitleRow
+            topic="collections"
+            info="Darve found a collection that is preparing or collecting for your account. Resume it to keep reviewing ideas."
+          >
+            <h1>Continue your collection</h1>
+          </TitleRow>
           <p>Darve found a collection that is preparing or collecting for your account.</p>
           <Button onClick={() => onStarted(active)}>Resume collection</Button>
         </section>

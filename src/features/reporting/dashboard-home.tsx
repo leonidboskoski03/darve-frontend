@@ -101,7 +101,6 @@ export function DashboardHome({
   return (
     <div className="dash-home" data-phase={phase}>
       <header className="dash-home__head">
-        <span className="dash-home__eyebrow">Your stream</span>
         <TitleRow
           topic="the dashboard"
           info="Your stream home. Start a collection, pick the idea you like best, then follow its funding until you mark it completed."

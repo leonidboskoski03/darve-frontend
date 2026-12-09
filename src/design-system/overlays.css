@@ -196,12 +196,12 @@ html:has(.ds-drawer[open]) {
   block-size: 13px;
 }
 .ds-info-tip--lg {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 .ds-info-tip--lg svg {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
+  inline-size: 15px;
+  block-size: 15px;
 }
 .ds-info-tip:hover,
 .ds-info-tip:focus-visible {
@@ -220,6 +220,14 @@ html:has(.ds-drawer[open]) {
 .ds-title-row {
   margin-block-end: var(--space-2);
 }
-.ds-title-row > :is(h1, h2) {
-  margin-block: 0;
+/* Every screen title looks the same, whatever the screen's own heading styles say. */
+.ds-title-row.ds-title-row > :is(h1, h2) {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-brand);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-transform: none;
 }

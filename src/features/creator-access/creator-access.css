@@ -233,3 +233,15 @@
     padding: var(--space-3);
   }
 }
+
+/* In the workspace the Connections title lines up with every other screen title. */
+.creator-access:has(> .creator-connections) {
+  padding: 0;
+}
+.creator-access > .creator-connections {
+  max-width: none;
+}
+
+.creator-connections__header {
+  align-items: flex-start;
+}
