@@ -56,6 +56,18 @@ export function receivingMessage(error: unknown, setup = false) {
   return 'Receiving information could not be confirmed. Check current status and try again.';
 }
 
+/**
+ * The provider confirmed receiving, but longer ago than the server's freshness window (about 30
+ * seconds). The server then reports "unavailable" with that old validUntil; payments still verify
+ * live with the provider on their own, so this is not a problem to show as one.
+ */
+export function staleReading(status: Reading['status']) {
+  return status.state === 'unavailable' && status.validUntil !== null;
+}
+
+/** Re-verify on return to the page only when the last automatic check is older than this. */
+export const RECHECK_MS = 10 * 60_000;
+
 export function useExpired(deadline: number | null) {
   const [elapsed, setElapsed] = useState<number | null>(null);
   useEffect(() => {
@@ -85,6 +97,8 @@ export function useReceivingStatus(client: Client, provider: Provider, enabled =
         };
       },
       retry: false,
+      // A focus re-read only returns the lapsed 30-second window; the page re-verifies itself.
+      refetchOnWindowFocus: false,
       enabled,
     },
     scope.queryClient,

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StatusBadge } from '@/design-system/status-badge';
+import { timeAgo } from '@/shared/creator-time';
 import type { CreatorSession } from '@/services/creator-session/index';
 import { createReceivingClient } from '@/services/receiving/index';
 import {
   providerName,
   statusText,
-  useExpired,
+  staleReading,
   useReceivingStatus,
   type Client,
   type Provider,
@@ -13,14 +14,20 @@ import {
 
 function ProviderStatus({ client, provider }: { client: Client; provider: Provider }) {
   const query = useReceivingStatus(client, provider);
-  const expired = useExpired(query.data?.deadline ?? null);
-  const state = query.data?.status.state;
-  const verified = state === 'ready' && query.data?.deadline != null && !expired;
+  const status = query.data?.status;
+  const state = status?.state;
+  // An older provider confirmation is still the account's last known state; payments re-verify.
+  const stale = !!status && staleReading(status);
+  const verified = state === 'ready' || stale;
   const label = query.isFetching
     ? 'Checking status'
     : query.isError || !state
       ? 'Status unavailable'
-      : statusText[state === 'ready' && !verified ? 'unavailable' : state][0];
+      : stale
+        ? status.observedAt
+          ? 'Verified ' + timeAgo(Date.parse(status.observedAt), query.dataUpdatedAt)
+          : 'Verified earlier'
+        : statusText[state][0];
   return (
     <li>
       <strong>{providerName[provider]}</strong>{' '}

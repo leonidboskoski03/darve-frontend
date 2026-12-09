@@ -26,7 +26,8 @@ import {
   providerName,
   receivingMessage,
   statusText,
-  useExpired,
+  staleReading,
+  RECHECK_MS,
   useReceivingStatus,
   type Client,
   type Flow,
@@ -115,7 +116,7 @@ function ProviderCard({
   const [notice, setNotice] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const expired = useExpired(query.data?.deadline ?? null);
+  const expired = !!query.data && staleReading(query.data.status);
   const name = providerName[provider];
   const account = query.isError || query.isFetching || busy ? null : query.data?.status;
   const verificationExpired =
@@ -497,13 +498,12 @@ export function PayoutSettings({
   const resume = useRef<HTMLButtonElement>(null);
   const stripe = useReceivingStatus(client, 'stripe');
   const paypal = useReceivingStatus(client, 'paypal');
-  const stripeDeadline = stripe.data?.deadline ?? null;
-  const paypalDeadline = paypal.data?.deadline ?? null;
-  const stripeExpired = useExpired(stripeDeadline);
-  const paypalExpired = useExpired(paypalDeadline);
-  const stripeVerification = stripe.data?.status.validUntil;
-  const paypalVerification = paypal.data?.status.validUntil;
-  const refreshAttempt = useRef<Partial<Record<Provider, string>>>({});
+  const stripeExpired = !!stripe.data && staleReading(stripe.data.status);
+  const paypalExpired = !!paypal.data && staleReading(paypal.data.status);
+  const stripeVerified = stripeExpired || stripe.data?.status.state === 'ready';
+  const paypalVerified = paypalExpired || paypal.data?.status.state === 'ready';
+  // When each provider was last verified automatically on this page.
+  const checkedAt = useRef<Partial<Record<Provider, number>>>({});
   const refreshing = useRef(false);
   const { refetch: refetchStripe } = stripe;
   const { refetch: refetchPayPal } = paypal;
@@ -513,14 +513,22 @@ export function PayoutSettings({
       if (document.hidden || client.scope.signal.aborted || refreshing.current) return;
       refreshing.current = true;
       try {
-        for (const [provider, expired, verification, verify, refetch] of [
-          ['stripe', stripeExpired, stripeVerification, client.refreshStripe, refetchStripe],
-          ['paypal', paypalExpired, paypalVerification, client.refreshPayPal, refetchPayPal],
+        for (const [provider, verified, stale, verify, refetch] of [
+          ['stripe', stripeVerified, stripeExpired, client.refreshStripe, refetchStripe],
+          ['paypal', paypalVerified, paypalExpired, client.refreshPayPal, refetchPayPal],
         ] as const) {
-          if (!expired || !verification || refreshAttempt.current[provider] === verification)
+          // Only accounts the provider confirmed before; setup states have their own actions.
+          if (!verified) continue;
+          // One live check when the page opens; again only after a long absence. Payments verify
+          // with the provider themselves, so the card does not need to chase the 30-second window.
+          const last = checkedAt.current[provider];
+          if (last === undefined && !stale) {
+            checkedAt.current[provider] = Date.now();
             continue;
+          }
+          if (last !== undefined && Date.now() - last < RECHECK_MS) continue;
           if (document.hidden || client.scope.signal.aborted) break;
-          refreshAttempt.current[provider] = verification;
+          checkedAt.current[provider] = Date.now();
           try {
             await verify();
             if (!client.scope.signal.aborted) await refetch();
@@ -539,8 +547,8 @@ export function PayoutSettings({
   }, [
     client,
     setup,
-    stripeVerification,
-    paypalVerification,
+    stripeVerified,
+    paypalVerified,
     stripeExpired,
     paypalExpired,
     refetchStripe,

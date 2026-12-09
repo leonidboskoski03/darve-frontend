@@ -590,6 +590,23 @@ test('payout shows connected accounts, checks expired verification and explains 
   await expect(paypal.getByRole('alert')).toContainText('Too many attempts — wait a minute.');
   expect(state.unexpected).toEqual([]);
 });
+test('payout keeps a verified account verified without re-checking the provider every window', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const state = await scenario(page, true);
+  state.paypal = 'ready';
+  await page.goto(fixture);
+  await navigate(page, 'Payouts', 'Payout settings');
+  const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
+  await expect(paypal.getByText('Receiving verified', { exact: true }).first()).toBeVisible();
+  // Well past the server's short verification window: no automatic provider calls, no flip.
+  await page.clock.runFor(3 * 60_000);
+  await expect(paypal.getByText('Receiving verified', { exact: true }).first()).toBeVisible();
+  await expect(paypal.getByText(/Confirmed by PayPal/)).toBeVisible();
+  expect(state.mutations).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
 test('signed-out dashboard deep link resumes after provider sign-in', async ({ page }) => {
   const state = await scenario(page, true);
   state.signedIn = false;
