@@ -8,12 +8,11 @@ gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin);
 
 /**
  * The Action section's opening. A headline screen lies over the pinned demo:
- * "The next moment is" rises word by word out of masks while "unwritten" lands from
- * screen size into its place; then "N" and "U" drop out, "is written." closes the gap
- * and a pen ring is drawn round "written". Only once that has played does scrolling
- * move a liquid wave up the whole screen, wiping the headline screen away to uncover the
- * demo beneath. Must run inside the landing's gsap.context; returns the cleanup for what
- * the context cannot revert.
+ * "The next moment is unwritten." rises word by word out of masks; then "N" and "U"
+ * drop out, "is written." closes the gap and a pen ring is drawn round "written".
+ * Only once that has played does scrolling move a liquid wave up the whole screen,
+ * wiping the headline screen away to uncover the demo beneath. Must run inside the
+ * landing's gsap.context; returns the cleanup for what the context cannot revert.
  */
 export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   const section = root.querySelector<HTMLElement>('.experience');
@@ -40,17 +39,6 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   const ring = headline.querySelector<SVGPathElement>('.dv65-ellipse path');
   // "is" and "written." each travel half of the gap "UN" leaves, so the line stays centred.
   const half = () => (unMask?.offsetWidth ?? 0) / 2;
-  // Where "unwritten" sits inside the stage (layout only, so its own transform never counts).
-  const offsetIn = (element: HTMLElement) => {
-    let left = 0;
-    let top = 0;
-    for (let node: HTMLElement | null = element; node && node !== stage;) {
-      left += node.offsetLeft;
-      top += node.offsetTop;
-      node = node.offsetParent as HTMLElement | null;
-    }
-    return { left, top };
-  };
 
   gsap.set(words, { yPercent: 115 });
   gsap.set(labels, { autoAlpha: 0, y: 14 });
@@ -77,39 +65,33 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
     },
   });
 
-  if (big) {
-    // "Unwritten" fills the screen, then settles into its place in the line.
+  // Word by word out of their masks; "unwritten" rises last the same way. Its mask is a
+  // clip that opens as it rises (and is cleared after), so the ring can reach past it later.
+  entry.to(words, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.1 }, 0);
+  if (big)
     entry.fromTo(
       big,
+      { yPercent: 115, clipPath: 'inset(-10% -5% 100% -5%)', autoAlpha: 1 },
       {
-        x: () => stage.clientWidth / 2 - (offsetIn(big).left + big.offsetWidth / 2),
-        y: () => stage.clientHeight / 2 - (offsetIn(big).top + big.offsetHeight / 2),
-        scale: () => Math.min(6, (stage.clientWidth * 0.94) / Math.max(1, big.offsetWidth)),
-        autoAlpha: 0,
-      },
-      {
-        keyframes: [
-          { autoAlpha: 1, duration: 0.35, ease: 'none' },
-          { x: 0, y: 0, scale: 1, duration: 1.45, ease: 'expo.inOut' },
-        ],
-        transformOrigin: '50% 50%',
+        yPercent: 0,
+        clipPath: 'inset(-10% -5% -10% -5%)',
+        duration: 0.9,
+        ease: 'power3.out',
+        clearProps: 'clipPath',
         immediateRender: false,
       },
-      0,
+      words.length * 0.1,
     );
-  }
-  // The rest of the line rises word by word around it as it lands.
-  entry.to(words, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.1 }, 1.15);
-  entry.to(labels, { autoAlpha: 1, y: 0, duration: 0.8, ease: LANDING_EASE, stagger: 0.1 }, 1.7);
+  entry.to(labels, { autoAlpha: 1, y: 0, duration: 0.8, ease: LANDING_EASE, stagger: 0.1 }, 0.6);
   // N leaves first, then U; "is written." eases together over the same moment, starting
   // just after N so nothing ever overlaps.
-  if (n) entry.to(n, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 2.75);
-  if (u) entry.to(u, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 2.91);
+  if (n) entry.to(n, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 1.75);
+  if (u) entry.to(u, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 1.91);
   if (is && written)
     entry
-      .to(is, { x: () => half(), duration: 1.25, ease: 'power2.inOut' }, 2.97)
-      .to(written, { x: () => -half(), duration: 1.25, ease: 'power2.inOut' }, 2.97);
-  if (ring) entry.to(ring, { drawSVG: '100%', duration: 1.35, ease: 'power2.inOut' }, 4.15);
+      .to(is, { x: () => half(), duration: 1.25, ease: 'power2.inOut' }, 1.97)
+      .to(written, { x: () => -half(), duration: 1.25, ease: 'power2.inOut' }, 1.97);
+  if (ring) entry.to(ring, { drawSVG: '100%', duration: 1.35, ease: 'power2.inOut' }, 3.15);
 
   // ── Then scrolling wipes the headline screen away with a wave, uncovering the demo. ──
   const canvas = stage.querySelector<HTMLCanvasElement>('.dv65-curtain');
