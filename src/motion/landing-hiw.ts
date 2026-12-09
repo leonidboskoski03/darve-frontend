@@ -42,7 +42,22 @@ type Build = {
   tl: gsap.core.Timeline;
   blur: (px: number) => string;
   restore: Array<() => void>;
+  /** Clock-driven loops (not scroll): played while the scene is on screen, paused otherwise. */
+  live: gsap.core.Timeline[];
 };
+
+/** Offset of an element inside an ancestor, in the ancestor's own (untransformed) pixels. */
+function offsetWithin(element: HTMLElement, ancestor: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let node: HTMLElement | null = element;
+  while (node && node !== ancestor) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return { x, y };
+}
 
 /** Hidden → shown with a soft blur, lift and fade: the default "piece arrives" move. */
 function arrive(
@@ -145,25 +160,38 @@ function collectScene(scene: HTMLElement, build: Build) {
   tl.to(card, { rotation: 0.5, ease: settle(), duration: 0.9 }, 1);
   arrive(build, all('bit').slice(0, 2), 0.6);
   arrive(build, ringWrap, 0.9, { scale: 1, duration: 0.9 }, { scale: 0.8, y: 0 });
-  // The ring draws itself full, then drains as the round counts 60 → 42.
-  if (ring) {
-    tl.fromTo(
+  // The round runs on its own clock, not the scroll: the ring fills, then drains while the
+  // seconds tick down from 30, and the round starts over.
+  const seconds = one('seconds');
+  if (ring && seconds) {
+    const original = seconds.textContent;
+    build.restore.push(() => {
+      seconds.textContent = original;
+    });
+    const clock = { value: 30 };
+    const round = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.8 });
+    round.fromTo(
       ring,
       { strokeDashoffset: 60 },
-      { strokeDashoffset: 0, duration: 1, ease: LANDING_EASE_IN_OUT },
-      1,
+      { strokeDashoffset: 0, duration: 1.2, ease: LANDING_EASE_IN_OUT },
     );
-    tl.to(ring, { strokeDashoffset: 18, duration: 7.4, ease: 'none' }, 2.1);
+    round.fromTo(
+      clock,
+      { value: 30 },
+      {
+        value: 0,
+        duration: 30,
+        ease: 'none',
+        onUpdate: () => {
+          seconds.textContent = String(Math.ceil(clock.value));
+        },
+      },
+      1.2,
+    );
+    round.to(ring, { strokeDashoffset: 60, duration: 30, ease: 'none' }, 1.2);
+    seconds.textContent = '30';
+    build.live.push(round);
   }
-  counter(
-    build,
-    one('seconds'),
-    [60, 42],
-    [2.1],
-    (value) => String(Math.round(value)),
-    7.4,
-    'none',
-  );
   arrive(build, all('bit').slice(2), 1.5);
 
   arrive(
@@ -241,6 +269,27 @@ function reviewScene(scene: HTMLElement, build: Build) {
   rows.forEach((row, index) => {
     const at = 1.4 + index * 0.9;
     arrive(build, row, at, { duration: 0.65 }, { x: -12, y: 6 });
+    // Each idea sits in the spotlight while Darve reviews it, then hands it on.
+    tl.fromTo(
+      row,
+      { backgroundColor: 'rgba(208, 38, 155, 0)', boxShadow: '0 0 0px 0px rgba(208, 38, 155, 0)' },
+      {
+        keyframes: [
+          {
+            backgroundColor: 'rgba(208, 38, 155, 0.16)',
+            boxShadow: '0 0 26px 2px rgba(208, 38, 155, 0.28)',
+            duration: 0.4,
+          },
+          {
+            backgroundColor: 'rgba(208, 38, 155, 0)',
+            boxShadow: '0 0 0px 0px rgba(208, 38, 155, 0)',
+            duration: 0.7,
+          },
+        ],
+        ease: LANDING_EASE_IN_OUT,
+      },
+      at + 0.3,
+    );
     if (index === 3) arrive(build, labels, at - 0.25);
     sheen(build, row.querySelector<HTMLElement>('[data-hiw="accept"]'), at + 0.5);
   });
@@ -269,7 +318,7 @@ function reviewScene(scene: HTMLElement, build: Build) {
 
 /** Each pick lands like a drop: it falls onto the chip, a ripple rings out and a swirl of
  * magenta fills it while the previous pick drains. */
-function dropPicks(scene: HTMLElement, build: Build) {
+function dropPicks(scene: HTMLElement, build: Build, from: number) {
   const { one, all } = hooks(scene);
   const { tl } = build;
   const chips = all('chip');
@@ -331,8 +380,8 @@ function dropPicks(scene: HTMLElement, build: Build) {
     tl.to(chips[from]!, { ...OFF, duration: 0.5, ease: LANDING_EASE }, at + 0.55);
     tl.to(chip, { ...ON, duration: 0.5, ease: LANDING_EASE }, at + 0.55);
   };
-  pick(path[1]!, path[0]!, 6);
-  pick(path[2]!, path[1]!, 7.3);
+  pick(path[1]!, path[0]!, from);
+  pick(path[2]!, path[1]!, from + 1.3);
 }
 
 function configureScene(scene: HTMLElement, build: Build) {
@@ -340,43 +389,93 @@ function configureScene(scene: HTMLElement, build: Build) {
   const { tl } = build;
   const ghost = one('ghost');
   const modal = one('card');
+  const picked = one('ghost-pick');
+  const accept = one('ghost-accept');
+  const cursor = one('cursor');
 
+  // 1 · Recent Activity comes in sharp: this is where the streamer accepts an idea.
   if (ghost) {
     tl.fromTo(
       ghost,
-      { autoAlpha: 0, y: 20 },
-      { autoAlpha: 0.9, y: 0, duration: 0.8, ease: LANDING_EASE },
+      { autoAlpha: 0, y: 24, filter: build.blur(6) },
+      { autoAlpha: 1, y: 0, filter: build.blur(0), duration: 0.9, ease: LANDING_EASE },
       0,
     );
+  }
+  // The top idea takes the spotlight while the others step back.
+  tl.to(all('ghost-row'), { opacity: 0.4, duration: 0.6, ease: LANDING_EASE_IN_OUT }, 0.8);
+  if (picked) {
+    tl.fromTo(
+      picked,
+      { backgroundColor: 'rgba(208, 38, 155, 0)', boxShadow: '0 0 0px 0px rgba(208, 38, 155, 0)' },
+      {
+        backgroundColor: 'rgba(208, 38, 155, 0.16)',
+        boxShadow: '0 0 28px 2px rgba(208, 38, 155, 0.3)',
+        duration: 0.6,
+        ease: LANDING_EASE_IN_OUT,
+      },
+      0.8,
+    );
+  }
+  // 2 · The pointer glides to Accept and clicks it.
+  if (cursor && accept) {
+    const target = () => offsetWithin(accept, scene);
+    tl.fromTo(
+      cursor,
+      {
+        autoAlpha: 0,
+        x: () => scene.clientWidth * 0.82,
+        y: () => scene.clientHeight * 0.78,
+      },
+      {
+        autoAlpha: 1,
+        x: () => target().x + accept.offsetWidth * 0.55,
+        y: () => target().y + accept.offsetHeight * 0.45,
+        duration: 1,
+        ease: LANDING_EASE_IN_OUT,
+      },
+      0.9,
+    );
+    tl.to(cursor, { scale: 0.82, duration: 0.14, yoyo: true, repeat: 1, ease: LANDING_EASE }, 1.95);
+    tl.to(
+      accept,
+      { scale: 0.93, filter: 'brightness(1.35)', duration: 0.14, yoyo: true, repeat: 1 },
+      1.95,
+    );
+    tl.to(cursor, { autoAlpha: 0, y: '+=12', duration: 0.4, ease: LANDING_EASE }, 2.5);
+  }
+  // 3 · The list steps back and the configure window opens out of the accepted row.
+  if (ghost) {
     tl.to(
       ghost,
       { autoAlpha: 0.32, scale: 0.97, filter: build.blur(2), duration: 0.9, ease: LANDING_EASE },
-      1,
+      2.3,
     );
   }
+  const T = 2.4;
   arrive(
     build,
     modal,
-    1,
+    T,
     { duration: 1.1, rotation: 0, scale: 1 },
-    { y: 50, rotation: 2, scale: 0.94, filter: build.blur(10) },
+    { y: -40, rotation: 1, scale: 0.86, filter: build.blur(8), transformOrigin: '30% 0%' },
   );
-  tl.to(modal, { rotation: -0.4, ease: settle(), duration: 0.9 }, 2);
-  arrive(build, all('part'), 1.6, { stagger: 0.32 });
+  tl.to(modal, { rotation: -0.4, ease: settle(), duration: 0.9 }, T + 1);
+  arrive(build, all('part'), T + 0.6, { stagger: 0.32 });
 
   // Freedom to choose: the goal is typed up, overshot, settled; the window hops before landing.
   const goal = one('goal');
   const goalSteps = (goal?.dataset.steps ?? '').split(',').map(Number).filter(Number.isFinite);
-  counter(build, goal, goalSteps, [3.9, 5.3], (value) => value.toFixed(2), 0.9);
-  dropPicks(scene, build);
+  counter(build, goal, goalSteps, [T + 2.9, T + 4.3], (value) => value.toFixed(2), 0.9);
+  dropPicks(scene, build, T + 5);
 
   const review = one('review');
-  sheen(build, review, 8.6);
+  sheen(build, review, T + 7.6);
   if (review)
     tl.to(
       review,
       { scale: 0.97, duration: 0.18, yoyo: true, repeat: 1, ease: LANDING_EASE_IN_OUT },
-      9.1,
+      T + 8.1,
     );
 }
 
@@ -592,64 +691,128 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
   const restore: Array<() => void> = [];
   // Phones get half the blur: same look, a fraction of the filter cost.
   const blur = (px: number) => `blur(${mobile ? px / 2 : px}px)`;
+  const section = root.querySelector<HTMLElement>('.dv63-how');
 
   const heading = root.querySelector('.dv63-heading h2');
   if (heading)
     restore.push(maskRevealLines(heading, { trigger: heading, start: 'top 85%', stagger: 0.12 }));
 
-  root.querySelectorAll<HTMLElement>('.dv63-item').forEach((item) => {
-    // Copy rises the moment the timeline fill reaches this step's dot (52% of the viewport).
-    const copy = Array.from(item.querySelectorAll<HTMLElement>('[data-hiw="copy"]'));
-    // Same anchor as the dot: the STEP marker, or the title where phones hide the marker.
-    const marker = [
+  /*
+   * Soft glide instead of a hard pin: as a step reaches the middle of the screen it eases
+   * down to about a quarter of the scroll speed, lingers while its scene builds, then eases
+   * back up. A sine-shaped counter-offset does it, with matching room below each step, so
+   * there is no moment where the page suddenly sticks or lets go.
+   */
+  const lift = () => window.innerHeight * (mobile ? 0.6 : 0.85);
+  const span = () => window.innerHeight + lift();
+  const glideEase = gsap.parseEase('sine.inOut');
+  // The dot meets the line's tip 30% into the glide; the copy rises at that moment too.
+  const HIT = 0.3;
+
+  const items = Array.from(root.querySelectorAll<HTMLElement>('.dv63-item'));
+  const anchorOf = (item: HTMLElement) =>
+    [
       item.querySelector<HTMLElement>('.dv63-marker'),
       item.querySelector<HTMLElement>('.dv63-copy h3'),
     ].find((element) => element && element.offsetHeight > 0);
-    if (copy.length && marker)
-      restore.push(maskRevealLines(copy, { trigger: marker, start: 'center 52%' }));
 
+  // Where the line's tip sits, as a share of the viewport: on desktop exactly where a
+  // gliding step's dot is at HIT; on phones (only the scene glides) a fixed 52%.
+  const syncFocus = () => {
+    if (!section) return;
+    const first = items[0];
+    const anchor = first && anchorOf(first);
+    if (mobile || !first || !anchor) {
+      section.dataset.hiwFocus = '0.52';
+      return;
+    }
+    const vh = window.innerHeight;
+    const center = vh - HIT * span() + lift() * glideEase(HIT);
+    const dot =
+      center - first.offsetHeight / 2 + offsetWithin(anchor, first).y + anchor.offsetHeight / 2;
+    section.dataset.hiwFocus = String(Math.min(0.7, Math.max(0.25, dot / vh)));
+  };
+  ScrollTrigger.addEventListener('refresh', syncFocus);
+  restore.push(() => {
+    ScrollTrigger.removeEventListener('refresh', syncFocus);
+    if (section) delete section.dataset.hiwFocus;
+  });
+
+  items.forEach((item) => {
     const stage = item.querySelector<HTMLElement>('.hiw-stage');
     const scene = stage?.querySelector<HTMLElement>('.hs-scene');
     const kind = scene
       ? [...scene.classList].find((name) => name.startsWith('hs-scene--'))
       : undefined;
     const builder = kind ? SCENES[kind.replace('hs-scene--', '')] : undefined;
+    const copy = Array.from(item.querySelectorAll<HTMLElement>('[data-hiw="copy"]'));
+    const anchor = anchorOf(item);
     if (!stage || !scene || !builder) return;
 
-    // Desktop holds the whole step (copy + scene) still; phones hold just the scene.
+    // Desktop glides the whole step (copy + scene); phones glide just the scene.
     const held = mobile ? stage : item;
-    const hold = () => window.innerHeight * (mobile ? 1.1 : 1.4);
-    // The build starts once the scene is well inside the viewport…
-    const startAt = mobile ? 0.7 : 0.62;
-    // …and has the run-up to the pin plus most of the hold to play out.
-    const runUp = () => window.innerHeight * (startAt - 0.5) + held.offsetHeight / 2;
-
-    ScrollTrigger.create({
-      trigger: held,
-      start: 'center center',
-      end: () => `+=${hold()}`,
-      pin: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
+    restore.push(() => {
+      held.style.removeProperty('margin-bottom');
     });
+    const glide = gsap.fromTo(
+      held,
+      { y: 0 },
+      {
+        y: () => lift(),
+        ease: 'sine.inOut',
+        scrollTrigger: {
+          trigger: held,
+          start: 'center bottom',
+          end: () => `+=${span()}`,
+          scrub: true,
+          invalidateOnRefresh: true,
+          onRefreshInit: () => {
+            held.style.marginBottom = `${lift()}px`;
+          },
+        },
+      },
+    );
+    const glideStart = () => glide.scrollTrigger?.start ?? 0;
 
+    if (copy.length && anchor) {
+      restore.push(
+        maskRevealLines(copy, {
+          trigger: anchor,
+          // Desktop: the moment the gliding dot meets the line's tip. Phones: the copy
+          // does not glide, so a plain viewport line works.
+          start: mobile ? 'center 52%' : () => glideStart() + span() * HIT,
+        }),
+      );
+    }
+
+    // The scene builds across the slow middle of the glide.
     const tl = gsap.timeline({
       defaults: { overwrite: false },
       scrollTrigger: {
         trigger: held,
-        start: `top ${startAt * 100}%`,
-        end: () => `+=${runUp() + hold() * 0.92}`,
-        scrub: mobile ? 0.7 : 1,
+        start: () => glideStart() + span() * 0.08,
+        end: () => glideStart() + span() * 0.74,
+        scrub: mobile ? 0.6 : 0.8,
         invalidateOnRefresh: true,
       },
     });
-    builder(scene, { tl, blur, restore });
-    // Ambient loops (live dot, ring glow, caret) only run while the stage is on screen.
+    const live: gsap.core.Timeline[] = [];
+    builder(scene, { tl, blur, restore, live });
+    // Ambient loops (live dot, ring glow, caret, the round clock) only run on screen.
     ScrollTrigger.create({
       trigger: stage,
       start: 'top bottom',
       end: 'bottom top',
       toggleClass: { targets: scene, className: 'is-live' },
+      onToggle: (self) => {
+        for (const loop of live) {
+          if (self.isActive) loop.play();
+          else loop.pause();
+        }
+      },
+    });
+    restore.push(() => {
+      for (const loop of live) loop.kill();
     });
   });
 

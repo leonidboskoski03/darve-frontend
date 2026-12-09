@@ -11,6 +11,10 @@ const CHALLENGES = [
     deadline: '12 MIN LEFT',
     seconds: 720,
     by: 'pixel_rider',
+    platform: 'twitch',
+    platformName: 'Twitch',
+    templateId: 'compact_twitch',
+    viewers: 2418,
   },
   {
     name: 'GET THE RONALDO 2002 HAIRCUT',
@@ -20,6 +24,10 @@ const CHALLENGES = [
     deadline: '24 MIN LEFT',
     seconds: 1440,
     by: 'nightowl',
+    platform: 'youtube',
+    platformName: 'YouTube',
+    templateId: 'compact_youtube',
+    viewers: 5730,
   },
   {
     name: 'STREAM IN A DINOSAUR COSTUME',
@@ -29,6 +37,10 @@ const CHALLENGES = [
     deadline: '08 MIN LEFT',
     seconds: 480,
     by: 'mia.plays',
+    platform: 'kick',
+    platformName: 'Kick',
+    templateId: 'compact_kick',
+    viewers: 1186,
   },
 ] as const;
 
@@ -42,7 +54,14 @@ const TIPPERS = [
 ] as const;
 
 /** Concept 70 Experience — challenge select + illustrative OBS preview. Presentation only. */
-export type DemoChallenge = { name: string; raised: number; goal: number; seconds: number };
+export type DemoChallenge = {
+  name: string;
+  raised: number;
+  goal: number;
+  seconds: number;
+  /** Overlay colour variant shown for this pick (each platform has its own). */
+  templateId: string;
+};
 export function Experience({
   OverlayDemo,
 }: {
@@ -67,6 +86,17 @@ export function Experience({
   }, [reduced]);
 
   const selected = CHALLENGES[activeChallenge]!;
+
+  // The audience keeps trickling in while the preview is on screen.
+  const [joined, setJoined] = useState(0);
+  const viewers = selected.viewers + joined;
+  useEffect(() => {
+    if (!demoLive || reduced) return;
+    const timer = window.setInterval(() => {
+      setJoined((count) => count + 2 + Math.floor(Math.random() * 14));
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [demoLive, reduced]);
   const chat = [
     { user: 'nightowl', text: '#darve get the ronaldo 2002 haircut' },
     { user: 'pixel_rider', text: '#darve win with randomized controls' },
@@ -102,7 +132,10 @@ export function Experience({
                 type="button"
                 aria-pressed={active}
                 aria-label={`Select challenge: ${challenge.name}`}
-                onClick={() => setActiveChallenge(index)}
+                onClick={() => {
+                  setActiveChallenge(index);
+                  setJoined(0);
+                }}
               >
                 <span className="num landing-micro">{String(index + 1).padStart(2, '0')}</span>
                 <span className="challenge__body">
@@ -126,13 +159,13 @@ export function Experience({
         </div>
 
         <div className="dv64-experience-demo">
-          <div className="dv64-demo-stage">
+          <div className="dv64-demo-stage" data-platform={selected.platform}>
             <div className="dv64-stream-top">
               <span>
-                <i /> LIVE STREAM
+                <i /> LIVE ON <b className="dv64-platform">{selected.platformName}</b>
               </span>
               <span className="dv64-viewers" aria-hidden="true">
-                2,418 watching
+                <b>{viewers.toLocaleString('en-US')}</b> watching
               </span>
             </div>
             <div className="dv64-game-scene">
@@ -155,12 +188,12 @@ export function Experience({
               </div>
             </div>
 
-            <ol className="dv64-flow" aria-hidden="true" key={`flow-${selected.name}`}>
+            <ol className="dv64-flow" aria-hidden="true">
               {FLOW.map((step, index) => (
                 <li key={step} style={{ animationDelay: `${index * 0.45}s` }}>
                   <span>{String(index + 1).padStart(2, '0')}</span>
                   {step}
-                  {index === 1 ? <small>{selected.name}</small> : null}
+                  {index === 1 ? <small key={selected.name}>{selected.name}</small> : null}
                 </li>
               ))}
             </ol>
@@ -178,7 +211,7 @@ export function Experience({
             </div>
 
             <span className="dv64-picked" aria-hidden="true" key={`picked-${selected.name}`}>
-              Now live on stream
+              Now live on {selected.platformName}
             </span>
 
             <OverlayDemo challenge={selected} />

@@ -20,7 +20,8 @@ function queueRefresh() {
 
 type MaskRevealOptions = {
   trigger: Element;
-  start?: string;
+  /** A ScrollTrigger start: a string, or a function returning an absolute scroll position. */
+  start?: ScrollTrigger.Vars['start'];
   stagger?: number;
   delay?: number;
   /** Play forward on enter; by default it also rewinds when scrolled back above the start. */

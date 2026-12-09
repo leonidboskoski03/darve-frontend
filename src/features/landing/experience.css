@@ -962,3 +962,153 @@
     display: none;
   }
 }
+
+/* ── Platform tones: every pick restyles the stream around its platform's colours ── */
+
+@property --dv64-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a00070;
+}
+
+.dv64-demo-stage {
+  --dv64-accent: #a00070;
+  transition: --dv64-accent 0.9s var(--ease-quad-in-out);
+}
+
+.dv64-demo-stage[data-platform='twitch'] {
+  --dv64-accent: #9146ff;
+}
+
+.dv64-demo-stage[data-platform='youtube'] {
+  --dv64-accent: #ff2e3f;
+}
+
+.dv64-demo-stage[data-platform='kick'] {
+  --dv64-accent: #53fc18;
+}
+
+/* The ambient light of the "stream" takes the platform's colour. */
+.dv64-demo-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(
+      ellipse at 70% 40%,
+      color-mix(in srgb, var(--dv64-accent) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 10% 100%,
+      color-mix(in srgb, var(--dv64-accent) 12%, transparent),
+      transparent 55%
+    );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.dv64-demo-stage {
+  border-color: color-mix(in srgb, var(--dv64-accent) 28%, #39303b);
+}
+
+.dv64-platform {
+  color: var(--dv64-accent);
+  font-weight: 700;
+}
+
+.dv64-stream-top i {
+  background: var(--dv64-accent);
+  box-shadow: 0 0 12px var(--dv64-accent);
+}
+
+.dv64-viewers b {
+  color: #efe8ef;
+  font-variant-numeric: tabular-nums;
+}
+
+.dv64-chat__line b {
+  color: color-mix(in srgb, var(--dv64-accent) 55%, #f3d7ea);
+}
+
+.dv64-chat__line em,
+.dv64-picked {
+  background: color-mix(in srgb, var(--dv64-accent) 70%, #12151a);
+}
+
+.dv64-picked {
+  box-shadow: 0 0 24px color-mix(in srgb, var(--dv64-accent) 50%, transparent);
+}
+
+.dv64-flow li:nth-child(-n + 3) {
+  border-color: color-mix(in srgb, var(--dv64-accent) 32%, transparent);
+}
+
+.dv64-flow li:nth-child(-n + 3) span,
+.dv64-flow li small {
+  color: color-mix(in srgb, var(--dv64-accent) 60%, #f3d7ea);
+}
+
+.dv64-flow li:nth-child(3) {
+  border-color: color-mix(in srgb, var(--dv64-accent) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dv64-accent) 26%, transparent),
+    rgb(12 13 17 / 62%)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+}
+
+/* Only the picked name changes in the flow; it fades over instead of replaying the steps. */
+.dv64-flow li small {
+  animation: dv64-swap-text 0.6s var(--ease-quad-out) both;
+}
+
+@keyframes dv64-swap-text {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* The new overlay variant wipes in from the left with a soft light edge. */
+.dv64-overlay-inline__card {
+  animation: dv64-overlay-in 0.9s var(--ease-quad-out) both;
+}
+
+@keyframes dv64-overlay-in {
+  from {
+    opacity: 0;
+    filter: blur(8px) brightness(1.6);
+    clip-path: inset(0 100% 0 0 round 14px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0) brightness(1.15);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0) brightness(1);
+    clip-path: inset(0 0 0 0 round 14px);
+  }
+}
+
+.dv64-overlay-inline {
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv64-demo-stage {
+    transition: none;
+  }
+
+  .dv64-overlay-inline__card,
+  .dv64-flow li small {
+    animation: none;
+  }
+}

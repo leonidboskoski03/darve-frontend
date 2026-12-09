@@ -4,12 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useMotionPreference } from './use-motion-preference';
 import { buildHowItWorks } from './landing-hiw';
-import {
-  LANDING_EASE,
-  LANDING_EASE_IN_OUT,
-  maskRevealLines,
-  maskRevealWords,
-} from './landing-text';
+import { LANDING_EASE, maskRevealLines, maskRevealWords } from './landing-text';
 import 'lenis/dist/lenis.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -102,12 +97,14 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
         });
         gsap.to(frame, {
           scale: 1,
-          ease: LANDING_EASE_IN_OUT,
+          ease: 'sine.inOut',
           scrollTrigger: {
+            // From the very top of the page until the frame nearly meets the top edge: a long,
+            // even grow that only settles once the video fills the view.
             trigger: frame,
-            start: 'top bottom',
-            end: '85% bottom',
-            scrub: mobile ? 0.5 : 0.8,
+            start: 0,
+            end: 'top 4%',
+            scrub: mobile ? 0.8 : 1.2,
             invalidateOnRefresh: true,
             fastScrollEnd: true,
             onRefresh: () => {

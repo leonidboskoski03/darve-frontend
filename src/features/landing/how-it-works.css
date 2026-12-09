@@ -152,7 +152,35 @@
   min-height: 0;
   padding-block: 96px;
   padding-inline: 0;
-  border-top: 1px solid #2a2330;
+}
+
+/* Not a divider: a thread of light that grows out of the line, both ways, when the step's
+   dot lights up, tying the step to the timeline instead of cutting the page. */
+.dv63-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(208 38 155 / 12%) 20%,
+    rgb(240 92 181 / 55%) 50%,
+    rgb(208 38 155 / 12%) 80%,
+    transparent
+  );
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 1.2s var(--ease-quad-out),
+    opacity 1.2s var(--ease-quad-out);
+}
+
+.dv63-item.dv64-dot-lit::before {
+  transform: scaleX(1);
+  opacity: 1;
 }
 
 /* Dim the content, never the item — a translucent item let the line show through its dot. */
@@ -596,7 +624,8 @@
   }
 
   .dv63-dot,
-  .dv63-dot::before {
+  .dv63-dot::before,
+  .dv63-item::before {
     transition: none;
   }
 

@@ -530,6 +530,23 @@
   transform-origin: 50% 0;
 }
 
+.hs-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 3.4cqw;
+  filter: drop-shadow(0 0.4cqw 0.8cqw rgb(0 0 0 / 55%));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hs-cursor svg {
+  display: block;
+  width: 100%;
+}
+
 .hs-modal {
   left: 13%;
   top: 27%;

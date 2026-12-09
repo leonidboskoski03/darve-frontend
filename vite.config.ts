@@ -51,6 +51,17 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       // Transform the shop preview frame up front so the first shop visit is not cold.
       warmup: { clientFiles: ['./src/app/template-preview-main.tsx'] },
+      // Build and test output must not reach the dev watcher: a production or acceptance
+      // build used to force a full reload of every open dev page.
+      watch: {
+        ignored: [
+          '**/dist/**',
+          '**/dist-staff/**',
+          '**/dist-acceptance/**',
+          '**/test-results/**',
+          '**/playwright-report/**',
+        ],
+      },
       fs: {
         deny: [
           '.env',

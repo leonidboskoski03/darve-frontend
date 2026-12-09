@@ -25,7 +25,7 @@ export function LandingOverlay({ challenge }: { challenge: DemoChallenge }) {
   const reader = useMemo(() => {
     const preview = createShowcaseReader();
     preview.publish(
-      showcaseFrame('darve_compact', 'funding', challenge.raised * 100, 1, layout, {
+      showcaseFrame(challenge.templateId, 'funding', challenge.raised * 100, 1, layout, {
         name: challenge.name,
         goalMinor: challenge.goal * 100,
       }),
@@ -37,7 +37,11 @@ export function LandingOverlay({ challenge }: { challenge: DemoChallenge }) {
   return (
     <div className="dv64-overlay-inline" ref={host} aria-hidden="true" inert>
       {scale > 0 && (
-        <div className="dv64-overlay-inline__card" style={{ transform: `scale(${scale})` }}>
+        <div
+          className="dv64-overlay-inline__card"
+          key={challenge.templateId}
+          style={{ transform: `scale(${scale})` }}
+        >
           <OverlayDisplay reader={reader} />
         </div>
       )}

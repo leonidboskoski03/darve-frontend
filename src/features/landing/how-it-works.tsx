@@ -79,22 +79,35 @@ export function HowItWorks() {
       if (!timeline || !track || !items.length) return;
 
       const rail = track.getBoundingClientRect();
-      const focus = window.innerHeight * 0.52;
+      // The motion adapter publishes where a gliding step's dot meets the line (share of
+      // the viewport), so the tip lands on the dot instead of overshooting it.
+      const focus = window.innerHeight * (Number(section.dataset.hiwFocus) || 0.52);
       const centers = dots.map((dot) => {
         if (!dot) return 0;
         const rect = dot.getBoundingClientRect();
         return rect.top + rect.height / 2;
       });
-      const first = centers[0]!;
-      // Follow the focus past the last step so the fill reaches the track bottom.
-      const tip = Math.max(first, Math.min(rail.bottom, focus));
-      const height = Math.max(0, Math.min(rail.height, tip - rail.top));
-      fill.style.height = (focus < first ? 0 : height) + 'px';
-
       let current = -1;
       centers.forEach((center, index) => {
         if (center <= focus + 0.5) current = index;
       });
+      /*
+       * The tip never runs past the dot it has reached: while a lit dot glides up past the
+       * focus line the tip rides along with it, then stretches toward the next dot and
+       * meets it exactly as that dot reaches the focus line. The last dot ends the line.
+       */
+      let tip = 0;
+      if (current >= 0) {
+        const here = centers[current]!;
+        const next = centers[current + 1];
+        if (next === undefined) tip = here;
+        else {
+          const reach = Math.min(1, Math.max(0, (focus - here) / Math.max(1, next - here)));
+          tip = here + (focus - here) * reach;
+        }
+      }
+      const height = Math.max(0, Math.min(rail.height, tip - rail.top));
+      fill.style.height = (current < 0 ? 0 : height) + 'px';
       // Fill tracks every frame; class churn only when the active step changes.
       if (current === lastCurrent) return;
       const previous = lastCurrent;

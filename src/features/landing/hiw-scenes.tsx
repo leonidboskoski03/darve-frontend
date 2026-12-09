@@ -131,7 +131,11 @@ function ReviewList({ ghost = false }: { ghost?: boolean }) {
         Recommended
       </div>
       {SHORTLIST.map((row, index) => (
-        <div className="hs-row" data-hiw={rowHook} key={row.user}>
+        <div
+          className="hs-row"
+          data-hiw={ghost ? (index === 0 ? 'ghost-pick' : 'ghost-row') : rowHook}
+          key={row.user}
+        >
           <span className="hs-row__n">{index + 1}.</span>
           <span className="hs-row__text">
             <small>{row.user}</small>
@@ -139,7 +143,7 @@ function ReviewList({ ghost = false }: { ghost?: boolean }) {
           </span>
           <span
             className="hs-btn hs-btn--primary hs-accept"
-            data-hiw={ghost ? undefined : 'accept'}
+            data-hiw={ghost ? (index === 0 ? 'ghost-accept' : undefined) : 'accept'}
           >
             Accept
             <i className="hs-shine" data-hiw={ghost ? undefined : 'shine'} />
@@ -158,7 +162,7 @@ function ReviewList({ ghost = false }: { ghost?: boolean }) {
       >
         All challenges
       </div>
-      <div className="hs-row hs-row--muted" data-hiw={rowHook}>
+      <div className="hs-row hs-row--muted" data-hiw={ghost ? 'ghost-row' : rowHook}>
         <span className="hs-row__n">4.</span>
         <span className="hs-row__text">
           <small>{OTHER.user}</small>
@@ -290,6 +294,18 @@ export function ConfigureScene() {
       <div className="hs-card hs-review hs-review--ghost" data-hiw="ghost">
         <ReviewList ghost />
       </div>
+      {/* The streamer's pointer: accepts the top idea, which opens the configure window. */}
+      <span className="hs-cursor" data-hiw="cursor">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 2.5 19.5 13l-7 1.3 4.2 7.2-2.6 1.5-4.2-7.3L4.8 20z"
+            fill="#fff"
+            stroke="#12151a"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
       <div className="hs-card hs-modal" data-hiw="card">
         <div className="hs-modal__head" data-hiw="part">
           <strong className="hs-title hs-title--lg">Configure challenge</strong>
