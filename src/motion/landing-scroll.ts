@@ -3,6 +3,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useMotionPreference } from './use-motion-preference';
+import { buildHowItWorks } from './landing-hiw';
+import { LANDING_EASE, maskRevealLines } from './landing-text';
 import 'lenis/dist/lenis.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -63,6 +65,8 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
     };
     gsap.ticker.add(ticker);
 
+    let restoreHowItWorks = () => {};
+    const disposers: Array<() => void> = [];
     const ctx = gsap.context(() => {
       const mobile = window.matchMedia('(max-width: 52rem)').matches;
       const frame = root.querySelector<HTMLElement>('.darve-showcase-frame');
@@ -123,26 +127,17 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
         });
       }
 
-      // Streamers — keep the scroll rise, travel a bit less so it feels cleaner.
+      restoreHowItWorks = buildHowItWorks(root, mobile);
+
+      // Streamers — masked line reveal, same move as the How It Works headings.
       const streamersTitle = root.querySelector<HTMLElement>('.dv62-voices-head h2');
       if (streamersTitle) {
-        gsap.set(streamersTitle, { force3D: true });
-        gsap.fromTo(
-          streamersTitle,
-          { opacity: 0, y: mobile ? 64 : 140 },
-          {
-            opacity: 1,
-            y: 0,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: streamersTitle,
-              start: 'top bottom+=8%',
-              end: mobile ? 'top 56%' : 'top 42%',
-              scrub: mobile ? 0.3 : 0.4,
-              invalidateOnRefresh: true,
-              fastScrollEnd: true,
-            },
-          },
+        disposers.push(
+          maskRevealLines(streamersTitle, {
+            trigger: streamersTitle,
+            start: 'top 85%',
+            stagger: 0.12,
+          }),
         );
       }
 
@@ -236,11 +231,6 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       const contactCurtain = root.querySelector<HTMLElement>('.contact-curtain');
       const contactBridge = root.querySelector<HTMLElement>('.faq-contact-bridge');
       if (contact && contactCurtain) {
-        contact
-          .querySelectorAll<HTMLElement>('.landing-micro, .contact-main h2, .contact-aside')
-          .forEach((el) => {
-            gsap.set(el, { opacity: 1, clearProps: 'transform' });
-          });
         gsap.fromTo(
           contactCurtain,
           { clipPath: 'inset(100% 0 0 0)' },
@@ -257,6 +247,80 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
             },
           },
         );
+      }
+
+      // Footer — Let's Talk rises out of its line masks, then the contact pieces and the
+      // footer row build in after it.
+      if (contact) {
+        const title = contact.querySelector<HTMLElement>('.contact-main h2');
+        if (title) {
+          disposers.push(
+            maskRevealLines(title, { trigger: contact, start: 'top 58%', stagger: 0.14 }),
+          );
+        }
+        const contactTl = gsap.timeline({
+          defaults: { ease: LANDING_EASE },
+          scrollTrigger: {
+            trigger: contact,
+            start: 'top 52%',
+            toggleActions: 'play none none reverse',
+          },
+        });
+        const micro = contact.querySelector('.landing-micro');
+        const email = contact.querySelector('.contact-email');
+        const socials = contact.querySelectorAll('.landing-socials a');
+        if (micro)
+          contactTl.from(micro, { autoAlpha: 0, y: 14, filter: 'blur(8px)', duration: 0.7 }, 0);
+        if (email) {
+          contactTl.from(
+            email,
+            { autoAlpha: 0, y: 30, filter: 'blur(10px)', duration: 0.85 },
+            0.25,
+          );
+          const arrow = email.querySelector('.contact-arrow');
+          if (arrow) contactTl.from(arrow, { x: -14, y: 14, autoAlpha: 0, duration: 0.6 }, 0.7);
+        }
+        if (socials.length) {
+          contactTl.from(
+            socials,
+            {
+              autoAlpha: 0,
+              y: 18,
+              scale: 0.6,
+              rotation: -18,
+              filter: 'blur(6px)',
+              duration: 0.6,
+              stagger: 0.09,
+            },
+            0.55,
+          );
+        }
+      }
+      const footer = root.querySelector<HTMLElement>('.landing-footer');
+      if (footer) {
+        const footerTl = gsap.timeline({
+          defaults: { ease: LANDING_EASE },
+          scrollTrigger: {
+            trigger: footer,
+            start: 'top 94%',
+            toggleActions: 'play none none reverse',
+          },
+        });
+        const brand = footer.querySelector('.footer-brand');
+        const lower = footer.querySelectorAll('.footer-copy, .landing-legal a');
+        if (brand)
+          footerTl.from(
+            brand,
+            { autoAlpha: 0, yPercent: 40, filter: 'blur(12px)', duration: 0.9 },
+            0,
+          );
+        if (lower.length) {
+          footerTl.from(
+            lower,
+            { autoAlpha: 0, y: 12, filter: 'blur(6px)', duration: 0.6, stagger: 0.08 },
+            0.3,
+          );
+        }
       }
     }, root);
 
@@ -299,6 +363,8 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       window.clearTimeout(bootRefresh);
       cancelAnimationFrame(scrollNotifyFrame);
       ctx.revert();
+      restoreHowItWorks();
+      disposers.forEach((dispose) => dispose());
       gsap.ticker.remove(ticker);
       lenis.destroy();
       root.classList.remove('dv-motion');

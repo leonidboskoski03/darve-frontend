@@ -106,10 +106,23 @@
   left: 0;
   width: 100%;
   height: 0;
-  background: #a00070;
-  background-image: none;
-  box-shadow: none;
+  background: linear-gradient(180deg, #a00070 0%, #d0269b 100%);
+  box-shadow: 0 0 10px rgb(208 38 155 / 55%);
   transition: none;
+}
+
+/* Glowing head riding the tip of the fill. */
+.dv63-track-fill::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffd1ec, #f05cb5 45%, transparent);
+  filter: blur(3px);
+  translate: -50% 50%;
 }
 
 .dv63-item {
@@ -148,24 +161,82 @@
   top: 0;
   width: 16px;
   height: 16px;
+  box-sizing: border-box;
   background: #12151a;
-  border: 2px solid #675163;
+  border: 2px solid #4a3d48;
   border-radius: 50%;
   z-index: 2;
   transform: translate(-50%, -50%);
   transition:
-    background 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    background 0.45s var(--ease-quad-out),
+    border-color 0.45s var(--ease-quad-out),
+    scale 0.45s var(--ease-quad-out);
 }
 
-.dv63-item.is-active .dv63-dot,
+/* Blurred magenta halo behind the dot — fades up when the fill reaches it. */
+.dv63-dot::before,
+.dv63-dot::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dv63-dot::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(240 92 181 / 85%),
+    rgb(160 0 112 / 35%) 55%,
+    transparent
+  );
+  filter: blur(6px);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.5s var(--ease-quad-out),
+    scale 0.5s var(--ease-quad-out);
+}
+
+.dv63-dot::after {
+  inset: -2px;
+  border: 2px solid #f05cb5;
+  opacity: 0;
+}
+
 .dv63-item.dv64-dot-lit .dv63-dot {
-  background: #a00070;
-  border-color: #e652b7;
-  box-shadow:
-    0 0 0 7px #a0007020,
-    0 0 18px #a0007066;
+  background: #d0269b;
+  border-color: #ffd1ec;
+}
+
+.dv63-item.dv64-dot-lit .dv63-dot::before {
+  opacity: 0.55;
+  scale: 1;
+}
+
+.dv63-item.is-active .dv63-dot {
+  scale: 1.15;
+}
+
+.dv63-item.is-active .dv63-dot::before {
+  opacity: 1;
+  scale: 1.25;
+}
+
+/* The moment the fill hits: one ring pulse out of the dot. */
+.dv63-item.dv64-dot-hit .dv63-dot::after {
+  animation: dv63-dot-hit 0.9s var(--ease-quad-out);
+}
+
+@keyframes dv63-dot-hit {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3.2;
+  }
 }
 
 .dv63-side {
@@ -190,130 +261,7 @@
   background: radial-gradient(closest-side, rgb(192 26 134 / 16%), transparent);
   z-index: -1;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.dv63-item.dv64-revealed .hiw-stage::before,
-.dv63-item.is-active .hiw-stage::before {
-  /* Blur only while on-screen — same look, less paint while steps are idle. */
   filter: blur(20px);
-  opacity: 1;
-}
-
-.hiw-layer {
-  position: absolute;
-  display: block;
-  height: auto;
-  max-width: none;
-  opacity: 0;
-  translate: 0 24px;
-  transition:
-    opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.dv63-item.dv64-revealed .hiw-layer,
-.dv63-item.is-active .hiw-layer {
-  opacity: 1;
-  translate: 0 0;
-  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 55%)) drop-shadow(0 2px 6px rgb(0 0 0 / 40%));
-}
-
-/* Step 01 */
-.hiw-layer--s1-collecting {
-  left: 2%;
-  top: 4%;
-  width: 46%;
-  z-index: 1;
-  transition-delay: 0ms;
-}
-
-.hiw-layer--s1-chat {
-  left: 44%;
-  top: 16%;
-  width: 46%;
-  z-index: 2;
-  rotate: 2deg;
-  transition-delay: 90ms;
-}
-
-/* Step 02 */
-.hiw-layer--s2-list {
-  left: 0;
-  top: 8%;
-  width: 92%;
-  z-index: 1;
-  transition-delay: 0ms;
-}
-
-.hiw-layer--s2-rejected {
-  left: 30%;
-  top: 74%;
-  width: 66%;
-  z-index: 2;
-  rotate: -2.5deg;
-  transition-delay: 90ms;
-}
-
-/* Step 03 — faded list behind modal */
-.hiw-layer--s3-bg {
-  left: 0;
-  top: 0;
-  width: 78%;
-  z-index: 1;
-  transition-delay: 0ms;
-}
-
-.dv63-item.dv64-revealed .hiw-layer--s3-bg,
-.dv63-item.is-active .hiw-layer--s3-bg {
-  opacity: 0.35;
-  filter: blur(1.5px);
-}
-
-.hiw-layer--s3-modal {
-  left: 14%;
-  top: 22%;
-  width: 80%;
-  z-index: 2;
-  rotate: -1.5deg;
-  transition-delay: 90ms;
-}
-
-/* Step 04 — phone stays clear of the overlay QR */
-.hiw-layer--s4-overlay {
-  left: 0;
-  top: 24%;
-  width: 68%;
-  z-index: 1;
-  transition-delay: 0ms;
-}
-
-.hiw-layer--s4-tip1 {
-  left: 8%;
-  top: 64%;
-  width: 30%;
-  z-index: 2;
-  rotate: -3deg;
-  transition-delay: 90ms;
-}
-
-.hiw-layer--s4-tip2 {
-  left: 30%;
-  top: 76%;
-  width: 30%;
-  z-index: 2;
-  rotate: 2deg;
-  transition-delay: 90ms;
-}
-
-.hiw-layer--s4-phone {
-  left: 72%;
-  top: 4%;
-  width: 28%;
-  z-index: 3;
-  rotate: 4deg;
-  transition-delay: 180ms;
 }
 
 .dv63-marker {
@@ -623,23 +571,13 @@
   }
 
   .dv63-item,
-  .dv63-dot {
+  .dv63-dot,
+  .dv63-dot::before {
     transition: none;
   }
 
-  .hiw-layer {
-    opacity: 1;
-    translate: none;
-    transition: none;
-  }
-
-  .hiw-stage::before {
-    opacity: 1;
-    transition: none;
-  }
-
-  .hiw-layer--s3-bg {
-    opacity: 0.35;
+  .dv63-item.dv64-dot-hit .dv63-dot::after {
+    animation: none;
   }
 
   .dv63-item {

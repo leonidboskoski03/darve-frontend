@@ -39,7 +39,8 @@
 
 .dv62-voices-head h2 em {
   font-style: normal;
-  color: #a00070;
+  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
+  color: #d24aa0;
 }
 
 .dv62-voices-label {
@@ -62,7 +63,10 @@
   background: transparent;
   border-radius: 50%;
   color: #fff;
-  font-size: 23px;
+  /* SVG arrows sit dead-centre; glyph arrows rode the text baseline. */
+  display: grid;
+  place-items: center;
+  padding: 0;
   cursor: pointer;
   transition:
     background 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
@@ -86,6 +90,11 @@
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
+  /* Dragging moves cards, never highlights their text. */
+  user-select: none;
+  -webkit-user-select: none;
+  padding-block: 10px;
+  margin-block: -10px;
 }
 
 .dv62-voice-window:active {
@@ -95,7 +104,12 @@
 .dv62-voice-track {
   display: flex;
   gap: 18px;
-  transition: transform 0.62s cubic-bezier(0.22, 0.8, 0.24, 1);
+  transition: transform 0.7s var(--ease-quad-out);
+  will-change: transform;
+}
+
+.dv62-voice-track.is-dragging {
+  transition: none;
 }
 
 .dv62-voice-card {
@@ -111,6 +125,26 @@
   padding: 25px;
   background: #1f232a;
   backface-visibility: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition:
+    outline-color 0.35s var(--ease-quad-out),
+    translate 0.45s var(--ease-quad-out),
+    box-shadow 0.45s var(--ease-quad-out);
+}
+
+.dv62-voice-card * {
+  -webkit-user-drag: none;
+}
+
+.dv62-voice-card.is-selected {
+  outline-color: #d24aa0;
+  translate: 0 -6px;
+  box-shadow: 0 18px 40px rgb(160 0 112 / 28%);
+}
+
+.dv62-voice-card:focus-visible {
+  outline-color: #f0a8d4;
 }
 
 .dv62-voice-quote {
@@ -276,7 +310,6 @@
   .dv62-voice-controls button {
     height: 40px;
     width: 40px;
-    font-size: 18px;
   }
 
   .dv62-voice-card {
@@ -295,6 +328,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dv62-voice-track,
+  .dv62-voice-card,
   .dv62-voice-controls button {
     transition: none;
   }

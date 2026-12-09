@@ -86,6 +86,36 @@ test('reduced motion keeps all content visible without moving the heading', asyn
   }
 });
 
+test('reduced motion shows the finished How It Works scenes; FAQ drawers and the carousel respond', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const funding = page.getByRole('img', { name: /challenge is funded/ });
+  await funding.scrollIntoViewIfNeeded();
+  await expect(funding.locator('[data-hiw="raised"]')).toHaveText('50.00');
+  await expect(funding.getByText('Funded', { exact: true })).toBeVisible();
+
+  const question = page.getByRole('button', { name: 'What is Darve?' });
+  const answer = page.getByRole('region', { name: 'What is Darve?' });
+  await expect(answer).toBeHidden();
+  await question.click();
+  await expect(question).toHaveAttribute('aria-expanded', 'true');
+  await expect(answer).toBeVisible();
+  await expect(answer).toContainText('interactive platform');
+  await question.click();
+  await expect(answer).toBeHidden();
+
+  // Phones leave out the creator reactions section.
+  if (page.viewportSize()!.width <= 720) return;
+  const slides = page.getByRole('group', { name: /of 6:/ });
+  await expect(slides.first()).toHaveAttribute('aria-current', 'true');
+  await page.getByRole('button', { name: 'Next creator reaction' }).click();
+  await expect(slides.nth(1)).toHaveAttribute('aria-current', 'true');
+  await slides.nth(3).click();
+  await expect(slides.nth(3)).toHaveAttribute('aria-current', 'true');
+});
+
 test('landing legal links open the published Terms, Privacy and Safety pages', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [label, path] of [

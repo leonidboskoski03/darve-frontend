@@ -953,3 +953,10 @@ button.landing-hero__cta {
     opacity: 0.55;
   }
 }
+
+/* Masked line reveals (motion/landing-text): give each line mask a little head- and
+   foot-room (and side room for overhanging glyphs) so tight display line-heights never shave glyph tops or descenders. */
+.landing .dv-line-mask {
+  padding: 0.12em 0.08em;
+  margin: -0.12em -0.08em;
+}

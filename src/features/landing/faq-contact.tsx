@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Brand } from '@/design-system/brand';
 import './faq-contact.css';
 
@@ -44,6 +45,31 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
+/** One question as a drawer: the panel's height eases open and shut instead of snapping. */
+function FaqItem({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className={`faq-item${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="faq-summary"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="faq-q">{question}</span>
+        <span aria-hidden="true" className="faq-plus" />
+      </button>
+      <div className="faq-panel" id={panelId} role="region" aria-label={question} inert={!open}>
+        <div className="faq-panel__inner">
+          <p className="faq-answer">{answer}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Concept 70 FAQ, contact, and footer — presentation only. */
 export function FaqContact() {
   return (
@@ -67,13 +93,7 @@ export function FaqContact() {
         </div>
         <div className="faq-list">
           {FAQ_ITEMS.map((item) => (
-            <details className="faq-item" key={item.q}>
-              <summary>
-                <span className="faq-q">{item.q}</span>
-                <span aria-hidden="true" className="faq-plus" />
-              </summary>
-              <div className="faq-answer">{item.a}</div>
-            </details>
+            <FaqItem key={item.q} question={item.q} answer={item.a} />
           ))}
         </div>
       </section>
@@ -101,7 +121,7 @@ export function FaqContact() {
                   ↗
                 </span>
               </a>
-              <div aria-label="Social media" className="landing-socials">
+              <div aria-label="Social media" className="landing-socials" role="group">
                 <a
                   aria-label="Darve on X"
                   href="https://x.com/darvegg"

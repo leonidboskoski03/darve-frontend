@@ -61,9 +61,14 @@
   border-bottom: 1px solid #494049;
 }
 
-.faq-item summary {
-  list-style: none;
+.faq-summary {
   display: flex;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   align-items: center;
   gap: 30px;
   min-height: 85px;
@@ -72,8 +77,9 @@
   touch-action: manipulation;
 }
 
-.faq-item summary::-webkit-details-marker {
-  display: none;
+.faq-summary:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, #a00070 60%, transparent);
+  outline-offset: 2px;
 }
 
 .faq-q {
@@ -105,23 +111,71 @@
 
 .faq-plus::after {
   transform: rotate(90deg);
-  transition: transform 0.2s ease-out;
+  transition: transform 0.5s var(--ease-quad-in-out);
 }
 
-.faq-item[open] summary {
-  padding-bottom: 16px;
+.faq-plus {
+  transition: transform 0.5s var(--ease-quad-in-out);
 }
 
-.faq-item[open] .faq-q {
+.faq-q {
+  transition: color 0.35s var(--ease-quad-out);
+}
+
+.faq-item.is-open .faq-q {
   color: #f2e9ef;
 }
 
-.faq-item[open] .faq-plus::after {
+.faq-item.is-open .faq-plus {
+  transform: rotate(180deg);
+}
+
+.faq-item.is-open .faq-plus::after {
   transform: rotate(0);
 }
 
-.faq-item summary:hover .faq-q {
+.faq-summary:hover .faq-q {
   color: #d9b4cc;
+}
+
+/* Drawer: the row track eases 0fr → 1fr, so the panel opens to its real height. */
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.55s var(--ease-quad-in-out),
+    visibility 0s linear 0.55s;
+}
+
+.faq-item.is-open .faq-panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.55s var(--ease-quad-in-out),
+    visibility 0s linear 0s;
+}
+
+.faq-panel__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.faq-panel__inner .faq-answer {
+  opacity: 0;
+  translate: 0 -10px;
+  filter: blur(4px);
+  transition:
+    opacity 0.4s var(--ease-quad-out),
+    translate 0.45s var(--ease-quad-out),
+    filter 0.4s var(--ease-quad-out);
+}
+
+.faq-item.is-open .faq-panel__inner .faq-answer {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+  transition-delay: 0.12s;
 }
 
 .faq-answer {
@@ -130,21 +184,10 @@
   max-width: none;
   padding: 0 2px 30px;
   overflow-wrap: anywhere;
+  margin: 0;
   color: #cfc7d0;
   font-size: 16px;
   line-height: 1.8;
-  animation: faq-answer-in 0.22s ease-out;
-}
-
-@keyframes faq-answer-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* Magenta band between last FAQ row and Let’s Talk content — keep tight. */
@@ -478,7 +521,7 @@
     display: none;
   }
 
-  .faq-item summary {
+  .faq-summary {
     gap: 12px;
     padding: 16px 0;
     min-height: 0;
@@ -622,10 +665,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .faq-answer {
-    animation: none;
-  }
-
+  .faq-panel,
+  .faq-item.is-open .faq-panel,
+  .faq-panel__inner .faq-answer,
+  .faq-plus,
   .faq-plus::after {
     transition: none;
   }
