@@ -1,21 +1,21 @@
 :root {
   color-scheme: dark;
 
-  /* ── Surfaces (Concept 70 dark stack) ─────────────────────────────── */
-  --color-background: #0f0f11; /* app canvas */
-  --color-surface: #161618; /* cards / panels */
-  --color-raised: #1c1c1f; /* hover / elevated */
-  --color-overlay: #0a0a0c; /* modal / dropdown sheet */
-  --color-input: #121214;
-  --color-outer: #080809; /* outer frame / sidebar */
+  /* ── Surfaces (landing interior stack — colors only) ──────────────── */
+  --color-background: #0f1114; /* landing shell / app canvas */
+  --color-surface: #171a1f; /* landing rails / cards */
+  --color-raised: #1f232a; /* landing elevated chips */
+  --color-overlay: #0a0b0d; /* modal / dropdown sheet */
+  --color-input: #12151a; /* landing FAQ / inset panels */
+  --color-outer: #050505; /* landing gutter / sidebar */
 
   /* ── Text ─────────────────────────────────────────────────────────── */
-  --color-text: #f4f4f5;
-  --color-muted: #b4b4be; /* AA on dark surfaces (≥13px helpers) */
-  --color-faint: #b4b4be; /* captions only, ≥12px */
+  --color-text: #ffffff;
+  --color-muted: #959ba5; /* landing muted */
+  --color-faint: #959ba5;
 
   /* ── Brand magenta roles ───────────────────────────────────────────── */
-  --color-brand: #a00070; /* filled surfaces / primary buttons */
+  --color-brand: #a00070; /* landing accent */
   --color-brand-hover: #b81884;
   --color-brand-active: #80005a;
   --color-brand-text: #f0a8d4; /* readable magenta on dark */
@@ -26,9 +26,9 @@
   --color-brand-heading: var(--color-brand-text);
 
   /* ── Borders & focus ───────────────────────────────────────────────── */
-  --color-border: rgb(255 255 255 / 8%);
-  --color-border-strong: rgb(255 255 255 / 16%);
-  --color-control-border: #2a2a2e;
+  --color-border: #2c313a; /* landing border */
+  --color-border-strong: color-mix(in srgb, #2c313a 70%, #fff);
+  --color-control-border: #2c313a;
   --color-focus: var(--color-brand-text);
 
   /* ── Semantic (muted, premium — not neon) ──────────────────────────── */
@@ -41,7 +41,25 @@
   --color-info: var(--color-brand-text);
   --color-info-surface: #24151f;
   --color-backdrop: rgb(0 0 0 / 72%);
+}
 
+/* Design compare: previous app palette (dashboard / tool only — landing ignores this). */
+html[data-darve-palette='classic'] {
+  --color-background: #0f0f11;
+  --color-surface: #161618;
+  --color-raised: #1c1c1f;
+  --color-overlay: #0a0a0c;
+  --color-input: #121214;
+  --color-outer: #080809;
+  --color-text: #f4f4f5;
+  --color-muted: #b4b4be;
+  --color-faint: #b4b4be;
+  --color-border: rgb(255 255 255 / 8%);
+  --color-border-strong: rgb(255 255 255 / 16%);
+  --color-control-border: #2a2a2e;
+}
+
+:root {
   /* ── Typography ────────────────────────────────────────────────────── */
   --font-body: 'Geist Variable', Arial, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
@@ -101,10 +119,15 @@
   --layer-toast: 80;
 
   /* ── Motion ────────────────────────────────────────────────────────── */
-  --motion-fast: 150ms;
+  --motion-fast: 140ms;
   --motion-standard: 220ms;
   --motion-slow: 320ms;
+  /* Smooth decelerate — shared by dashboard controls + landing chrome. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Quadratic pair for the landing build-up (GSAP power1 matches these). */
+  --ease-quad-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-quad-in-out: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
   --shadow-card: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(0 0 0 / 28%);
   --shadow-lift: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 40px rgb(0 0 0 / 36%);
 }

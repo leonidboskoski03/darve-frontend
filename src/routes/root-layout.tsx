@@ -12,12 +12,37 @@ import {
 } from '@/features/session-status/index';
 import { CoinAlerts } from '@/features/coins/index';
 import { SupportAlerts } from '@/features/support/index';
+import { ConnectionLoading } from '@/design-system/connection-loading';
 import { Workspace } from './workspace-layout';
+
+/** Pages that open inside the signed-in workspace. */
+function workspacePage(pathname: string) {
+  return (
+    pathname === '/terms' ||
+    pathname === '/integrations' ||
+    pathname === '/dashboard' ||
+    pathname === '/account' ||
+    pathname === '/account/payments' ||
+    pathname === '/obs' ||
+    pathname === '/shop' ||
+    pathname === '/coins' ||
+    pathname === '/templates' ||
+    pathname === '/support' ||
+    pathname.startsWith('/support/') ||
+    pathname === '/challenges' ||
+    pathname.startsWith('/challenges/') ||
+    pathname === '/collection' ||
+    pathname.startsWith('/collection/')
+  );
+}
 
 function SessionLayout() {
   const { controller, snapshot } = useCreatorSession();
   const { pathname } = useLocation();
   const signedIn = snapshot.phase === 'authenticated';
+  // A reload of a workspace page keeps the branded loading screen it started with until the
+  // session is known, instead of flashing the public page frame in between.
+  if (snapshot.phase === 'loading' && workspacePage(pathname)) return <ConnectionLoading />;
   return (
     <>
       <Layout connected signedIn={signedIn} />
@@ -44,8 +69,6 @@ export function RootLayout() {
 function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean }) {
   const { pathname } = useLocation();
   const signInRoute = useMatch('/authorize');
-  const termsRoute = useMatch('/terms');
-  const connectionsRoute = useMatch('/integrations');
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -58,24 +81,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
       previous.current = pathname;
     }
   }, [pathname]);
-  if (
-    signedIn &&
-    (termsRoute ||
-      connectionsRoute ||
-      pathname === '/dashboard' ||
-      pathname === '/account' ||
-      pathname === '/account/payments' ||
-      pathname === '/obs' ||
-      pathname === '/shop' ||
-      pathname === '/coins' ||
-      pathname === '/templates' ||
-      pathname === '/support' ||
-      pathname.startsWith('/support/') ||
-      pathname === '/challenges' ||
-      pathname.startsWith('/challenges/') ||
-      pathname === '/collection' ||
-      pathname.startsWith('/collection/'))
-  )
+  if (signedIn && workspacePage(pathname))
     return (
       <Workspace session={connected ? status : <span>Server not connected</span>}>
         <Outlet />

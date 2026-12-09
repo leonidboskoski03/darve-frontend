@@ -2,19 +2,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/design-system/brand';
 import { useLandingScroll } from '@/motion/landing-scroll';
 import { useMotionPreference } from '@/motion/use-motion-preference';
-import { ConnectMenu } from './connect-menu';
+import { ConnectMenu, type ConnectProvider } from './connect-menu';
 import type { ComponentProps } from 'react';
 import { Experience } from './experience';
 import { HowItWorks } from './how-it-works';
 import { ParticleField } from './particle-field';
 import { FaqContact } from './faq-contact';
 import { StreamersSay } from './streamers-say';
+/* Static Geist 600 for the outlined hero line — variable contours show inner strokes. */
+import '@fontsource/geist/latin-600.css';
 import './landing.css';
 
 export function Landing({
   connectHref,
+  onConnect,
   OverlayDemo,
-}: { connectHref: string } & ComponentProps<typeof Experience>) {
+}: {
+  connectHref: string;
+  onConnect?: ((provider: ConnectProvider) => Promise<unknown> | null) | undefined;
+} & ComponentProps<typeof Experience>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
@@ -102,7 +108,7 @@ export function Landing({
               <a href="#faq">FAQ</a>
               <a href="#contact">Contact</a>
             </div>
-            <ConnectMenu connectHref={connectHref} />
+            <ConnectMenu connectHref={connectHref} onConnect={onConnect} />
           </nav>
         </header>
 
@@ -110,15 +116,13 @@ export function Landing({
           <ParticleField />
           <div className="landing-hero__content">
             <h1 id="landing-title" className="hero-stage">
-              <span className="landing-hero__line">MAKE YOUR</span>
-              <span className="landing-hero__line landing-hero__line--outline">
-                STRE<span className="landing-hero__kern-ea">A</span>M
-              </span>
-              <span className="landing-hero__line landing-hero__line--legendary">LEGENDARY.</span>
+              <span className="landing-hero__line">TURN CHAT IDEAS</span>
+              <span className="landing-hero__line landing-hero__line--outline">INTO PAID</span>
+              <span className="landing-hero__line landing-hero__line--legendary">CHALLENGES</span>
             </h1>
             <p className="landing-hero__description hero-stage">
-              <span>The engagement engine for</span>
-              <span>more revenue, views, and moments.</span>
+              <span>Viewers suggest challenges in</span>
+              <span>chat and pay to see you do them live.</span>
             </p>
             <div className="darve-showcase-frame hero-stage">
               <div className="darve-showcase-inner">
@@ -131,7 +135,7 @@ export function Landing({
                     muted={!soundOn}
                     loop
                     playsInline
-                    preload="metadata"
+                    preload="none"
                     src="/videos/darve-showcase.mp4"
                     aria-label="Darve product showcase"
                   />

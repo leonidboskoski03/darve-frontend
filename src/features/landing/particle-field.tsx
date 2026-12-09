@@ -24,10 +24,16 @@ const ORIGIN_X = 0.7;
 const ORIGIN_Y = 0.4;
 
 function particleCountForWidth(width: number) {
-  // Keep the look, cut canvas work for mid-range devices.
-  if (width <= 480) return 56;
-  if (width <= 900) return 110;
-  return 180;
+  // Keep the look, cut canvas work for mid-range / low-power devices.
+  const saveData =
+    typeof navigator !== 'undefined' &&
+    'connection' in navigator &&
+    Boolean(
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    );
+  if (saveData || width <= 480) return 36;
+  if (width <= 900) return 64;
+  return 110;
 }
 
 /** Animated particle field for the landing hero. Presentation only; pauses off-screen and respects reduced motion. */
@@ -73,21 +79,29 @@ export function ParticleField() {
     const resize = () => {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.15);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       measureUpperHero();
       particles = Array.from({ length: particleCountForWidth(w) }, () => makeParticle(true));
-      ctx.fillStyle = '#0F0F11';
+      ctx.fillStyle = '#0F1114';
       ctx.fillRect(0, 0, w, h);
     };
 
+    let paintEven = false;
     const render = (t: number) => {
       if (!running) return;
-      const delta = last ? Math.min((t - last) / 16.667, 2) : 1;
+      // Cap hero canvas to ~30fps while looping — first paint always runs.
+      paintEven = !paintEven;
+      if (!paintEven && last) {
+        frame = requestAnimationFrame(render);
+        return;
+      }
+      const delta = last ? Math.min((t - last) / 16.667, 2.5) : 1;
       last = t;
-      ctx.fillStyle = '#0F0F11';
+      ctx.fillStyle = '#0F1114';
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * ORIGIN_X;

@@ -2,31 +2,11 @@
 
 .experience {
   position: relative;
+  z-index: 1;
   min-height: auto;
-  padding: 10vh var(--page-gutter);
-  background: #0f0f11;
+  padding: 10vh var(--page-gutter) clamp(4rem, 7vh, 5.5rem);
+  background: #0f1114;
   color: #fff;
-}
-
-.experience-kicker {
-  display: none;
-  margin: 0 0 10px;
-  color: #a00070;
-}
-
-.experience > h2 {
-  margin: 0 0 65px;
-  max-width: 1150px;
-  font-family: var(--landing-font);
-  font-size: clamp(48px, 9vw, 140px);
-  font-weight: 500;
-  letter-spacing: -0.09em;
-  line-height: 0.9;
-}
-
-.experience > h2 em {
-  font-style: normal;
-  color: #a00070;
 }
 
 .experience-challenges {
@@ -43,7 +23,8 @@
   grid-template-columns: 70px 1fr auto;
   gap: 25px;
   align-items: center;
-  padding: 30px 0;
+  /* Room on the right so Select/Selected never touches the row edge. */
+  padding: 30px 16px 30px 0;
   border-top: 1px solid #39323f;
   cursor: pointer;
   transition:
@@ -54,7 +35,7 @@
 .experience .challenge:hover,
 .experience .challenge.active {
   padding-left: 18px;
-  background: #191519;
+  background: #171a1f;
 }
 
 .experience .challenge:focus-visible {
@@ -63,7 +44,7 @@
 }
 
 .experience .challenge .num {
-  color: #a00070;
+  color: #d655a6;
 }
 
 .experience .challenge .name {
@@ -128,12 +109,13 @@
 
 .dv64-demo-stage {
   position: relative;
+  container-type: inline-size;
   min-height: 470px;
   margin-top: 0;
   border: 1px solid #39303b;
   border-radius: 12px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 65% 45%, #342036 0%, #15121b 46%, #0d0c10 90%);
+  background: radial-gradient(ellipse at 65% 45%, #2a1a28 0%, #171a1f 46%, #0c0e12 90%);
 }
 
 .dv64-stream-top {
@@ -199,7 +181,7 @@
   padding: clamp(0.95rem, 2vw, 1.4rem);
   border: 1px solid color-mix(in srgb, #a00070 45%, #2a2a32);
   border-radius: 14px;
-  background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%), #0f0f11;
+  background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%), #0f1114;
   box-shadow:
     0 0 22px rgb(160 0 112 / 18%),
     0 14px 28px rgb(0 0 0 / 35%);
@@ -267,11 +249,6 @@
   .experience {
     padding: 8vh var(--page-gutter);
   }
-
-  .experience > h2 {
-    margin-bottom: 48px;
-    font-size: clamp(42px, 8.5vw, 110px);
-  }
 }
 
 .dv64-demo-foot {
@@ -325,11 +302,6 @@
     padding: 48px var(--page-gutter) 40px;
   }
 
-  .experience > h2 {
-    margin-bottom: 24px;
-    font-size: clamp(36px, 11vw, 64px);
-  }
-
   .experience .challenge {
     grid-template-columns: 28px 1fr;
     gap: 8px 12px;
@@ -380,25 +352,12 @@
 @media (max-width: 560px) {
   /* Apple / product-site mobile: short label, visual first, compact list. */
   .experience {
+    padding: 0 var(--page-gutter) 24px;
+  }
+
+  .dv65-reveal__inner {
     display: flex;
     flex-direction: column;
-    padding: 28px var(--page-gutter) 24px;
-  }
-
-  .experience .experience-kicker {
-    display: block;
-    order: 1;
-    margin: 0 0 12px;
-    color: #a00070;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-align: center;
-  }
-
-  .experience > h2 {
-    display: none;
   }
 
   .dv64-experience-demo {
@@ -416,7 +375,7 @@
     border: 1px solid #2a2a30;
     border-radius: 14px;
     overflow: hidden;
-    background: #141416;
+    background: #171a1f;
   }
 
   .experience .challenge {
@@ -437,7 +396,7 @@
   .experience .challenge:hover,
   .experience .challenge.active {
     padding-left: 14px;
-    background: color-mix(in srgb, #a00070 12%, #141416);
+    background: color-mix(in srgb, #a00070 12%, #171a1f);
   }
 
   .experience .challenge .num {
@@ -465,7 +424,7 @@
     padding: 0 0.85rem;
     border: 1px solid #2f2f36;
     border-radius: 999px;
-    background: #101012;
+    background: #12151a;
     color: #cfcfd4;
     font-size: 0.75rem;
     font-weight: 700;
@@ -475,7 +434,7 @@
 
   .experience .challenge.active .challenge__action {
     border-color: #a00070;
-    background: color-mix(in srgb, #a00070 18%, #141416);
+    background: color-mix(in srgb, #a00070 18%, #171a1f);
     color: #fff;
   }
 
@@ -486,7 +445,7 @@
     margin-top: 0;
     background:
       radial-gradient(ellipse at 50% 18%, rgb(160 0 112 / 18%), transparent 42%),
-      linear-gradient(180deg, #1a141c 0%, #100e14 55%, #0b0a0e 100%);
+      linear-gradient(180deg, #1f232a 0%, #12151a 55%, #050505 100%);
   }
 
   .dv64-demo-stage::before {
@@ -551,6 +510,10 @@
   }
 
   .dv64-overlay-inline__card {
+    /* Out of flow: the unscaled 236px box must not stretch the scaled host. */
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 960px;
     height: 236px;
     transform-origin: top left;
@@ -558,5 +521,974 @@
 
   .dv64-demo-stage .dv64-overlay-mock {
     display: none;
+  }
+}
+
+/* ── Rework: compact picks beside a stream preview that explains the flow ── */
+
+.experience-body {
+  display: contents;
+}
+
+.experience-hint {
+  display: none;
+}
+
+.experience .challenge__body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.experience .challenge__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #a79fa9;
+  font-family: var(--landing-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.experience .challenge__bar {
+  position: relative;
+  width: clamp(70px, 9vw, 120px);
+  height: 3px;
+  border-radius: 99px;
+  background: #2a222c;
+  overflow: hidden;
+}
+
+.experience .challenge__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #80005a, #d0269b);
+}
+
+.experience .challenge.active .challenge__meta {
+  color: #e9c3dc;
+}
+
+/* Stream chrome inside the preview. */
+.dv64-viewers {
+  color: #a79fa9;
+  letter-spacing: 0.08em;
+}
+
+.dv64-chat {
+  position: absolute;
+  top: 62px;
+  left: 24px;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(42%, 300px);
+  height: min(46%, 250px);
+  padding: 12px 14px;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 12px;
+  background: rgb(12 13 17 / 86%);
+  overflow: hidden;
+  /* New lines grow in; keep that layout work inside the chat. */
+  contain: layout paint;
+}
+
+.dv64-chat__title {
+  margin-bottom: 8px;
+  color: #efe8ef;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dv64-chat__feed {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 22%, #000 85%, transparent);
+}
+
+.dv64-chat__line {
+  flex: none;
+  margin: 0;
+  padding-bottom: 8px;
+  animation: dv64-chat-in 0.55s var(--ease-quad-out) both;
+  color: #cfc4d0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dv64-chat__line b {
+  color: #e9a5d1;
+  font-weight: 600;
+}
+
+.dv64-chat__line em {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgb(160 0 112 / 35%);
+  color: #fff;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* A new line opens its own room, so the lines above glide up instead of jumping. */
+@keyframes dv64-chat-in {
+  from {
+    max-height: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    max-height: 4.5em;
+    padding-bottom: 8px;
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* The flow: each step lights up in turn whenever a challenge is picked. */
+.dv64-flow {
+  position: absolute;
+  top: 62px;
+  right: 24px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  width: min(44%, 320px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dv64-flow li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 10px;
+  background: rgb(12 13 17 / 62%);
+  color: #8d8590;
+  font-size: 13px;
+  font-weight: 600;
+  animation: dv64-flow-step 0.6s var(--ease-quad-out) both;
+  animation-play-state: paused;
+}
+
+.experience.is-demo-live .dv64-flow li {
+  animation-play-state: running;
+}
+
+.dv64-flow li span {
+  color: #6f6672;
+  font-family: var(--landing-mono);
+  font-size: 11px;
+}
+
+.dv64-flow li small {
+  grid-column: 2;
+  overflow: hidden;
+  color: #e9a5d1;
+  font-family: var(--landing-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Steps 1–3 are where this stream is now; 3 (funding) keeps a live pulse. */
+.dv64-flow li:nth-child(-n + 3) {
+  color: #fff;
+  border-color: rgb(208 38 155 / 30%);
+}
+
+.dv64-flow li:nth-child(-n + 3) span {
+  color: #e9a5d1;
+}
+
+.dv64-flow li:nth-child(3) {
+  border-color: rgb(208 38 155 / 70%);
+  background: linear-gradient(90deg, rgb(160 0 112 / 28%), rgb(12 13 17 / 62%));
+  box-shadow: 0 0 18px rgb(208 38 155 / 22%);
+}
+
+@keyframes dv64-flow-step {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+/* "Now live" tag that drops in on every pick. */
+.dv64-picked {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  z-index: 4;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #a00070;
+  color: #fff;
+  font-family: var(--landing-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  translate: -50% 0;
+  box-shadow: 0 0 24px rgb(208 38 155 / 45%);
+  animation: dv64-picked 2.4s var(--ease-quad-out) both;
+  pointer-events: none;
+}
+
+@keyframes dv64-picked {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.92);
+    filter: blur(4px);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Tips pop up above the overlay, one after another. */
+.dv64-tips {
+  position: absolute;
+  right: 4%;
+  /* Just above the overlay card (960×236 scaled to the stage width). */
+  bottom: calc(5% + min(760px, 94cqw) * 236 / 960 + 14px);
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  pointer-events: none;
+}
+
+/* One slot: tips take turns in it. */
+.dv64-tip {
+  grid-area: 1 / 1;
+  padding: 6px 11px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 99px;
+  background: rgb(18 20 25 / 88%);
+  color: #cfc4d0;
+  font-size: 12px;
+  animation: dv64-tip 2.8s var(--ease-quad-out) both;
+}
+
+.dv64-tip--goal {
+  border-color: color-mix(in srgb, var(--dv64-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--dv64-accent) 30%, #12151a);
+  color: #fff;
+  font-weight: 700;
+  animation: dv64-goal 0.6s var(--ease-quad-out) both;
+}
+
+.dv64-tip b {
+  color: #f07cc4;
+}
+
+@keyframes dv64-tip {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  14%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dv64-goal {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Desktop: picks on the left, the stream beside them so every click is seen. */
+@media (min-width: 1100px) {
+  .experience-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+    gap: clamp(28px, 3vw, 48px);
+    align-items: start;
+  }
+
+  .experience-challenges {
+    display: block;
+  }
+
+  .experience-hint {
+    display: block;
+    margin: 0 0 14px;
+    color: #d655a6;
+  }
+
+  .experience .challenge {
+    grid-template-columns: 34px 1fr auto;
+    gap: 14px;
+    padding: 20px 14px 20px 0;
+  }
+
+  .experience .challenge:hover,
+  .experience .challenge.active {
+    padding-left: 12px;
+  }
+
+  .experience .challenge .name {
+    font-size: clamp(20px, 1.9vw, 28px);
+    line-height: 1.05;
+  }
+
+  .experience .challenge__action {
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+
+  .dv64-experience-demo {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .dv64-demo-stage {
+    min-height: 0;
+    aspect-ratio: 16 / 12.5;
+  }
+
+  .dv64-overlay-inline {
+    right: 3%;
+    width: 94%;
+  }
+
+  .dv64-tips {
+    bottom: calc(5% + 94cqw * 236 / 960 + 14px);
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1099px) {
+  .dv64-demo-stage {
+    min-height: 540px;
+  }
+}
+
+@media (max-width: 720px) {
+  .dv64-chat,
+  .dv64-flow,
+  .dv64-tips,
+  .dv64-viewers {
+    display: none;
+  }
+
+  .experience .challenge__meta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv64-flow li,
+  .dv64-tip,
+  .dv64-picked {
+    animation: none;
+  }
+
+  .dv64-tip:first-child {
+    opacity: 1;
+  }
+
+  .dv64-picked {
+    display: none;
+  }
+}
+
+/* ── Platform tones: every pick restyles the stream around its platform's colours ── */
+
+/* The ambient light of the "stream" takes the platform's colour. */
+.dv64-demo-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(
+      ellipse at 70% 40%,
+      color-mix(in srgb, var(--dv64-accent) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 10% 100%,
+      color-mix(in srgb, var(--dv64-accent) 12%, transparent),
+      transparent 55%
+    );
+  pointer-events: none;
+}
+
+.dv64-demo-stage {
+  border-color: color-mix(in srgb, var(--dv64-accent) 28%, #39303b);
+}
+
+.dv64-platform {
+  color: var(--dv64-accent);
+  font-weight: 700;
+}
+
+.dv64-stream-top i {
+  background: var(--dv64-accent);
+  box-shadow: 0 0 12px var(--dv64-accent);
+}
+
+.dv64-viewers b {
+  color: #efe8ef;
+  font-variant-numeric: tabular-nums;
+}
+
+.dv64-chat__line b {
+  color: color-mix(in srgb, var(--dv64-accent) 55%, #f3d7ea);
+}
+
+.dv64-chat__line em,
+.dv64-picked {
+  background: color-mix(in srgb, var(--dv64-accent) 70%, #12151a);
+}
+
+.dv64-picked {
+  box-shadow: 0 0 24px color-mix(in srgb, var(--dv64-accent) 50%, transparent);
+}
+
+.dv64-flow li:nth-child(-n + 3) {
+  border-color: color-mix(in srgb, var(--dv64-accent) 32%, transparent);
+}
+
+.dv64-flow li:nth-child(-n + 3) span,
+.dv64-flow li small {
+  color: color-mix(in srgb, var(--dv64-accent) 60%, #f3d7ea);
+}
+
+.dv64-flow li:nth-child(3) {
+  border-color: color-mix(in srgb, var(--dv64-accent) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dv64-accent) 26%, transparent),
+    rgb(12 13 17 / 62%)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+}
+
+/* Only the picked name changes in the flow; it fades over instead of replaying the steps. */
+.dv64-flow li small {
+  animation: dv64-swap-text 0.6s var(--ease-quad-out) both;
+}
+
+@keyframes dv64-swap-text {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.dv64-overlay-inline {
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv64-demo-stage {
+    transition: none;
+  }
+
+  .dv64-flow li small {
+    animation: none;
+  }
+}
+
+/* Funded: step 3 is done, step 4 takes the light. */
+.dv64-flow[data-funded] li:nth-child(3) {
+  background: rgb(12 13 17 / 62%);
+  box-shadow: none;
+}
+
+.dv64-flow[data-funded] li:nth-child(4) {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--dv64-accent) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dv64-accent) 26%, transparent),
+    rgb(12 13 17 / 62%)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+}
+
+.dv64-flow[data-funded] li:nth-child(4) span {
+  color: color-mix(in srgb, var(--dv64-accent) 60%, #f3d7ea);
+}
+
+/* The pick transition's slats sit exactly over the card, clipped to its corners. */
+.dv66-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  visibility: hidden;
+  border-radius: 1.6% / 6.4%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dv66-wipe > i {
+  flex: 1 1 0;
+  /* Overlap by a pixel so no seam shows between slats. */
+  margin-right: -1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dv66-wipe, #a00070) 82%, #fff),
+    var(--dv66-wipe, #a00070) 35%,
+    color-mix(in srgb, var(--dv66-wipe, #a00070) 55%, #0f1114)
+  );
+  will-change: transform;
+}
+
+/* QR scan line drawn by the motion adapter. */
+.dv64-qr-scan {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dv64-qr-scan > b {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dv64-accent) 75%, #fff);
+  box-shadow:
+    0 0 10px 2px color-mix(in srgb, var(--dv64-accent) 70%, transparent),
+    0 -18px 26px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+  opacity: 0;
+}
+
+/* The hover grid paints under everything in the section, above its background. */
+.dv64-hover-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  /* The still grid (46px cells, same as the canvas); the canvas only paints lit cells. */
+  background-image:
+    linear-gradient(rgb(255 255 255 / 2.8%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 2.8%) 1px, transparent 1px);
+  background-size: 46px 46px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv64-chat__line,
+  .dv64-tip--goal {
+    animation: none;
+  }
+}
+
+/* ── Round 6: staged intro, curtain reveal, full-height picks, slot counter ── */
+
+.experience {
+  padding-top: 0;
+}
+
+/* The opening headline, centred on the screen. */
+.dv65-intro__stage {
+  display: grid;
+  place-items: center;
+  min-height: 78vh;
+  padding: 10vh 0;
+}
+
+.dv65-intro__content {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 3vh, 34px);
+  text-align: center;
+  transform-origin: 50% 50%;
+}
+
+.dv65-intro__label {
+  margin: 0;
+  color: #d655a6;
+}
+
+/* The scroll cue: a small mouse whose wheel keeps rolling down, over a short line. */
+.dv65-intro__cue {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: clamp(28px, 5vh, 48px);
+  color: #8d8590;
+}
+
+.dv68-mouse {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 31px;
+  border: 1.5px solid currentcolor;
+  border-radius: 11px;
+  box-sizing: border-box;
+}
+
+.dv68-mouse > i {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 3px;
+  height: 6px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #d655a6;
+  animation: dv68-wheel 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes dv68-wheel {
+  0% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv68-mouse > i {
+    animation: none;
+  }
+}
+
+.dv65-headline {
+  margin: 0;
+  font-family: var(--landing-font);
+  font-size: clamp(46px, 10vw, 168px);
+  font-weight: 500;
+  letter-spacing: -0.09em;
+  line-height: 0.92;
+}
+
+.dv65-line {
+  display: block;
+  padding-bottom: 0.04em;
+}
+
+/* Every word (and U, N) sits in its own mask so it can rise in or drop out of it. */
+.dv67-w,
+.dv67-l,
+.dv65-un,
+.dv65-written,
+.dv67-big {
+  display: inline-block;
+}
+
+.dv67-w > span,
+.dv67-l > span {
+  display: inline-block;
+}
+
+.experience[data-staged] .dv67-w,
+.experience[data-staged] .dv67-l {
+  overflow: hidden;
+  vertical-align: bottom;
+  /* Room for the glyphs' overshoot inside the mask. */
+  padding-block: 0.02em 0.06em;
+  margin-block: -0.02em -0.06em;
+}
+
+/* U and N vanish just under the baseline, so their drop is short. */
+.experience[data-staged] .dv67-l {
+  clip-path: inset(-0.1em -0.1em 0.15em);
+}
+
+.dv65-headline em {
+  font-style: normal;
+  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
+  color: #d24aa0;
+}
+
+/* The hand-drawn ring round "written". */
+.dv65-circled {
+  position: relative;
+  display: inline-block;
+}
+
+.dv65-ellipse {
+  position: absolute;
+  inset: -38% -9% -26% -7%;
+  width: 116%;
+  height: 164%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dv65-ellipse path {
+  fill: none;
+  /* The logo's top-left colour. */
+  stroke: #481878;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * Staged (motion on): the headline screen and the demo pin together, the headline on top.
+ * The demo stays hidden until a wave wipes the headline screen away; the spacer is the
+ * scroll that wipe (and a moment after it) takes.
+ */
+.experience[data-staged] {
+  --dv65-hold: 150vh;
+}
+
+.dv67-scene {
+  position: relative;
+}
+
+.experience[data-staged] .dv65-intro__stage {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 100vh;
+  min-height: 0;
+  margin-bottom: -100vh;
+  padding: 0;
+  pointer-events: none;
+}
+
+.experience[data-staged] .dv65-intro__content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Staged, the cue sits at the foot of the screen, under the centred headline. */
+.experience[data-staged] .dv65-intro__cue {
+  position: absolute;
+  right: 0;
+  bottom: clamp(28px, 6vh, 56px);
+  left: 0;
+  z-index: 1;
+  margin: 0;
+}
+
+.experience[data-staged] .dv65-reveal {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  padding-top: 9vh;
+  box-sizing: border-box;
+  visibility: hidden;
+}
+
+.experience[data-staged] .dv67-hold {
+  height: var(--dv65-hold);
+}
+
+.dv65-reveal {
+  position: relative;
+  z-index: 1;
+}
+
+.dv65-curtain {
+  position: absolute;
+  /* The whole screen, edge to edge of the section, so its sides never show a seam. */
+  inset: 0 calc(-1 * var(--page-gutter));
+  z-index: 0;
+  display: none;
+  width: calc(100% + 2 * var(--page-gutter));
+  height: 100%;
+  pointer-events: none;
+}
+
+.experience[data-staged] .dv65-curtain {
+  display: block;
+  visibility: hidden;
+}
+
+/* The small heading of the revealed demo. */
+.dv65-reveal__head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: clamp(22px, 3.5vh, 36px);
+}
+
+.dv65-reveal__head .landing-micro {
+  margin: 0;
+  color: #d655a6;
+}
+
+.dv65-reveal__head h3 {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--landing-font);
+  font-size: clamp(24px, 2.8vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+
+/* Picks are always cards, not just on hover; the picked one takes the platform colour. */
+.experience .challenge {
+  border: 1px solid #23262d;
+  background: #15181d;
+}
+
+.experience .challenge + .challenge {
+  margin-top: 10px;
+}
+
+.experience .challenge:hover {
+  background: #1b1f26;
+}
+
+.experience .challenge.active {
+  border-color: color-mix(in srgb, var(--dv64-accent) 45%, #23262d);
+  background: color-mix(in srgb, var(--dv64-accent) 12%, #15181d);
+}
+
+.experience .challenge,
+.experience .challenge:hover,
+.experience .challenge.active {
+  padding-left: 18px;
+}
+
+@media (min-width: 1100px) {
+  .experience-body {
+    align-items: stretch;
+  }
+
+  /* The three picks share the full height of the stream beside them. */
+  .experience-challenges {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .experience .challenge {
+    flex: 1;
+    padding: 22px 20px;
+  }
+
+  .experience .challenge + .challenge {
+    margin-top: 0;
+  }
+
+  .experience .challenge .name {
+    font-size: clamp(22px, 2.2vw, 34px);
+  }
+}
+
+@media (max-width: 720px) {
+  .experience[data-staged] {
+    --dv65-hold: 115vh;
+  }
+
+  .experience .challenge,
+  .experience .challenge:hover,
+  .experience .challenge.active {
+    padding: 14px 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .experience-challenges {
+    border: 0;
+    background: transparent;
+  }
+
+  .experience .challenge {
+    border: 1px solid #23262d;
+    border-radius: 12px;
+  }
+
+  .experience .challenge:first-child {
+    border-top: 1px solid #23262d;
+  }
+
+  .dv65-reveal__head {
+    order: 0;
+    text-align: center;
+    justify-items: center;
+  }
+}
+
+/* Slot-machine digits for the viewer count. */
+.dv65-slot {
+  display: inline-flex;
+  color: #efe8ef;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+
+.dv65-slot__cell {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+  line-height: 1.2em;
+}
+
+.dv65-slot__reel {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.9s cubic-bezier(0.2, 0.85, 0.25, 1.12);
+}
+
+.dv65-slot__reel > span,
+.dv65-slot__sep {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv65-slot__reel {
+    transition: none;
   }
 }

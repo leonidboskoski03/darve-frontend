@@ -1,12 +1,23 @@
 /* Concept 70 — What streamers say carousel (illustrative only) */
 
+/* Flush join with Unwritten — same canvas, no scoop / seam / overlapping sheet. */
 .dv62-voices {
   position: relative;
-  padding: 110px var(--page-gutter) 100px;
-  overflow: hidden;
-  background: #171319;
-  border-top: 1px solid #332632;
+  z-index: 2;
+  margin: 0;
+  padding: 96px var(--page-gutter) 100px;
+  overflow: visible;
+  background: #0f1114;
+  border: 0;
+  border-radius: 0;
   color: #fff;
+}
+
+@media (max-width: 720px) {
+  .dv62-voices {
+    padding-top: 64px;
+    padding-bottom: 72px;
+  }
 }
 
 .dv62-voices-head {
@@ -14,7 +25,7 @@
   justify-content: space-between;
   align-items: end;
   gap: 25px;
-  margin: 48px 0 55px;
+  margin: 0 0 55px;
 }
 
 .dv62-voices-head h2 {
@@ -28,7 +39,8 @@
 
 .dv62-voices-head h2 em {
   font-style: normal;
-  color: #a00070;
+  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
+  color: #d24aa0;
 }
 
 .dv62-voices-label {
@@ -51,17 +63,22 @@
   background: transparent;
   border-radius: 50%;
   color: #fff;
-  font-size: 23px;
+  /* SVG arrows sit dead-centre; glyph arrows rode the text baseline. */
+  display: grid;
+  place-items: center;
+  padding: 0;
   cursor: pointer;
   transition:
-    background 0.2s,
-    border-color 0.2s;
+    background 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+    border-color 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+    transform 0.28s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .dv62-voice-controls button:hover,
 .dv62-voice-controls button:focus-visible {
   background: #a00070;
   border-color: #a00070;
+  transform: translateY(-1px);
 }
 
 .dv62-voice-controls button:focus-visible {
@@ -73,6 +90,12 @@
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
+  /* Dragging moves cards, never highlights their text. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* Room for the selected card's lift, outline and shadow; margins keep cards in place. */
+  padding: 16px 20px 64px;
+  margin: -16px -20px -64px;
 }
 
 .dv62-voice-window:active {
@@ -82,7 +105,12 @@
 .dv62-voice-track {
   display: flex;
   gap: 18px;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.7s var(--ease-quad-out);
+  will-change: transform;
+}
+
+.dv62-voice-track.is-dragging {
+  transition: none;
 }
 
 .dv62-voice-card {
@@ -96,7 +124,28 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 25px;
-  background: #281d29;
+  background: #1f232a;
+  backface-visibility: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition:
+    outline-color 0.35s var(--ease-quad-out),
+    translate 0.45s var(--ease-quad-out),
+    box-shadow 0.45s var(--ease-quad-out);
+}
+
+.dv62-voice-card * {
+  -webkit-user-drag: none;
+}
+
+.dv62-voice-card.is-selected {
+  outline-color: #d24aa0;
+  translate: 0 -6px;
+  box-shadow: 0 18px 40px rgb(160 0 112 / 28%);
+}
+
+.dv62-voice-card:focus-visible {
+  outline-color: #f0a8d4;
 }
 
 .dv62-voice-quote {
@@ -136,7 +185,7 @@
 }
 
 .dv62-voice-quote .dv62-voice-person small {
-  color: #7e6878;
+  color: #6f5a69;
 }
 
 .dv62-voice-photo {
@@ -181,7 +230,7 @@
 
 .dv62-voice-photo > .dv62-voice-person {
   padding: 20px 25px;
-  background: #21151f;
+  background: #1f232a;
 }
 
 .dv62-voice-photo-alt {
@@ -262,7 +311,6 @@
   .dv62-voice-controls button {
     height: 40px;
     width: 40px;
-    font-size: 18px;
   }
 
   .dv62-voice-card {
@@ -281,6 +329,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dv62-voice-track,
+  .dv62-voice-card,
   .dv62-voice-controls button {
     transition: none;
   }
