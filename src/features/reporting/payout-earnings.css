@@ -67,22 +67,6 @@
   align-items: center;
   gap: 0.2rem;
 }
-.payout-earnings__info {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: help;
-}
-.payout-earnings__info:hover,
-.payout-earnings__info:focus-visible {
-  color: var(--color-text);
-}
 .payout-earnings__empty,
 .payout-earnings__note {
   margin: 0;

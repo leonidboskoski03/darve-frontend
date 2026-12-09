@@ -237,6 +237,12 @@ async function scenario(page: Page, accepted = false) {
     if (path === '/api/dashboard/summary') {
       const summary = dashboardFixture();
       summary.period.timeZone = new URL(request.url()).searchParams.get('timeZone')!;
+      const params = new URL(request.url()).searchParams;
+      if (params.has('fromDate'))
+        Object.assign(summary.period, {
+          fromDate: params.get('fromDate')!,
+          throughDate: params.get('throughDate')!,
+        });
       summary.history = {
         acceptedChallenges: 0,
         historicallyFundedChallenges: 0,

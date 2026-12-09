@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useEffect, useMemo } from 'react';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
@@ -6,6 +7,8 @@ import { createReportingClient, reportTime } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { useChallengePages } from './challenge-pages';
 import { HISTORY_PAGE_SIZE, pastStatus } from './history-model';
+import { HistorySummary } from './history-summary';
+import { fundedPercent } from './dashboard-model';
 import './reporting.css';
 import './history.css';
 
@@ -121,10 +124,16 @@ export function History({
 
   return (
     <div className="history-page">
+      <HistorySummary session={session} scope={snapshot.scope} />
       <section className="challenges-board is-history" aria-labelledby="history-title">
         <div className="challenges-board__head">
           <div className="challenges-board__title">
-            <h1 id="history-title">Past challenges</h1>
+            <TitleRow
+              topic="past challenges"
+              info="Every challenge you accepted, newest first. Open one to see its funding, refunds and whether you marked it completed."
+            >
+              <h1 id="history-title">Past challenges</h1>
+            </TitleRow>
             <span className="challenges-board__badge" aria-label={`${badge} challenges`}>
               {badge}
             </span>
@@ -173,10 +182,12 @@ export function History({
                         ? (item.terms.text ?? 'Challenge')
                         : 'Challenge content unavailable';
                     const status = pastStatus(item);
-                    const amount = moneyDisplay(
-                      item.funding.eligibleGross,
-                      item.terms.goal.currency,
-                    );
+                    const currency = item.terms.goal.currency;
+                    const amount = moneyDisplay(item.funding.eligibleGross, currency);
+                    const percent =
+                      item.funding.state === 'funded'
+                        ? 100
+                        : fundedPercent(item.funding.eligibleGross, item.terms.goal.amountMinor);
                     return (
                       <li key={item.id}>
                         <a
@@ -202,13 +213,26 @@ export function History({
                               {author}
                               {item.acceptedAt ? ` · ${reportTime(item.acceptedAt)}` : ''}
                             </span>
+                            <span className="challenges-board__past-goal">
+                              <span
+                                className="challenges-board__past-bar"
+                                data-tone={status.tone}
+                                aria-hidden="true"
+                              >
+                                <span style={{ width: `${percent}%` }} />
+                              </span>
+                              <span>
+                                {percent}% of {moneyDisplay(item.terms.goal.amountMinor, currency)}{' '}
+                                goal
+                              </span>
+                            </span>
                           </span>
                           <span className="challenges-board__past-earn">
                             <span className="challenges-board__past-earn-label">Earned</span>
                             <span className="challenges-board__past-earn-value">{amount}</span>
                           </span>
                           <span className="challenges-board__past-go" aria-hidden="true">
-                            <ChevronRight size={18} />
+                            <ChevronRight size={18} strokeWidth={2.5} />
                           </span>
                         </a>
                       </li>

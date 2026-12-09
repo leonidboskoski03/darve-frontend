@@ -1,23 +1,17 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Info } from 'lucide-react';
+import { useState } from 'react';
 import { moneyDisplay } from '@/design-system/money-display';
 import { SegmentedControl } from '@/design-system/segmented-control';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
-import { Tooltip } from '@/design-system/tooltip';
+import { InfoTip } from '@/design-system/info-tip';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { createReportingClient, defaultReportingZone } from '@/services/reporting/index';
+import { useAllTimeSummary } from './all-time-summary';
 import './payout-earnings.css';
 
 function Term({ children, tip }: { children: string; tip: string }) {
   return (
     <span className="payout-earnings__term">
       {children}
-      <Tooltip label={tip}>
-        <button type="button" className="payout-earnings__info" aria-label={`About ${children}`}>
-          <Info size={13} aria-hidden="true" />
-        </button>
-      </Tooltip>
+      <InfoTip topic={children} label={tip} />
     </span>
   );
 }
@@ -33,13 +27,7 @@ export function PayoutEarnings({
   session: CreatorSession;
   scope: CreatorSnapshot['scope'];
 }) {
-  const client = useMemo(() => createReportingClient(session), [session]);
-  const input = useMemo(() => ({ timeZone: defaultReportingZone() }), []);
-  const query = useQuery({
-    queryKey: scope.key(['dashboard', 'payout-earnings', input]),
-    queryFn: ({ signal }) => client.summary(input, signal),
-    retry: false,
-  });
+  const query = useAllTimeSummary(session, scope);
   const rows = query.data?.data.history.contributionsByCurrency ?? [];
   const challenges = query.data?.data.history;
   const [picked, setPicked] = useState<string | null>(null);

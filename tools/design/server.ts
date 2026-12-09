@@ -610,6 +610,9 @@ export function designPreview(origin: string): Plugin {
     if (path === '/api/dashboard/summary' && method === 'GET') {
       const summary = dashboardFixture();
       summary.period.timeZone = url.searchParams.get('timeZone') ?? 'UTC';
+      const fromDate = url.searchParams.get('fromDate');
+      const throughDate = url.searchParams.get('throughDate');
+      if (fromDate && throughDate) Object.assign(summary.period, { fromDate, throughDate });
       // Design preview: human-scale tip totals (minor units → exactly 2 decimals).
       summary.history.contributionsByCurrency = [
         {

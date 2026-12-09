@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -310,9 +311,14 @@ export function Coins({
         <div className="coins-hero__main">
           <span className="coins-mark" aria-hidden="true" />
           <div className="coins-hero__copy">
-            <h1 className="coins-hero__label" id="coins-balance-heading">
-              Your balance
-            </h1>
+            <TitleRow
+              topic="coins"
+              info="Coins unlock overlay templates in the Shop. Your balance and recent coin activity are shown here."
+            >
+              <h1 className="coins-hero__label" id="coins-balance-heading">
+                Your balance
+              </h1>
+            </TitleRow>
             {account.isPending ? (
               <LoadingState label="Loading coin balance…" />
             ) : account.isError ? (

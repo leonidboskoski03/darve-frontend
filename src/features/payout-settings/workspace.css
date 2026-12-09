@@ -20,19 +20,6 @@
   font-size: var(--font-size-page);
   letter-spacing: -0.03em;
 }
-.payout-title > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.payout-title .payout-info {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-}
-.payout-title .payout-info svg {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-}
 /* Overview: one answer to "can I receive money right now?" */
 .payout-overview {
   --tone: var(--color-muted);
@@ -377,23 +364,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.payout-info {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: help;
-}
-.payout-info:hover,
-.payout-info:focus-visible {
-  color: var(--color-text);
-}
-
 /* Feedback */
 .payout-feedback,
 .payout-warning {

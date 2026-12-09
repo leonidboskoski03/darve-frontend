@@ -186,13 +186,16 @@
   }
 
   .challenges-board__past-row {
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
     gap: 0.45rem 0.55rem;
     padding: 0.85rem 0.85rem;
   }
 
   .challenges-board__past-go {
-    display: none;
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    width: 1.6rem;
+    height: 1.6rem;
   }
 
   .challenges-board__past-earn {
@@ -251,8 +254,12 @@
   color: #fff;
 }
 
-.challenges-board__past-row:hover .challenges-board__past-go {
-  color: #fff;
+.challenges-board__past-row:hover .challenges-board__past-go,
+.challenges-board__past-row:focus-visible .challenges-board__past-go {
+  border-color: color-mix(in srgb, var(--color-brand) 60%, transparent);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  transform: translateX(3px);
 }
 
 .challenges-board__past-earn {
@@ -314,9 +321,25 @@
 .challenges-board__past-go {
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  color: #8f8f98;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-raised);
+  color: var(--color-text);
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .challenges-board__past-go {
+    transition: none;
+  }
+  .challenges-board__past-row:hover .challenges-board__past-go {
+    transform: none;
+  }
 }
 
 .challenges-board__past-badge {
@@ -582,4 +605,132 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.25rem;
+}
+
+/* All-time totals above the list */
+.history-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.history-summary__tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.history-summary__tile--lead {
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--color-brand) 16%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+}
+.history-summary__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.25rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-brand) 16%, transparent);
+  color: var(--color-brand);
+}
+.history-summary__icon--done {
+  background: color-mix(in srgb, var(--color-success, #4ade80) 16%, transparent);
+  color: var(--color-success, #4ade80);
+}
+.history-summary__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #8f8f98;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.history-summary__tile strong {
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.history-summary__tile strong small {
+  color: #8f8f98;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.history-summary__money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.8rem;
+}
+.history-summary__sub {
+  color: #8f8f98;
+  font-size: 0.8125rem;
+}
+.history-summary__bar,
+.challenges-board__past-bar {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-raised);
+}
+.history-summary__bar {
+  margin-top: 0.35rem;
+}
+.history-summary__bar > span,
+.challenges-board__past-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-brand);
+}
+.challenges-board__past-goal {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  color: #8f8f98;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.challenges-board__past-bar {
+  flex: 0 1 9rem;
+  height: 4px;
+}
+.challenges-board__past-bar[data-tone='complete'] > span {
+  background: var(--color-success, #4ade80);
+}
+.challenges-board__past-bar[data-tone='missed'] > span {
+  background: #6b6b74;
+}
+@media (max-width: 900px) {
+  .history-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .history-summary {
+    gap: 0.5rem;
+  }
+  .history-summary__tile {
+    padding: 0.75rem 0.85rem;
+  }
+  .history-summary__icon {
+    display: none;
+  }
+  .history-summary__tile strong {
+    font-size: 1.3rem;
+  }
 }

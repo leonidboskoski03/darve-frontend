@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { NavigationLink } from '@/design-system/navigation-link';
@@ -101,7 +102,12 @@ export function DashboardHome({
     <div className="dash-home" data-phase={phase}>
       <header className="dash-home__head">
         <span className="dash-home__eyebrow">Your stream</span>
-        <h1>Dashboard</h1>
+        <TitleRow
+          topic="the dashboard"
+          info="Your stream home. Start a collection, pick the idea you like best, then follow its funding until you mark it completed."
+        >
+          <h1>Dashboard</h1>
+        </TitleRow>
         <p>{intro[phase]}</p>
       </header>
       <StreamLoop phase={phase} />

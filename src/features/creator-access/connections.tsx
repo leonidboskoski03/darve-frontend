@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowRight, Bot, Check, RefreshCw } from 'lucide-react';
@@ -160,7 +161,12 @@ export function Connections({
       <div className="creator-connections__header">
         <div>
           <p className="creator-step">03 · Connections</p>
-          <h1 id="connections-title">Your streaming accounts</h1>
+          <TitleRow
+            topic="connections"
+            info="The Twitch, YouTube and Kick accounts Darve reads chat from. Connect the one you stream on before you start a collection."
+          >
+            <h1 id="connections-title">Your streaming accounts</h1>
+          </TitleRow>
           <p className="creator-description">
             Manage account identity and permissions separately. Availability below comes from the
             server.

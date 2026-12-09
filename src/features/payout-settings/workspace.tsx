@@ -6,7 +6,6 @@ import {
   CircleAlert,
   CircleCheck,
   ExternalLink,
-  Info,
   Lock,
   RefreshCw,
   ShieldCheck,
@@ -15,6 +14,7 @@ import {
 import { Badge, type BadgeTone } from '@/design-system/badge';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
 import { Tooltip } from '@/design-system/tooltip';
+import { InfoTip, TitleRow } from '@/design-system/info-tip';
 import { controlStyles } from '@/design-system/control-styles';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
@@ -71,24 +71,6 @@ function ProviderLogo({ provider }: { provider: Provider }) {
 }
 
 /** A small "i" button that explains a term on hover or keyboard focus. */
-export function InfoTip({
-  topic,
-  label,
-  placement,
-}: {
-  topic: string;
-  label: string;
-  placement?: 'top' | 'bottom';
-}) {
-  return (
-    <Tooltip label={label} {...(placement ? { placement } : {})}>
-      <button type="button" className="payout-info" aria-label={`About ${topic}`}>
-        <Info size={13} aria-hidden="true" />
-      </button>
-    </Tooltip>
-  );
-}
-
 /** "2 min ago", kept current; the exact time shows on hover or focus. */
 function CheckedAgo({ at }: { at: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -599,16 +581,14 @@ export function PayoutSettings({
     <div className={compact ? 'payout-page payout-page--compact' : 'payout-page'}>
       {!compact && (
         <header className="payout-title">
-          <div>
+          <TitleRow
+            topic="how receiving works"
+            info="Connect a Stripe or PayPal account and finish its steps, then verify it here. While it is verified, viewers can fund your challenges through it."
+          >
             <h1 ref={heading} tabIndex={-1}>
               Payout settings
             </h1>
-            <InfoTip
-              topic="how receiving works"
-              placement="bottom"
-              label="Connect a Stripe or PayPal account and finish its steps, then verify it here. While it is verified, viewers can fund your challenges through it."
-            />
-          </div>
+          </TitleRow>
         </header>
       )}
       {linkNotice && !setup && (

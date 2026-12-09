@@ -173,3 +173,53 @@ html:has(.ds-drawer[open]) {
     transition: none;
   }
 }
+
+/* ── Info tip ───────────────────────────────────────────────────────────── */
+.ds-info-tip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: help;
+  transition: color var(--motion-fast, 120ms) var(--ease-out);
+}
+.ds-info-tip--sm {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.ds-info-tip--sm svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+.ds-info-tip--lg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.ds-info-tip--lg svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.ds-info-tip:hover,
+.ds-info-tip:focus-visible {
+  color: var(--color-text);
+}
+.ds-info-tip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ds-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ds-title-row {
+  margin-block-end: var(--space-2);
+}
+.ds-title-row > :is(h1, h2) {
+  margin-block: 0;
+}
