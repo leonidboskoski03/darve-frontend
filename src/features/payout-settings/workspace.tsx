@@ -1,7 +1,20 @@
 import { creatorTime } from '@/shared/creator-time';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { FlaskConical, Wallet } from 'lucide-react';
+import {
+  Check,
+  CircleAlert,
+  CircleCheck,
+  FlaskConical,
+  Info,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react';
+import { Badge, type BadgeTone } from '@/design-system/badge';
+import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
+import { Tooltip } from '@/design-system/tooltip';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
 import type { CreatorSession } from '@/services/creator-session/index';
@@ -19,6 +32,14 @@ import {
   type Reading,
   type Receiving,
 } from './model';
+import {
+  countryName,
+  payoutOverview,
+  providerSteps,
+  receivingReady,
+  timeLeft,
+  validityLeft,
+} from './payout-status';
 import { SetupReview } from './setup';
 import { stripeReturnNotice } from './stripe-return';
 import './workspace.css';
@@ -30,6 +51,80 @@ type Setup = {
   state: Receiving['data']['state'];
 };
 type Target = { version: number; country: string | null; reconcile: boolean };
+
+function ProviderLogo({ provider }: { provider: Provider }) {
+  return (
+    <span className={'payout-logo payout-logo--' + provider} aria-hidden="true">
+      {provider === 'stripe' ? (
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 7.667 0 4.764 2.372 4.764 6.248c0 4.108 2.756 5.75 7.23 7.414 2.427.917 3.245 1.563 3.245 2.558 0 .978-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C6.417 22.93 9.435 24 12.99 24c4.719 0 8.03-2.355 8.03-6.386 0-4.035-2.48-5.696-7.044-8.464z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.311.76-4.825.76-4.825a.932.932 0 0 1 .922-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** A small "i" button that explains a term on hover or keyboard focus. */
+export function InfoTip({ topic, label }: { topic: string; label: string }) {
+  return (
+    <Tooltip label={label}>
+      <button type="button" className="payout-info" aria-label={`About ${topic}`}>
+        <Info size={13} aria-hidden="true" />
+      </button>
+    </Tooltip>
+  );
+}
+
+/** How much of the provider's confirmation is still current, as a draining bar. */
+function ValidityMeter({
+  observedAt,
+  validUntil,
+  deadline,
+  expired,
+}: {
+  observedAt: string | null;
+  validUntil: string | null;
+  deadline: number | null;
+  expired: boolean;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (deadline === null || expired) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [deadline, expired]);
+  const left = expired ? 0 : validityLeft(observedAt, validUntil, deadline, now);
+  if (left === null) return null;
+  const low = left < 0.2;
+  return (
+    <div className="payout-validity" data-low={low || expired ? 'true' : undefined}>
+      <div className="payout-validity__text">
+        <span>
+          Verification{' '}
+          <InfoTip
+            topic="verification"
+            label="Darve asks the provider to confirm receiving and trusts that answer for a limited time. When it runs out, Darve checks again."
+          />
+        </span>
+        <span>
+          {expired || deadline === null
+            ? 'Expired'
+            : `Valid for ${timeLeft(Math.max(0, deadline - now))}`}
+        </span>
+      </div>
+      <span className="payout-validity__track" aria-hidden="true">
+        <span
+          className="payout-validity__fill"
+          style={{ transform: `scaleX(${left.toFixed(3)})` }}
+        />
+      </span>
+    </div>
+  );
+}
 
 function ProviderCard({
   provider,
@@ -132,71 +227,160 @@ function ProviderCard({
     });
   }
 
+  const shown = account ?? (query.isError ? null : (query.data?.status ?? null));
+  const steps = providerSteps({ provider, status: shown, expired });
+  const tone: BadgeTone = !state
+    ? 'neutral'
+    : state === 'ready'
+      ? 'success'
+      : state === 'not_connected' || state === 'revoked'
+        ? 'neutral'
+        : state === 'unconfigured'
+          ? 'danger'
+          : 'warning';
+  const walletOk = !!shown && 'walletActive' in shown && !expired && shown.walletActive;
+  const cardsOk = !!shown && 'cardsActive' in shown && !expired && shown.cardsActive === true;
+
   return (
-    <section className="payout-provider" aria-labelledby={'payout-' + provider}>
-      <div className="payout-provider-heading">
-        <span className={'payout-mark payout-mark--' + provider} aria-hidden="true">
-          {provider === 'stripe' ? 'S' : 'P'}
-        </span>
-        <div>
+    <section
+      className="payout-provider"
+      data-tone={tone}
+      aria-labelledby={'payout-' + provider}
+      aria-busy={!account && !query.isError ? true : undefined}
+    >
+      <header className="payout-provider__head">
+        <ProviderLogo provider={provider} />
+        <div className="payout-provider__name">
           <h2 id={'payout-' + provider}>{name}</h2>
-          <p>{provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account'}</p>
+          <p>
+            {shown?.accountLabel ??
+              (provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account')}
+          </p>
         </div>
-        <span className="payout-state" data-state={state}>
+        <Badge tone={tone} dot={tone === 'warning'} className="payout-provider__state">
           {label}
-        </span>
-      </div>
+        </Badge>
+      </header>
+
+      {shown ? (
+        <ol className="payout-steps" aria-label={`${name} setup progress`}>
+          {steps.map((step) => (
+            <li key={step.key} className="payout-step" data-state={step.state}>
+              <span className="payout-step__mark" aria-hidden="true">
+                {step.state === 'done' ? (
+                  <Check size={13} strokeWidth={3} />
+                ) : step.state === 'blocked' ? (
+                  <Lock size={11} />
+                ) : null}
+              </span>
+              <span className="payout-step__label">
+                {step.label}
+                <span className="sr-only">
+                  {step.state === 'done'
+                    ? ', done'
+                    : step.state === 'current'
+                      ? ', next step'
+                      : step.state === 'blocked'
+                        ? ', unavailable'
+                        : ', not yet'}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <SkeletonGroup label={`Checking ${name} status`} className="payout-skeleton">
+          <Skeleton shape="pill" height="1.9rem" />
+          <Skeleton width="72%" />
+          <Skeleton width="54%" />
+        </SkeletonGroup>
+      )}
+
       <p className="payout-summary" role="status">
         {details}
       </p>
-      {account && (
+
+      {shown && (shown.state === 'ready' || shown.state === 'unavailable') ? (
+        <ValidityMeter
+          observedAt={shown.observedAt}
+          validUntil={shown.validUntil}
+          deadline={query.data?.deadline ?? null}
+          expired={expired}
+        />
+      ) : null}
+
+      {shown && (
         <dl className="payout-facts">
-          {account.accountLabel && (
-            <div>
-              <dt>Connected account</dt>
-              <dd>{account.accountLabel}</dd>
-            </div>
-          )}
           <div>
             <dt>Country</dt>
-            <dd>{account.country ?? '—'}</dd>
+            <dd>{countryName(shown.country) ?? '—'}</dd>
           </div>
           <div>
-            <dt>Verified currencies</dt>
-            <dd>{!expired && account.currencies.length ? account.currencies.join(', ') : '—'}</dd>
+            <dt>
+              Currencies
+              <InfoTip
+                topic="currencies"
+                label="Currencies this account is verified to receive. Challenges in other currencies cannot be funded through it."
+              />
+            </dt>
+            <dd>
+              {!expired && shown.currencies.length ? (
+                <span className="payout-chips">
+                  {shown.currencies.map((currency) => (
+                    <span key={currency} className="payout-chip">
+                      {currency}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                '—'
+              )}
+            </dd>
           </div>
-          {'walletActive' in account ? (
+          {'walletActive' in shown ? (
             <>
               <div>
                 <dt>PayPal wallet</dt>
-                <dd>{!expired && account.walletActive ? 'Confirmed' : 'Unconfirmed'}</dd>
+                <dd>
+                  <Badge size="sm" tone={walletOk ? 'success' : 'neutral'}>
+                    {walletOk ? 'Confirmed' : 'Unconfirmed'}
+                  </Badge>
+                </dd>
               </div>
               <div>
-                <dt>Card payments</dt>
+                <dt>
+                  Card payments
+                  <InfoTip
+                    topic="card payments"
+                    label="Whether viewers can pay by card through your PayPal account, not only from a PayPal balance."
+                  />
+                </dt>
                 <dd>
-                  {!expired && 'cardsActive' in account && account.cardsActive === true
-                    ? 'Confirmed'
-                    : 'Unconfirmed'}
+                  <Badge size="sm" tone={cardsOk ? 'success' : 'neutral'}>
+                    {cardsOk ? 'Confirmed' : 'Unconfirmed'}
+                  </Badge>
                 </dd>
               </div>
             </>
           ) : null}
-          {account.observedAt ? (
+          {shown.observedAt ? (
             <div>
               <dt>Last checked</dt>
-              <dd>{creatorTime(account.observedAt)}</dd>
+              <dd>{creatorTime(shown.observedAt)}</dd>
             </div>
           ) : null}
         </dl>
       )}
       {problem ? (
-        <p className="payout-feedback" role="alert">
-          {problem}
+        <p className="payout-feedback payout-feedback--problem" role="alert">
+          <CircleAlert size={16} aria-hidden="true" />
+          <span>{problem}</span>
         </p>
       ) : null}
       {notice ? (
         <p className="payout-feedback" role="status">
-          {notice}
+          <CircleCheck size={16} aria-hidden="true" />
+          <span>{notice}</span>
         </p>
       ) : null}
       <div className="payout-actions">
@@ -207,7 +391,10 @@ function ProviderCard({
               {!onboardingRequired && (
                 <Button onClick={() => openSetup('stripeExisting')}>Connect existing Stripe</Button>
               )}
-              <Button tone="secondary" onClick={() => openSetup('stripe')}>
+              <Button
+                tone={onboardingRequired ? 'primary' : 'secondary'}
+                onClick={() => openSetup('stripe')}
+              >
                 {startable ? 'Set up a Stripe test account' : 'Continue Stripe onboarding'}
               </Button>
             </>
@@ -216,6 +403,15 @@ function ProviderCard({
               {startable ? 'Connect PayPal' : 'Continue PayPal setup'}
             </Button>
           ))}
+        {canVerify ? (
+          <Button
+            tone={verificationExpired || state === 'unavailable' ? 'primary' : 'secondary'}
+            onClick={() => void command('verify')}
+          >
+            <ShieldCheck size={16} aria-hidden="true" />
+            {verificationExpired ? `Verify ${name} again` : `Verify ${name} receiving`}
+          </Button>
+        ) : null}
         <Button
           tone="secondary"
           disabled={busy || query.isFetching}
@@ -225,16 +421,17 @@ function ProviderCard({
             void query.refetch();
           }}
         >
+          <RefreshCw
+            size={16}
+            aria-hidden="true"
+            className={query.isFetching ? 'payout-refresh-icon is-spinning' : 'payout-refresh-icon'}
+          />
           Check {name} status
         </Button>
-        {canVerify ? (
-          <Button tone="secondary" onClick={() => void command('verify')}>
-            {verificationExpired ? `Verify ${name} again` : `Verify ${name} receiving`}
-          </Button>
-        ) : null}
         {canDisconnect ? (
           <Button
             tone="quiet"
+            className="payout-disconnect"
             onClick={() => {
               setConfirmed(false);
               setTarget({
@@ -262,7 +459,26 @@ function ProviderCard({
           }}
         >
           <div className="payout-review">
-            <p>Account country {target.country ?? 'unavailable'}</p>
+            {!target.reconcile ? (
+              <p className="payout-warning">
+                <TriangleAlert size={16} aria-hidden="true" />
+                <span>
+                  Viewers can only contribute while a verified payout account is connected.
+                </span>
+              </p>
+            ) : null}
+            <dl className="payout-facts payout-facts--review">
+              {account?.accountLabel ? (
+                <div>
+                  <dt>Account</dt>
+                  <dd>{account.accountLabel}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Account country</dt>
+                <dd>{countryName(target.country) ?? 'Unavailable'}</dd>
+              </div>
+            </dl>
             {!reviewed && !busy ? (
               <p role="status">The account changed. Close this review and check current status.</p>
             ) : null}
@@ -303,9 +519,12 @@ export function PayoutSettings({
   session,
   compact = false,
   onProviderHandoff,
+  earnings,
 }: {
   session: CreatorSession;
   compact?: boolean;
+  /** All-time money summary, composed by the route. */
+  earnings?: ReactNode;
   onProviderHandoff?: (() => void) | undefined;
 }) {
   const [client] = useState(() => createReceivingClient(session));
@@ -383,25 +602,80 @@ export function PayoutSettings({
     setOpen(true);
   };
 
+  const readings = [
+    {
+      provider: 'stripe' as const,
+      status: stripe.isError ? null : (stripe.data?.status ?? null),
+      expired: stripeExpired,
+    },
+    {
+      provider: 'paypal' as const,
+      status: paypal.isError ? null : (paypal.data?.status ?? null),
+      expired: paypalExpired,
+    },
+  ];
+  const overview = payoutOverview(readings);
+  const readyCount = readings.filter(receivingReady).length;
+  const failed = stripe.isError && paypal.isError;
+
   return (
     <div className={compact ? 'payout-page payout-page--compact' : 'payout-page'}>
       {!compact && (
         <header className="payout-title">
           <div>
-            <p className="workspace-eyebrow">
-              <Wallet size={16} aria-hidden="true" /> Creator account
-            </p>
             <h1 ref={heading} tabIndex={-1}>
               Payout settings
             </h1>
             <p>Connect and verify the accounts that receive viewer contributions.</p>
           </div>
-          <span className="payout-environment">
-            <FlaskConical size={16} aria-hidden="true" /> Test environment
-          </span>
+          <Tooltip label="Stripe and PayPal run in test mode here. Payments use test cards and accounts; no real money moves.">
+            <button type="button" className="payout-environment">
+              <FlaskConical size={15} aria-hidden="true" /> Test environment
+            </button>
+          </Tooltip>
         </header>
       )}
-      {linkNotice && !setup && <p role="status">{linkNotice}</p>}
+      {linkNotice && !setup && (
+        <p className="payout-feedback payout-feedback--problem" role="status">
+          <CircleAlert size={16} aria-hidden="true" />
+          <span>{linkNotice}</span>
+        </p>
+      )}
+      {!compact ? (
+        <section
+          className="payout-overview"
+          data-tone={overview?.tone ?? (failed ? 'danger' : 'neutral')}
+          aria-labelledby="payout-overview-title"
+        >
+          <span className="payout-overview__ring" aria-hidden="true">
+            {overview?.tone === 'success' ? (
+              <CircleCheck size={26} />
+            ) : overview?.tone === 'warning' || failed ? (
+              <CircleAlert size={26} />
+            ) : (
+              <ShieldCheck size={26} />
+            )}
+          </span>
+          <div className="payout-overview__copy">
+            <p className="payout-overview__eyebrow">Receiving status</p>
+            <h2 id="payout-overview-title">
+              {overview?.title ??
+                (failed ? 'Status could not be checked' : 'Checking your payout accounts…')}
+            </h2>
+            <p>
+              {overview?.detail ??
+                (failed
+                  ? 'Darve could not reach the account service. Check each account below.'
+                  : 'Reading the current status from Stripe and PayPal.')}
+            </p>
+          </div>
+          <div className="payout-overview__count" aria-label={`${readyCount} of 2 accounts ready`}>
+            <strong>{overview ? readyCount : '–'}</strong>
+            <span>of 2 ready</span>
+          </div>
+        </section>
+      ) : null}
+      {!compact && earnings ? earnings : null}
       <div className="payout-grid">
         <ProviderCard
           provider="stripe"
@@ -419,12 +693,24 @@ export function PayoutSettings({
         />
       </div>
       {!compact && (
-        <aside className="payout-guide">
-          <h2>After connecting</h2>
-          <p>
-            Return here and verify receiving. Darve uses the current provider status to determine
-            whether contributions are available.
-          </p>
+        <aside className="payout-guide" aria-labelledby="payout-guide-title">
+          <h2 id="payout-guide-title">How receiving works</h2>
+          <ol>
+            <li>
+              <strong>Connect</strong>
+              <span>Link a Stripe or PayPal account and finish its steps with the provider.</span>
+            </li>
+            <li>
+              <strong>Verify</strong>
+              <span>Return here and verify receiving. Darve asks the provider to confirm.</span>
+            </li>
+            <li>
+              <strong>Receive</strong>
+              <span>
+                While an account is verified, viewers can fund your challenges through it.
+              </span>
+            </li>
+          </ol>
         </aside>
       )}
       {setup && !open ? (
