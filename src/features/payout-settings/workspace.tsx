@@ -71,9 +71,17 @@ function ProviderLogo({ provider }: { provider: Provider }) {
 }
 
 /** A small "i" button that explains a term on hover or keyboard focus. */
-export function InfoTip({ topic, label }: { topic: string; label: string }) {
+export function InfoTip({
+  topic,
+  label,
+  placement,
+}: {
+  topic: string;
+  label: string;
+  placement?: 'top' | 'bottom';
+}) {
   return (
-    <Tooltip label={label}>
+    <Tooltip label={label} {...(placement ? { placement } : {})}>
       <button type="button" className="payout-info" aria-label={`About ${topic}`}>
         <Info size={13} aria-hidden="true" />
       </button>
@@ -595,7 +603,11 @@ export function PayoutSettings({
             <h1 ref={heading} tabIndex={-1}>
               Payout settings
             </h1>
-            <p>Connect and verify the accounts that receive viewer contributions.</p>
+            <InfoTip
+              topic="how receiving works"
+              placement="bottom"
+              label="Connect a Stripe or PayPal account and finish its steps, then verify it here. While it is verified, viewers can fund your challenges through it."
+            />
           </div>
         </header>
       )}
@@ -656,27 +668,6 @@ export function PayoutSettings({
           onSetup={showSetup}
         />
       </div>
-      {!compact && (
-        <aside className="payout-guide" aria-labelledby="payout-guide-title">
-          <h2 id="payout-guide-title">How receiving works</h2>
-          <ol>
-            <li>
-              <strong>Connect</strong>
-              <span>Link a Stripe or PayPal account and finish its steps with the provider.</span>
-            </li>
-            <li>
-              <strong>Verify</strong>
-              <span>Return here and verify receiving. Darve asks the provider to confirm.</span>
-            </li>
-            <li>
-              <strong>Receive</strong>
-              <span>
-                While an account is verified, viewers can fund your challenges through it.
-              </span>
-            </li>
-          </ol>
-        </aside>
-      )}
       {setup && !open ? (
         <Button ref={resume} tone="secondary" onClick={() => setOpen(true)}>
           Resume reviewed setup

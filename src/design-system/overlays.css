@@ -105,7 +105,7 @@ html:has(.ds-drawer[open]) {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, 4px);
+  transform: translate(calc(-50% + var(--ds-tooltip-shift, 0px)), 4px);
   transition:
     opacity var(--motion-fast, 120ms) var(--ease-out),
     transform var(--motion-fast, 120ms) var(--ease-out),
@@ -120,7 +120,7 @@ html:has(.ds-drawer[open]) {
 .ds-tooltip__bubble[data-open='true'] {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--ds-tooltip-shift, 0px)), 0);
   transition-delay: 0s;
 }
 

@@ -20,9 +20,18 @@
   font-size: var(--font-size-page);
   letter-spacing: -0.03em;
 }
-.payout-title p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-muted);
+.payout-title > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.payout-title .payout-info {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.payout-title .payout-info svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
 }
 /* Overview: one answer to "can I receive money right now?" */
 .payout-overview {
@@ -431,47 +440,6 @@
 }
 
 /* How it works */
-.payout-guide {
-  padding: var(--space-5);
-  border: 1px dashed var(--color-border);
-  border-radius: 1.15rem;
-}
-.payout-guide h2 {
-  margin: 0 0 var(--space-4);
-  font-size: 1rem;
-}
-.payout-guide ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: payout-guide;
-}
-.payout-guide li {
-  display: grid;
-  gap: 0.25rem;
-  counter-increment: payout-guide;
-}
-.payout-guide li strong::before {
-  content: counter(payout-guide);
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  margin-inline-end: 0.5rem;
-  border-radius: 50%;
-  background: var(--color-brand-subtle);
-  color: var(--color-brand-text);
-  font-size: 0.75rem;
-}
-.payout-guide li span {
-  color: var(--color-muted);
-  font-size: 0.85rem;
-  line-height: 1.45;
-}
-
 /* Setup review dialog (shared with the setup flow) */
 .payout-review {
   display: grid;
