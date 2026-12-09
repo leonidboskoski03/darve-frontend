@@ -416,7 +416,7 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     ['Payouts', 'Payout settings'],
     ['Overlay', 'Design & position'],
     ['Collection', 'Start collection'],
-    ['History', 'Challenge history'],
+    ['History', 'Past challenges'],
   ]) {
     await navigate(page, label, heading);
     await audit(page);

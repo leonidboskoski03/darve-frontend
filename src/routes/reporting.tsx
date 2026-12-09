@@ -11,7 +11,6 @@ import {
   History,
   ChallengeDetail,
   RoundAnalytics,
-  type HistoryFilter,
 } from '@/features/reporting/index';
 import { defaultReportingZone, reportingParameters } from '@/services/reporting/index';
 import { oauthReturnNotice } from '@/services/identity-navigation/index';
@@ -29,28 +28,28 @@ function Configured() {
       />
     );
   const runtime = { session: controller, snapshot };
-  if (challengeId) return <ChallengeDetail key={challengeId} {...runtime} id={challengeId} />;
+  const page = Math.max(1, Number.parseInt(search.get('page') ?? '1', 10) || 1);
+  if (challengeId)
+    return (
+      <ChallengeDetail
+        key={challengeId}
+        {...runtime}
+        id={challengeId}
+        backHref={page > 1 ? '/challenges?page=' + page : '/challenges'}
+      />
+    );
   if (roundId) return <RoundAnalytics key={roundId} {...runtime} roundId={roundId} />;
-  if (pathname === '/challenges') {
-    const value = search.get('status');
-    const filter: HistoryFilter =
-      value === 'funding' || value === 'funded' || value === 'declared' || value === 'unsuccessful'
-        ? value
-        : 'all';
+  if (pathname === '/challenges')
     return (
       <History
         {...runtime}
-        current={search.get('scope') === 'current'}
-        filter={filter}
-        onFilters={(current, next) => {
-          void setSearch({
-            ...(current ? { scope: 'current' } : {}),
-            ...(next !== 'all' ? { status: next } : {}),
-          });
+        page={page - 1}
+        onPage={(next) => {
+          void setSearch(next > 0 ? { page: String(next + 1) } : {});
+          window.scrollTo({ top: 0 });
         }}
       />
     );
-  }
   const input = {
     timeZone: search.get('timeZone') ?? defaultReportingZone(),
     ...(search.has('fromDate') ? { fromDate: search.get('fromDate')! } : {}),

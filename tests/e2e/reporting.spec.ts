@@ -271,17 +271,17 @@ test('creator challenge updates to Goal reached and labels the amount held', asy
   state.challenge.funding.unclassifiedGross = '500';
   state.challenge.terms.fundingClosesAt = new Date(Date.parse(stamp) + 60_000).toISOString();
   await page.goto(fixture('challenge'));
-  await expect(page.getByRole('heading', { name: 'Challenge details' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Funding', exact: true })).toBeVisible();
   await expect(page.getByText(/Contributions are paused while Darve verifies/)).toBeVisible();
-  await expect(page.getByText('Goal reached ✓', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Goal reached', { exact: true })).toHaveCount(0);
   state.challenge.funding = funded;
-  await expect(page.getByText('Goal reached ✓', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Goal reached', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Held for this challenge', { exact: true })).toBeVisible();
 });
 test.describe('creator’s local clock and sharing', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
-  test('challenge history shares the exact public address and renders local deadlines', async ({
+  test('challenge details share the exact public address and render local deadlines', async ({
     page,
     context,
   }) => {
@@ -296,10 +296,8 @@ test.describe('creator’s local clock and sharing', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
       origin: new URL(base).origin,
     });
-    await page.goto(fixture('history'));
-    const card = page
-      .getByRole('article')
-      .filter({ has: page.getByRole('button', { name: 'Copy payment link' }) });
+    await page.goto(fixture('challenge'));
+    const card = page.getByRole('article');
     await expect(card.getByRole('link', { name: 'Open public page' })).toHaveAttribute(
       'href',
       '/contribute/' + challenge.publicId,
@@ -327,7 +325,7 @@ test('synthetic owner public handoff stays on the product route and is withdrawn
   const link = page.getByRole('link', { name: 'Open public page' });
   await expect(link).toHaveAttribute('href', '/contribute/' + state.challenge.publicId);
   state.challenge.contentAvailability = 'unavailable';
-  await page.getByRole('button', { name: 'Refresh challenge details' }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Challenge content unavailable' })).toBeVisible();
   await expect(link).toHaveCount(0);
 });
@@ -429,30 +427,23 @@ test('synthetic owned stream selection is deliberate and unavailable samples are
   ).toBeVisible();
   await expect(page.getByText('Broadcast totals are unavailable.', { exact: true })).toBeVisible();
 });
-test('synthetic history preserves overlapping pages, status filters and server funding-window scope', async ({
+test('synthetic history fills a page from several server pages and links to each challenge', async ({
   page,
 }) => {
   await scenario(page, { partial: true });
   await page.goto(fixture('history'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('1 retained challenges loaded;', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Load more challenges', exact: true }).click();
-  await expect(page.getByText('2 retained challenges loaded;', { exact: false })).toBeVisible();
-  await page.getByRole('combobox', { name: /Filter loaded challenges/ }).selectOption('declared');
-  await expect(page).toHaveURL(/status=declared/);
-  await expect(
-    page.getByRole('heading', { name: 'No matching challenges', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('combobox', { name: /Filter loaded challenges/ }).selectOption('all');
-  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Past challenges', exact: true })).toBeVisible();
+  // The server returns one challenge per page; History keeps loading until its page is full.
+  const rows = page.locator('.challenges-board__past-row');
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByLabel('2 challenges')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Past challenge pages' })).toHaveCount(0);
+  await expect(rows.first()).toHaveAttribute('href', /^\/challenges\/[0-9a-f-]{36}$/);
   await capture(page, 'history');
-  await page.getByRole('button', { name: 'Open funding windows', exact: true }).click();
-  await expect(page).toHaveURL(/scope=current/);
-  await expect(page.getByRole('article')).toHaveCount(1);
 });
 test('synthetic goal recognition never declares completion automatically', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Awaiting your declaration', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toBeEnabled();
   expect(state.declarations).toHaveLength(0);
   await capture(page, 'challenge');
@@ -565,14 +556,14 @@ test('synthetic unfunded and restricted challenges never offer a declaration', a
   state.challenge.funding.state = 'pending';
   state.challenge.performance.state = 'awaiting_funding';
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Challenge details', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Funding', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toHaveCount(
     0,
   );
   state.challenge.contentAvailability = 'unavailable';
   state.challenge.terms.text = null;
   state.challenge.authors = [];
-  await page.getByRole('button', { name: 'Refresh challenge details', exact: true }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(
     page.getByRole('heading', { name: 'Challenge content unavailable', exact: true }),
   ).toBeVisible();
@@ -601,7 +592,7 @@ test('synthetic reporting expiry hides private content and invalid paths never b
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toBeVisible();
   state.expired = true;
-  await page.getByRole('button', { name: 'Refresh challenge details', exact: true }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(
     page.getByRole('heading', { name: 'Connect your stream to Darve', exact: true }),
   ).toBeVisible();

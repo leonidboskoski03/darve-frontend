@@ -1,182 +1,234 @@
-import { ContentState } from '@/design-system/content-state';
-import { History as HistoryIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
-import { SegmentedControl } from '@/design-system/segmented-control';
-
-const historyOptions = [
-  { value: 'all', label: 'All retained history' },
-  { value: 'open', label: 'Open funding windows' },
-] as const;
-import {
-  createReportingClient,
-  moneyText,
-  reportTime,
-  fundingLabel,
-  performanceLabel,
-} from '@/services/reporting/index';
+import { moneyDisplay } from '@/design-system/money-display';
+import { createReportingClient, reportTime } from '@/services/reporting/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { ReportProblem } from './common';
 import { useChallengePages } from './challenge-pages';
-import { FundingCloseTime } from './funding-close-time';
-import { PublicChallengeActions } from './public-challenge-actions';
+import { HISTORY_PAGE_SIZE, pastStatus } from './history-model';
 import './reporting.css';
-export type HistoryFilter = 'all' | 'funding' | 'funded' | 'declared' | 'unsuccessful';
+import './history.css';
+
+function HistoryPager({
+  page,
+  pageCount,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  onPage: (next: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="challenges-board__pager" aria-label="Past challenge pages">
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page <= 0}
+        onClick={() => onPage(page - 1)}
+      >
+        Prev
+      </button>
+      <ol className="challenges-board__pager-pages">
+        {Array.from({ length: pageCount }, (_, index) => (
+          <li key={index}>
+            <button
+              type="button"
+              className={'challenges-board__pager-page' + (index === page ? ' is-active' : '')}
+              aria-current={index === page ? 'page' : undefined}
+              aria-label={`Page ${index + 1}`}
+              onClick={() => onPage(index)}
+            >
+              {index + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="challenges-board__pager-btn"
+        disabled={page >= pageCount - 1}
+        onClick={() => onPage(page + 1)}
+      >
+        Next
+      </button>
+    </nav>
+  );
+}
+
+function EmptyIcon() {
+  return (
+    <svg
+      className="challenges-board__empty-icon"
+      viewBox="0 0 48 48"
+      width="48"
+      height="48"
+      aria-hidden="true"
+    >
+      <rect
+        x="11"
+        y="9"
+        width="26"
+        height="32"
+        rx="2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path d="M18 9h12v4H18z" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M17 22h14M17 28h14M17 34h10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** History: every retained accepted challenge, newest first, seven per page. */
 export function History({
   session,
   snapshot,
-  current,
-  filter,
-  onFilters,
+  page,
+  onPage,
 }: {
   session: CreatorSession;
   snapshot: CreatorSnapshot;
-  current: boolean;
-  filter: HistoryFilter;
-  onFilters: (current: boolean, filter: HistoryFilter) => void;
+  /** Zero-based page, kept in the URL by the route. */
+  page: number;
+  onPage: (next: number) => void;
 }) {
   const client = useMemo(() => createReportingClient(session), [session]);
-  const query = useChallengePages(client, snapshot.scope, current);
+  const query = useChallengePages(client, snapshot.scope, false);
   const items = [
     ...new Map(
-      (query.data?.pages ?? []).flatMap((page) => page.data.items).map((item) => [item.id, item]),
+      (query.data?.pages ?? []).flatMap((entry) => entry.data.items).map((item) => [item.id, item]),
     ).values(),
   ];
-  const shown = items.filter(
-    (item) =>
-      filter === 'all' ||
-      (filter === 'declared'
-        ? item.performance.state === 'declared_complete'
-        : filter === 'funded'
-          ? item.funding.state === 'funded'
-          : filter === 'funding'
-            ? item.funding.state === 'pending'
-            : item.funding.state === 'unsuccessful'),
-  );
-  const refresh = () =>
-    snapshot.scope.queryClient.resetQueries({
-      queryKey: snapshot.scope.key(['challenge-history', current]),
-      exact: true,
-    });
+  const loadedPages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE_SIZE));
+  // One more page while the server says more records exist; reaching it loads them.
+  const pageCount = loadedPages + (query.hasNextPage ? 1 : 0);
+  const current = Math.min(Math.max(0, page), pageCount - 1);
+  const shown = items.slice(current * HISTORY_PAGE_SIZE, (current + 1) * HISTORY_PAGE_SIZE);
+  const waitingForMore =
+    shown.length < HISTORY_PAGE_SIZE && query.hasNextPage && current >= loadedPages - 1;
+  const { fetchNextPage, isFetchingNextPage, isError } = query;
+  useEffect(() => {
+    if (waitingForMore && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [waitingForMore, isFetchingNextPage, isError, fetchNextPage]);
+  const badge = query.isPending ? '…' : `${items.length}${query.hasNextPage ? '+' : ''}`;
+
   return (
-    <>
-      <header className="report-heading">
-        <span>Your stream · Your records</span>
-        <h1>Challenge history</h1>
-        <p>
-          All retained accepted challenges stay here, including overlapping rounds and closed
-          funding windows.
-        </p>
-      </header>
-      <div className="report-actions">
-        <SegmentedControl
-          label="Show history"
-          options={historyOptions}
-          value={current ? 'open' : 'all'}
-          onChange={(value) => onFilters(value === 'open', filter)}
-        />
-        <Button
-          tone="secondary"
-          busy={query.isFetching}
-          onClick={() => {
-            void refresh();
-          }}
-        >
-          Refresh history
-        </Button>
-      </div>
-      <label className="ds-field report-filter">
-        <span className="ds-field__label">Filter loaded challenges</span>
-        <select
-          className="ds-input"
-          value={filter}
-          onChange={(event) => onFilters(current, event.target.value as HistoryFilter)}
-        >
-          <option value="all">All statuses</option>
-          <option value="funding">Awaiting funding</option>
-          <option value="funded">Goal recognized</option>
-          <option value="declared">Streamer declared complete</option>
-          <option value="unsuccessful">Funding unsuccessful</option>
-        </select>
-      </label>
-      <ReportProblem error={query.error} />
-      {query.isPending ? (
-        <p role="status">Loading challenge history…</p>
-      ) : query.isError ? null : (
-        <>
-          <p className="report-muted">
-            Page snapshots read from {reportTime(query.data.pages[0]!.serverTime)} to{' '}
-            {reportTime(query.data.pages.at(-1)!.serverTime)}. Refresh for current status.
-          </p>
-          <p className="report-muted">
-            {items.length} retained challenges loaded; {shown.length} match this filter.{' '}
-            {query.hasNextPage
-              ? 'More pages are available.'
-              : 'No further page was returned. Refresh for newly created records.'}{' '}
-            Open funding windows uses the server's effective deadline; it is separate from
-            performance status.
-          </p>
-          <div className="report-history">
-            {shown.length === 0 ? (
-              <ContentState
-                kind="empty"
-                level={2}
-                title="No matching challenges"
-                icon={HistoryIcon}
-                action={<a href="/collection">Start a collection</a>}
-              >
-                {items.length === 0
-                  ? 'Accepted challenges appear here once you run a collection.'
-                  : 'Change the filter or load more pages to see other challenges.'}
-              </ContentState>
-            ) : (
-              shown.map((item) => (
-                <article className="report-panel" key={item.id}>
-                  <span className="report-eyebrow">
-                    {item.stream.provider} · {fundingLabel(item.funding.state)}
-                  </span>
-                  <h2>
-                    <a href={'/challenges/' + item.id}>
-                      {item.contentAvailability === 'available'
-                        ? item.terms.text
-                        : 'Challenge content unavailable'}
-                    </a>
-                  </h2>
-                  <p>
-                    {moneyText(item.terms.goal.amountMinor, item.terms.goal.currency)} goal ·{' '}
-                    {performanceLabel(item.performance.state)}
-                  </p>
-                  <p className="report-muted">
-                    Accepted {reportTime(item.acceptedAt)} · Funding closes{' '}
-                    <FundingCloseTime
-                      deadline={item.fundingWindow?.effectiveClosesAt ?? item.terms.fundingClosesAt}
-                      serverTime={query.data.pages.at(-1)!.serverTime}
-                      open={item.funding.state === 'pending'}
-                    />
-                  </p>
-                  <div className="report-actions">
-                    <a href={'/challenges/' + item.id}>View challenge</a>
-                    <a href={'/collection/' + item.roundId + '/analytics'}>Round analytics</a>
-                    <a href={'/collection/' + item.roundId + '/suggestions'}>Review round ideas</a>
-                  </div>
-                  <PublicChallengeActions challenge={item} />
-                </article>
-              ))
-            )}
+    <div className="history-page">
+      <section className="challenges-board is-history" aria-labelledby="history-title">
+        <div className="challenges-board__head">
+          <div className="challenges-board__title">
+            <h1 id="history-title">Past challenges</h1>
+            <span className="challenges-board__badge" aria-label={`${badge} challenges`}>
+              {badge}
+            </span>
           </div>
-          {query.hasNextPage && (
-            <Button
-              tone="secondary"
-              busy={query.isFetchingNextPage}
-              onClick={() => {
-                void query.fetchNextPage();
-              }}
-            >
-              Load more challenges
-            </Button>
+        </div>
+
+        <div className="challenges-board__panel">
+          {query.isError && !query.data ? (
+            <div className="challenges-board__empty challenges-board__empty--error" role="alert">
+              <AlertCircle className="challenges-board__empty-icon" size={28} aria-hidden="true" />
+              <p className="challenges-board__empty-title">Couldn’t load challenges</p>
+              <p>Check your connection, then try again.</p>
+              <Button
+                tone="secondary"
+                onClick={() => {
+                  void query.refetch();
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : query.isPending ? (
+            <div className="challenges-board__empty" role="status">
+              <p>Loading past challenges…</p>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="challenges-board__empty">
+              <EmptyIcon />
+              <p className="challenges-board__empty-title">No past challenges yet</p>
+              <p className="challenges-board__empty-lede">
+                Accepted challenges show up here after a collection ends.
+              </p>
+            </div>
+          ) : (
+            <>
+              {shown.length === 0 ? (
+                <div className="challenges-board__empty" role="status">
+                  <p>Loading more challenges…</p>
+                </div>
+              ) : (
+                <ol className="challenges-board__past" start={current * HISTORY_PAGE_SIZE + 1}>
+                  {shown.map((item, index) => {
+                    const author = item.authors[0]?.displayName ?? 'Viewer';
+                    const title =
+                      item.contentAvailability === 'available'
+                        ? (item.terms.text ?? 'Challenge')
+                        : 'Challenge content unavailable';
+                    const status = pastStatus(item);
+                    const amount = moneyDisplay(
+                      item.funding.eligibleGross,
+                      item.terms.goal.currency,
+                    );
+                    return (
+                      <li key={item.id}>
+                        <a
+                          className="challenges-board__past-row"
+                          href={`/challenges/${item.id}${current > 0 ? `?page=${current + 1}` : ''}`}
+                        >
+                          <span className="challenges-board__past-num" aria-hidden="true">
+                            {current * HISTORY_PAGE_SIZE + index + 1}
+                          </span>
+                          <span className="challenges-board__past-copy">
+                            <span className="challenges-board__past-title">
+                              <strong>{title}</strong>
+                              <span
+                                className={
+                                  'challenges-board__past-badge challenges-board__past-badge--' +
+                                  status.tone
+                                }
+                              >
+                                {status.label}
+                              </span>
+                            </span>
+                            <span className="challenges-board__past-meta">
+                              {author}
+                              {item.acceptedAt ? ` · ${reportTime(item.acceptedAt)}` : ''}
+                            </span>
+                          </span>
+                          <span className="challenges-board__past-earn">
+                            <span className="challenges-board__past-earn-label">Earned</span>
+                            <span className="challenges-board__past-earn-value">{amount}</span>
+                          </span>
+                          <span className="challenges-board__past-go" aria-hidden="true">
+                            <ChevronRight size={18} />
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              {query.isError ? (
+                <p className="report-muted" role="alert">
+                  More challenges couldn’t load.{' '}
+                  <Button tone="secondary" onClick={() => void query.fetchNextPage()}>
+                    Try again
+                  </Button>
+                </p>
+              ) : null}
+              <HistoryPager page={current} pageCount={pageCount} onPage={onPage} />
+            </>
           )}
-        </>
-      )}
-    </>
+        </div>
+      </section>
+    </div>
   );
 }
