@@ -258,10 +258,10 @@ async function capture(page: Page, name: string) {
 async function openDeclaration(page: Page) {
   await page.getByRole('button', { name: 'Declare completion', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Declare challenge completion', exact: true }),
+    page.getByRole('heading', { name: 'Mark as completed?', exact: true }),
   ).toBeVisible();
 }
-const consent = 'I confirm I completed this challenge on its original or authorized stream.';
+const consent = 'I did this challenge live, on the stream it was picked on.';
 test('creator challenge updates to Goal reached and labels the amount held', async ({ page }) => {
   const state = await scenario(page);
   const funded = structuredClone(state.challenge.funding);
@@ -463,7 +463,7 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
     await openDeclaration(page);
     await expect(page.getByRole('checkbox', { name: consent, exact: true })).not.toBeChecked();
     await expect(
-      page.getByRole('button', { name: 'Confirm completion declaration', exact: true }),
+      page.getByRole('button', { name: 'Mark as completed', exact: true }),
     ).toBeDisabled();
     expect(state.declarations).toHaveLength(0);
     await page.getByRole('checkbox', { name: consent, exact: true }).check();
@@ -472,7 +472,7 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
         path: `${process.env.F05_CAPTURE_DIR}/declaration-${test.info().project.name}.png`,
         fullPage: true,
       });
-    await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+    await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
     await expect(
       page.getByText('Your completion declaration was recorded', { exact: false }),
     ).toBeVisible();
@@ -498,7 +498,7 @@ test('synthetic continuation uses authority revision while keeping expected perf
   await openDeclaration(page);
   await expect(page.getByRole('dialog')).toContainText('Authorized stream reference');
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
   await expect(
     page.getByText('Your completion declaration was recorded', { exact: false }),
   ).toBeVisible();
@@ -521,14 +521,12 @@ test('synthetic uncertain declaration keeps the same body and key for deliberate
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Retry same declaration', exact: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(state.declarations).toHaveLength(1);
-  await page.getByRole('button', { name: 'Retry same declaration', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(
     page.getByText('Your completion declaration was recorded', { exact: false }),
   ).toBeVisible();
@@ -546,12 +544,10 @@ test('synthetic stale terms require a refreshed confirmation instead of automati
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('The challenge terms changed.');
-  await expect(
-    page.getByRole('button', { name: 'Confirm completion declaration', exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to challenge', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mark as completed', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await openDeclaration(page);
   await expect(page.getByRole('checkbox', { name: consent, exact: true })).not.toBeChecked();
   expect(state.declarations).toHaveLength(1);

@@ -1,16 +1,28 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Check, Trophy } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { moneyDisplay } from '@/design-system/money-display';
+import { ProviderMark } from '@/design-system/provider-mark';
 import { Dialog } from '@/design-system/dialog';
 import {
   declarationUncertain,
-  moneyText,
   type ReportingClient,
   type DeclarationAttempt,
   type Declaration,
   type ChallengeDto,
 } from '@/services/reporting/index';
 import { ReportProblem } from './common';
+import './challenge.css';
+const providerName = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick' } as const;
+
+/** What the streamer confirms; a continued stream is named as such. */
+function consentText(continued: boolean) {
+  return continued
+    ? 'I did this challenge live, on the stream it continued to.'
+    : 'I did this challenge live, on the stream it was picked on.';
+}
+
 export function DeclarationDialog({
   client,
   challenge,
@@ -55,63 +67,59 @@ export function DeclarationDialog({
     (current.performanceAuthority?.revision ?? 0) !== attempt.authorityRevision ||
     (current.performanceAuthority?.broadcastId ?? current.stream.broadcastId) !==
       attempt.broadcastId;
+  const provider = providerName[attempt.provider];
+  const raised = moneyDisplay(challenge.funding.eligibleGross, challenge.terms.goal.currency);
   return (
     <Dialog
       open
-      title="Declare challenge completion"
-      description="This records your statement that you completed the challenge on its original or authorized stream."
+      title="Mark as completed?"
+      description="Only confirm once you have done this challenge live on stream."
+      className="cd-declare"
       onDismiss={() => {
         if (!locked) onDismiss();
       }}
     >
-      <p className="report-source-text">
-        {available ? challenge.terms.text : 'Challenge content is currently unavailable.'}
-      </p>
-      <dl className="report-details">
+      <div className="cd-declare__card">
+        <span className="cd-declare__icon" aria-hidden="true">
+          <Trophy size={22} />
+        </span>
         <div>
-          <dt>Challenge goal</dt>
-          <dd>{moneyText(challenge.terms.goal.amountMinor, challenge.terms.goal.currency)}</dd>
+          <p className="cd-declare__title">
+            {available ? challenge.terms.text : 'Challenge content is currently unavailable.'}
+          </p>
+          <p className="cd-declare__meta">
+            <span>
+              <ProviderMark provider={attempt.provider} size={13} />
+              {provider}
+            </span>
+            <span>{raised} raised</span>
+          </p>
         </div>
-        <div>
-          <dt>Stream provider</dt>
-          <dd>{attempt.provider}</dd>
-        </div>
-        <div>
-          <dt>
-            {attempt.continuationId ? 'Authorized stream reference' : 'Original stream reference'}
-          </dt>
-          <dd>{attempt.broadcastId}</dd>
-        </div>
-      </dl>
-      <p>
-        The server will verify the current funding state, terms and stream authority. Completion is
-        recorded as a streamer declaration.
-      </p>
-      <label className="report-consent">
+      </div>
+      <label className="cd-declare__consent">
         <input
           type="checkbox"
           checked={confirmed}
           disabled={locked || denied}
           onChange={(event) => setConfirmed(event.target.checked)}
         />
-        <span>I confirm I completed this challenge on its original or authorized stream.</span>
+        <span>{consentText(Boolean(attempt.continuationId))}</span>
       </label>
       <ReportProblem error={mutation.error} />
       {changed && !uncertain && (
-        <p role="alert">
-          The challenge changed or its current status is unavailable. Close this dialog, refresh and
-          review again.
+        <p role="alert" className="cd-declare__note">
+          This challenge just changed. Close this, refresh the page and try again.
         </p>
       )}
       {uncertain && (
-        <p role="status">
-          The declaration is unconfirmed. Keep this screen open; a deliberate retry uses the same
-          terms and request identity. Reloading can lose this in-memory receipt.
+        <p role="status" className="cd-declare__note">
+          We couldn’t confirm it was saved. Keep this open and press Try again — it won’t be counted
+          twice.
         </p>
       )}
-      <div className="report-actions">
+      <div className="cd-declare__actions">
         <Button tone="secondary" disabled={locked} onClick={onDismiss}>
-          Back to challenge
+          Cancel
         </Button>
         {!denied && (
           <Button
@@ -119,7 +127,8 @@ export function DeclarationDialog({
             disabled={!confirmed || (!uncertain && changed)}
             onClick={() => mutation.mutate()}
           >
-            {uncertain ? 'Retry same declaration' : 'Confirm completion declaration'}
+            <Check size={17} aria-hidden="true" />
+            {uncertain ? 'Try again' : 'Mark as completed'}
           </Button>
         )}
       </div>
