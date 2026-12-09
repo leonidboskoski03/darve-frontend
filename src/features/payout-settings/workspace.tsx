@@ -91,6 +91,15 @@ function CheckedAgo({ at }: { at: string }) {
   );
 }
 
+/** What a check found, as a toast: green only when the account can receive. */
+function checkToast(name: string, status: Receiving['data']) {
+  return status.state === 'ready'
+    ? { title: `${name} is ready to receive`, tone: 'success' as const }
+    : hasAccount(status)
+      ? { title: `${name} still needs a few details`, tone: 'warning' as const }
+      : { title: `Waiting for ${name}`, tone: 'info' as const };
+}
+
 function ProviderCard({
   provider,
   query,
@@ -120,14 +129,13 @@ function ProviderCard({
   // verify with the provider themselves, and the page re-checks on its own.
   const ready = !!shown && (shown.state === 'ready' || expired);
   const bound = !!shown && hasAccount(shown);
-  // Stripe link started (the creator was sent to Stripe) but no account came back yet.
-  const waitingForLink = !!shown && shown.state === 'pending' && !bound && provider === 'stripe';
+  // Setup started (the creator was sent to the provider) but no account came back yet.
+  const waitingForLink = !!shown && shown.state === 'pending' && !bound;
   const startable = !!shown && ['not_connected', 'revoked'].includes(shown.state);
   const resumable =
     !!shown &&
     !ready &&
-    (onboardingRequired ||
-      (['pending', 'restricted'].includes(shown.state) && !!shown.country && !waitingForLink));
+    (onboardingRequired || (['pending', 'restricted'].includes(shown.state) && !!shown.country));
   const checkable = !!shown && liveCheckable(provider, shown);
   const canDisconnect = !!shown && linked(shown.state) && shown.version !== null && !waitingForLink;
   const canStartOver =
@@ -146,14 +154,22 @@ function ProviderCard({
       ? ['Ready', statusText.ready[1]]
       : waitingForLink
         ? [
-            'Waiting for Stripe',
-            'Stripe hasn’t linked an account yet. Finish in the Stripe tab, or start again.',
+            `Waiting for ${name}`,
+            `${name} hasn’t linked an account yet. Finish in the ${name} tab, or start again.`,
           ]
         : onboardingRequired || shown.state === 'restricted'
           ? ['Details needed', `${name} needs a few more details before you can receive payments.`]
-          : shown.state === 'pending'
-            ? ['In progress', `Finish the steps on ${name}, then come back here.`]
-            : statusText[shown.state];
+          : statusText[shown.state];
+  // The panel names what to do next; the badge already names the state.
+  const headline = ready
+    ? 'Ready to receive'
+    : waitingForLink
+      ? `Finish in the ${name} tab`
+      : onboardingRequired || shown?.state === 'restricted'
+        ? `Finish your details at ${name}`
+        : startable
+          ? 'Not linked yet'
+          : label;
   const tone: BadgeTone = !shown
     ? query.isError
       ? 'danger'
@@ -193,14 +209,7 @@ function ProviderCard({
     setBusy(null);
     if (announce && result.isSuccess) {
       const status = result.data.status;
-      showToast({
-        title:
-          status.state === 'ready'
-            ? `${name} is ready to receive`
-            : hasAccount(status)
-              ? `${name} still needs a few details`
-              : `${name} status updated`,
-      });
+      showToast(checkToast(name, status));
     }
   }
 
@@ -225,19 +234,20 @@ function ProviderCard({
       showToast({ title: target.reconcile ? 'Setup checked' : `${name} disconnected` });
   }
 
-  /** Drop a Stripe link that never came back (nothing is bound yet), then connect again. */
+  /** Drop a setup that never came back (nothing is bound yet), then connect again. */
   async function restart() {
     if (!account || account.version === null || busy) return;
     setBusy('restart');
     setProblem('');
     try {
-      await client.revokeStripe(account.version, false);
+      if (provider === 'stripe') await client.revokeStripe(account.version, false);
+      else await client.revokePayPal(account.version, true);
       const result = await query.refetch();
       if (client.scope.signal.aborted) return;
       setBusy(null);
-      if (result.isSuccess)
+      if (result.isSuccess && ['not_connected', 'revoked'].includes(result.data.status.state))
         onSetup({
-          flow: 'stripeExisting',
+          flow: provider === 'stripe' ? 'stripeExisting' : 'paypal',
           country: null,
           version: result.data.status.version,
           state: result.data.status.state,
@@ -295,11 +305,27 @@ function ProviderCard({
           </Button>
         );
     } else if (waitingForLink) {
-      primary = (
-        <Button busy={busy === 'restart'} disabled={!account} onClick={() => void restart()}>
+      const again = (
+        <Button
+          tone={resumable ? 'secondary' : 'primary'}
+          busy={busy === 'restart'}
+          disabled={!account}
+          onClick={() => void restart()}
+        >
           Start again
         </Button>
       );
+      if (resumable) {
+        primary = (
+          <Button
+            disabled={!account}
+            onClick={() => openSetup(provider === 'paypal' ? 'paypal' : 'stripe')}
+          >
+            Continue on {name}
+          </Button>
+        );
+        secondary = again;
+      } else primary = again;
     } else if (resumable) {
       primary = (
         <Button
@@ -353,28 +379,13 @@ function ProviderCard({
           </SkeletonGroup>
         ) : null}
 
-        {shown && bound ? (
-          <div className="payout-linked" role="group" aria-label={`Linked ${name} account`}>
-            <strong className="payout-linked__id">{shown.accountLabel ?? `${name} account`}</strong>
-            <p className="payout-linked__meta">
-              {[countryName(shown.country), ...(ready ? shown.currencies : [])]
-                .filter(Boolean)
-                .join(' · ')}
-              {shown.observedAt ? (
-                <span>
-                  Checked <CheckedAgo at={shown.observedAt} />
-                </span>
-              ) : null}
-            </p>
-            {'walletActive' in shown && ready ? (
-              <p className="payout-linked__meta">
-                {shown.cardsActive ? 'PayPal and cards' : 'PayPal only — cards not switched on yet'}
-              </p>
-            ) : null}
-          </div>
+        {shown && details ? (
+          <p className="payout-state" data-tone={tone}>
+            <strong>{headline}</strong>
+            <span>{details}</span>
+          </p>
         ) : null}
-
-        {shown && !ready && shown.state !== 'unconfigured' ? (
+        {shown && !ready && !startable && shown.state !== 'unconfigured' ? (
           <ol className="payout-steps" aria-label={`${name} setup progress`}>
             {steps.map((step) => (
               <li key={step.key} className="payout-step" data-state={step.state}>
@@ -402,7 +413,54 @@ function ProviderCard({
           </ol>
         ) : null}
 
-        {details ? <p className="payout-summary">{details}</p> : null}
+        {shown ? (
+          <dl className="payout-facts">
+            <div>
+              <dt>Account</dt>
+              <dd>{bound ? (shown.accountLabel ?? `${name} account`) : 'Not linked yet'}</dd>
+            </div>
+            <div>
+              <dt>Country</dt>
+              <dd>{countryName(shown.country) ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>Currencies</dt>
+              <dd>
+                {ready && shown.currencies.length ? (
+                  <span className="payout-chips">
+                    {shown.currencies.map((currency) => (
+                      <span key={currency} className="payout-chip">
+                        {currency}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  'After setup'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Viewers pay with</dt>
+              <dd>
+                {provider === 'stripe'
+                  ? 'Card'
+                  : 'walletActive' in shown && ready
+                    ? shown.cardsActive
+                      ? 'PayPal and card'
+                      : 'PayPal'
+                    : 'PayPal'}
+              </dd>
+            </div>
+            <div>
+              <dt>Paid out to</dt>
+              <dd>{provider === 'stripe' ? 'Your bank, by Stripe' : 'Your PayPal balance'}</dd>
+            </div>
+            <div>
+              <dt>Last checked</dt>
+              <dd>{shown.observedAt ? <CheckedAgo at={shown.observedAt} /> : 'Not yet'}</dd>
+            </div>
+          </dl>
+        ) : null}
         {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
       </div>
 
@@ -727,15 +785,7 @@ export function PayoutSettings({
             void autoCheck.current(provider).then(() => {
               if (client.scope.signal.aborted) return;
               const status = reading(provider).status;
-              if (status)
-                showToast({
-                  title:
-                    status.state === 'ready'
-                      ? `${providerName[provider]} is ready to receive`
-                      : hasAccount(status)
-                        ? `${providerName[provider]} still needs a few details`
-                        : `Waiting for ${providerName[provider]}`,
-                });
+              if (status) showToast(checkToast(providerName[provider], status));
             });
           }}
           onProviderHandoff={onProviderHandoff}

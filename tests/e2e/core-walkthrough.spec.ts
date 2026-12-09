@@ -602,7 +602,7 @@ test('payout shows connected accounts, checks expired verification and explains 
   await expect(stripe.getByRole('button', { name: 'Finish setup on Stripe' })).toBeVisible();
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Ready', { exact: true })).toBeVisible();
-  await expect(paypal.getByText(/^Checked /)).toBeVisible();
+  await expect(paypal.locator('dd time')).toBeVisible();
   await expect(paypal.getByRole('link', { name: 'Open PayPal' })).toHaveAttribute(
     'target',
     '_blank',
@@ -625,7 +625,7 @@ test('payout keeps a verified account verified without re-checking the provider 
   // Well past the server's short verification window: no automatic provider calls, no flip.
   await page.clock.runFor(3 * 60_000);
   await expect(paypal.getByText('Ready', { exact: true }).first()).toBeVisible();
-  await expect(paypal.getByText(/^Checked /)).toBeVisible();
+  await expect(paypal.locator('dd time')).toBeVisible();
   expect(state.mutations).toEqual([]);
   expect(state.unexpected).toEqual([]);
 });
@@ -654,17 +654,14 @@ test('pending PayPal setup conflict keeps the creator authenticated', async ({ p
   await page.goto(fixture.replace('view=terms', 'view=dashboard'));
   await navigate(page, 'Payouts', 'Payout settings');
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
-  const more = paypal.getByRole('button', { name: 'More actions' });
   await paypal.getByRole('button', { name: 'Check with PayPal' }).click();
   await expect(
     page.getByRole('alert').getByText(/This PayPal setup started in another sign-in session/),
   ).toBeVisible();
-  await more.click();
-  await paypal.getByRole('button', { name: 'Start over', exact: true }).click();
-  const review = page.getByRole('dialog', { name: 'Start over with PayPal' });
-  await expect(review.getByRole('button', { name: 'Check and start over' })).toBeEnabled();
-  await review.getByRole('button', { name: 'Cancel' }).click();
-  await paypal.getByRole('button', { name: 'Finish setup on PayPal' }).click();
+  // A setup with no account yet offers to continue it or start again, like Stripe.
+  await expect(paypal.getByText('Waiting for PayPal', { exact: true })).toBeVisible();
+  await expect(paypal.getByRole('button', { name: 'Start again' })).toBeVisible();
+  await paypal.getByRole('button', { name: 'Continue on PayPal' }).click();
   await page.getByRole('checkbox', { name: /I agree/ }).press('Space');
   await page.getByRole('button', { name: 'Continue to PayPal' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(

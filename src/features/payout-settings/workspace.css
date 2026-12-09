@@ -96,18 +96,17 @@
 /* Provider cards: two upright cards, side by side, never stretched across a wide screen. */
 .payout-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 26rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-4);
 }
 .payout-provider {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  min-block-size: 21rem;
   gap: var(--space-4);
-  padding: 1.25rem;
+  padding: 1.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
+  border-radius: 1.1rem;
   background: var(--color-surface);
 }
 .payout-provider[data-ready] {
@@ -122,7 +121,7 @@
 .payout-provider__title h2 {
   margin: 0;
   color: #fff;
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: normal;
 }
@@ -143,9 +142,9 @@
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 0.8rem;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: 0.9rem;
 }
 .payout-logo--stripe {
   background: #635bff;
@@ -289,25 +288,72 @@
 
 .payout-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-  gap: var(--space-3) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem 1.25rem;
   margin: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: var(--color-raised);
 }
 .payout-facts dt,
 .payout-hint {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
+  color: #8f8f98;
+  font-size: 0.75rem;
 }
 .payout-facts dd {
   margin: 0.3rem 0 0;
+  color: #fff;
+  font-size: 0.9rem;
   font-weight: 600;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+.payout-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.payout-chip {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+}
+/* What is going on with this account, in one line, coloured by state. */
+.payout-state {
+  --tone: var(--color-muted);
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-inline-start: 3px solid var(--tone);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+}
+.payout-state[data-tone='success'] {
+  --tone: var(--color-success);
+}
+.payout-state[data-tone='warning'] {
+  --tone: var(--color-warning);
+}
+.payout-state[data-tone='danger'] {
+  --tone: var(--color-danger);
+}
+.payout-state[data-tone='neutral'] {
+  --tone: var(--color-brand-text);
+}
+.payout-state strong {
+  color: #fff;
+  font-size: 0.9375rem;
+}
+.payout-state span {
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 .payout-facts--review {
   padding-top: 0;

@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 
 import { dismissToast, subscribeToasts, toastSnapshot, type ToastItem } from './toast-store';
 
-const icons = { success: CircleCheck, info: Info, error: CircleAlert };
+const icons = { success: CircleCheck, info: Info, warning: CircleAlert, error: CircleAlert };
 
 function Toast({ item }: { item: ToastItem }) {
   const paused = useRef(false);
