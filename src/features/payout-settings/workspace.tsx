@@ -1,4 +1,4 @@
-import { creatorTime } from '@/shared/creator-time';
+import { creatorTime, timeAgo } from '@/shared/creator-time';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
@@ -41,7 +41,6 @@ import {
   providerDashboard,
   providerSteps,
   receivingReady,
-  timeAgo,
 } from './payout-status';
 import { SetupReview } from './setup';
 import { stripeReturnNotice } from './stripe-return';

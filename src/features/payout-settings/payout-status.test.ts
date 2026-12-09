@@ -1,10 +1,10 @@
+import { timeAgo } from '@/shared/creator-time';
 import { describe, expect, it } from 'vitest';
 import type { Receiving } from './model';
 import {
   countryName,
   payoutOverview,
   providerSteps,
-  timeAgo,
   linked,
   type ProviderReading,
 } from './payout-status';

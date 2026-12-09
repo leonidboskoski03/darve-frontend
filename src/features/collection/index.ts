@@ -1,2 +1,3 @@
 export { Collection } from './collection';
-export { DashboardCollection } from './dashboard-collection';
+export { DashboardStage } from './dashboard-stage';
+export type { DashboardStageState } from './dashboard-stage';

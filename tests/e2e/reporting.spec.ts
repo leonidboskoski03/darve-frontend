@@ -339,18 +339,20 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   state.second.terms.text = 'Hidden source text';
   state.second.terms.goal.currency = 'USD';
   await page.goto(fixture('dashboard', '&displayId=' + ids.other));
+  // The running round opens in place on the dashboard and is pinned to the URL.
   const collection = page.getByRole('region', { name: 'Collection', exact: true });
-  const windows = page.getByRole('region', { name: 'Current funding windows' });
+  const live = page.getByRole('region', { name: /^Live challenge/ });
   const obs = page.getByRole('region', { name: 'OBS display' });
-  await expect(collection.getByText('Preparing', { exact: true })).toBeVisible();
-  await expect(collection.getByRole('link', { name: 'Resume collection' })).toHaveAttribute(
-    'href',
-    '/collection/' + ids.round,
-  );
-  await expect(windows.getByRole('heading', { level: 3 })).toHaveCount(2);
-  await expect(windows.getByText('Challenge content unavailable')).toBeVisible();
+  await expect(
+    collection.getByRole('heading', { name: 'Preparing your collection' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('round=' + ids.round));
+  await expect(page.getByRole('list', { name: 'Where you are in the stream loop' })).toBeVisible();
+  // Every open window keeps its own card, currency and restriction.
+  await expect(live.getByRole('article')).toHaveCount(2);
+  await expect(live.getByText('Challenge content unavailable')).toBeVisible();
   await expect(page.getByText('Hidden source text')).toHaveCount(0);
-  await expect(windows.getByText(/USD eligible/)).toBeVisible();
+  await expect(live.getByText(/^Goal \$/)).toBeVisible();
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toHaveAttribute(
     'href',
     '/challenges/' + ids.other,
@@ -359,18 +361,19 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   await expect(page.getByText('Setup unavailable', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Apply reporting filters' }).click();
   await expect(page).not.toHaveURL(/displayId=/);
+  await expect(page).toHaveURL(new RegExp('round=' + ids.round));
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toBeVisible();
   state.windowsClosed = true;
   state.displayUnavailable = true;
-  await windows.getByRole('button', { name: 'Check funding windows' }).click();
-  await expect(windows.getByText('No open funding windows were returned.')).toBeVisible();
+  await live.getByRole('button', { name: 'Check funding' }).click();
+  await expect(live).toHaveCount(0);
   await obs.getByRole('button', { name: 'Check OBS settings' }).click();
   await expect(obs.getByText('This display’s selection is unavailable.')).toBeVisible();
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toHaveCount(0);
+  // A failed round check keeps the problem in place instead of showing stale status.
   state.readFailure = true;
-  await collection.getByRole('button', { name: 'Check collection status' }).click();
-  await expect(collection.getByText(/Active collection could not be checked/)).toBeVisible();
-  await expect(collection.getByRole('link', { name: 'Resume collection' })).toHaveCount(0);
+  await collection.getByRole('button', { name: 'Check status' }).click();
+  await expect(collection.getByRole('alert')).toBeVisible();
   expect(state.writes).toEqual([]);
 });
 test('synthetic dashboard keeps exact currency rows, unknown adjustments and audience separate', async ({

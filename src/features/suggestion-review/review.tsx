@@ -43,13 +43,20 @@ export function SuggestionReview({
   roundId,
   filter,
   onFilter,
+  embedded = false,
+  onAccepted: notifyAccepted,
 }: {
   session: CreatorSession;
   snapshot: CreatorSnapshot;
   roundId: string;
   filter: ReviewFilter;
   onFilter: (value: ReviewFilter) => void;
+  /** Rendered inside the dashboard stage: heading level drops and the back link goes. */
+  embedded?: boolean;
+  /** Called once a challenge is accepted, so the host can refresh what depends on it. */
+  onAccepted?: () => void;
 }) {
+  const Title = embedded ? 'h2' : 'h1';
   const client = useMemo(() => createSuggestionClient(session), [session]);
   const key = snapshot.scope.key(['suggestions', roundId]);
   const cache = snapshot.scope.queryClient;
@@ -174,6 +181,7 @@ export function SuggestionReview({
   const onAccepted = (result: AcceptedChallenge) => {
     setAccepted(result);
     setSelected(null);
+    notifyAccepted?.();
     void query.refetch();
     void uncertain.refetch();
   };
@@ -182,15 +190,17 @@ export function SuggestionReview({
     <>
       <div className="review-heading">
         <span className="review-eyebrow">Your stream · Your choice</span>
-        <h1 ref={heading} tabIndex={-1}>
-          Review viewer ideas
-        </h1>
+        <Title ref={heading} tabIndex={-1}>
+          {embedded ? 'Pick your next challenge' : 'Review viewer ideas'}
+        </Title>
         <p>
           Choose one idea from this round. Other ideas and challenges from other rounds are kept.
         </p>
       </div>
       <div className="review-toolbar">
-        <a href={`/collection/${encodeURIComponent(roundId)}`}>Back to collection status</a>
+        {embedded ? null : (
+          <a href={`/collection/${encodeURIComponent(roundId)}`}>Back to collection status</a>
+        )}
         <Button
           tone="secondary"
           busy={query.isFetching}

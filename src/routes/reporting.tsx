@@ -1,8 +1,9 @@
-import { useContext, useEffect } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { CreatorSessionContext, useCreatorSession } from '@/features/session-status/index';
 import { CreatorAccess, ConnectionSummary } from '@/features/creator-access/index';
-import { DashboardCollection } from '@/features/collection/index';
+import { DashboardStage, type DashboardStageState } from '@/features/collection/index';
+import { SuggestionReview } from '@/features/suggestion-review/index';
 import { DashboardOverlay } from '@/features/overlay-settings/index';
 import { ReceivingStatusSummary } from '@/features/payout-settings/index';
 import {
@@ -14,6 +15,84 @@ import {
 } from '@/features/reporting/index';
 import { defaultReportingZone, reportingParameters } from '@/services/reporting/index';
 import { oauthReturnNotice } from '@/services/identity-navigation/index';
+/** The creator home: collection stage, live challenges and the detailed report in one place. */
+function Home() {
+  const { controller, snapshot } = useCreatorSession(),
+    [search, setSearch] = useSearchParams(),
+    [stage, setStage] = useState<DashboardStageState>('idle'),
+    [filter, setFilter] = useState<'all' | 'recommended' | 'pinned' | 'dismissed'>('all');
+  const runtime = { session: controller, snapshot };
+  const round = search.get('round');
+  const onRound = useCallback(
+    (next: string | null, replace = false) => {
+      setFilter('all');
+      void setSearch(
+        (previous) => {
+          const params = new URLSearchParams(previous);
+          if (next) params.set('round', next);
+          else params.delete('round');
+          return params;
+        },
+        { replace },
+      );
+    },
+    [setSearch],
+  );
+  const input = {
+    timeZone: search.get('timeZone') ?? defaultReportingZone(),
+    ...(search.has('fromDate') ? { fromDate: search.get('fromDate')! } : {}),
+    ...(search.has('throughDate') ? { throughDate: search.get('throughDate')! } : {}),
+    ...(search.has('broadcastId') ? { broadcastId: search.get('broadcastId')! } : {}),
+  };
+  const notice = oauthReturnNotice(search.toString(), true);
+  return (
+    <>
+      {notice && <p role="status">{notice}</p>}
+      <DashboardHome
+        session={controller}
+        scope={snapshot.scope}
+        stageState={stage}
+        stage={
+          <DashboardStage
+            {...runtime}
+            roundId={round}
+            onRound={onRound}
+            onState={setStage}
+            review={(roundId) => (
+              <SuggestionReview
+                key={roundId}
+                {...runtime}
+                roundId={roundId}
+                filter={filter}
+                onFilter={setFilter}
+                embedded
+                onAccepted={() => {
+                  void snapshot.scope.queryClient.invalidateQueries({
+                    queryKey: snapshot.scope.key(['challenge-history']),
+                  });
+                }}
+              />
+            )}
+          />
+        }
+        obs={<DashboardOverlay session={controller} scope={snapshot.scope} />}
+        connections={<ConnectionSummary session={controller} scope={snapshot.scope} />}
+        receiving={<ReceivingStatusSummary session={controller} />}
+      />
+      <Dashboard
+        key={[...search.entries()].filter(([name]) => name !== 'round').join('&')}
+        {...runtime}
+        input={input}
+        onApply={(value) => {
+          const next = new URLSearchParams(reportingParameters(value));
+          if (round) next.set('round', round);
+          void setSearch(next);
+        }}
+      />
+    </>
+  );
+}
+
 function Configured() {
   const { controller, snapshot } = useCreatorSession(),
     { pathname } = useLocation(),
@@ -50,35 +129,7 @@ function Configured() {
         }}
       />
     );
-  const input = {
-    timeZone: search.get('timeZone') ?? defaultReportingZone(),
-    ...(search.has('fromDate') ? { fromDate: search.get('fromDate')! } : {}),
-    ...(search.has('throughDate') ? { throughDate: search.get('throughDate')! } : {}),
-    ...(search.has('broadcastId') ? { broadcastId: search.get('broadcastId')! } : {}),
-  };
-  const notice = oauthReturnNotice(search.toString(), true);
-  return (
-    <>
-      {notice && <p role="status">{notice}</p>}
-      <DashboardHome
-        session={controller}
-        scope={snapshot.scope}
-        collection={<DashboardCollection {...runtime} />}
-        obs={<DashboardOverlay session={controller} scope={snapshot.scope} />}
-        connections={<ConnectionSummary session={controller} scope={snapshot.scope} />}
-        receiving={<ReceivingStatusSummary session={controller} />}
-      />
-      <Dashboard
-        key={search.toString()}
-        {...runtime}
-        input={input}
-        onApply={(value) => {
-          const next = new URLSearchParams(reportingParameters(value));
-          void setSearch(next);
-        }}
-      />
-    </>
-  );
+  return <Home />;
 }
 export function Component() {
   const session = useContext(CreatorSessionContext),
