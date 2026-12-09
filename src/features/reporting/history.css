@@ -827,3 +827,8 @@
     height: auto;
   }
 }
+
+/* The arrow is decoration; clicks pass through to the row link under it. */
+.challenges-board__past-go {
+  pointer-events: none;
+}

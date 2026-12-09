@@ -473,6 +473,7 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
         fullPage: true,
       });
     await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(
       page.getByText('Your completion declaration was recorded', { exact: false }),
     ).toBeVisible();
@@ -499,6 +500,7 @@ test('synthetic continuation uses authority revision while keeping expected perf
   await expect(page.getByRole('dialog')).toContainText('Authorized stream reference');
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
   await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(
     page.getByText('Your completion declaration was recorded', { exact: false }),
   ).toBeVisible();

@@ -10,7 +10,6 @@ import {
   createReportingClient,
   canDeclare,
   publicPaymentLink,
-  reportTime,
   type ChallengeDto,
   type DeclarationAttempt,
   type Declaration,
@@ -124,7 +123,7 @@ export function ChallengeDetail({
       {query.isPending ? <LoadingState label="Loading challenge details…" /> : null}
       {recorded && (
         <p role="status" className="challenge-detail__pause">
-          Your completion declaration was recorded {reportTime(recorded.declaredAt)}.
+          Your completion declaration was recorded {localTime(recorded.declaredAt)}.
         </p>
       )}
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Check, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { Checkbox } from '@/design-system/checkbox';
 import { moneyDisplay } from '@/design-system/money-display';
 import { ProviderMark } from '@/design-system/provider-mark';
 import { Dialog } from '@/design-system/dialog';
@@ -12,6 +13,7 @@ import {
   type Declaration,
   type ChallengeDto,
 } from '@/services/reporting/index';
+import { localTime } from '@/shared/creator-time';
 import { ReportProblem } from './common';
 import './challenge.css';
 const providerName = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick' } as const;
@@ -43,11 +45,12 @@ export function DeclarationDialog({
   onSuccess: (value: Declaration) => void;
 }) {
   const [confirmed, setConfirmed] = useState(false),
-    [denied, setDenied] = useState(false);
+    [denied, setDenied] = useState(false),
+    [done, setDone] = useState<Declaration | null>(null);
   const mutation = useMutation({
     mutationFn: () => client.declare(attempt),
     retry: false,
-    onSuccess,
+    onSuccess: setDone,
     onError: async (error) => {
       if (!declarationUncertain(error)) {
         setDenied(true);
@@ -72,66 +75,98 @@ export function DeclarationDialog({
   return (
     <Dialog
       open
-      title="Mark as completed?"
-      description="Only confirm once you have done this challenge live on stream."
+      title={done ? 'Marked as completed' : 'Mark as completed?'}
+      description={
+        done
+          ? 'Nice work. This challenge now shows as completed.'
+          : 'Only confirm once you have done this challenge live on stream.'
+      }
       className="cd-declare"
       onDismiss={() => {
-        if (!locked) onDismiss();
+        if (done) onSuccess(done);
+        else if (!locked) onDismiss();
       }}
     >
-      <div className="cd-declare__card">
-        <span className="cd-declare__icon" aria-hidden="true">
-          <Trophy size={22} />
-        </span>
-        <div>
-          <p className="cd-declare__title">
-            {available ? challenge.terms.text : 'Challenge content is currently unavailable.'}
-          </p>
+      {done ? (
+        <div className="cd-declare__done">
+          <span className="cd-declare__burst" aria-hidden="true">
+            <Trophy size={34} />
+          </span>
+          <p className="cd-declare__title">{challenge.terms.text}</p>
           <p className="cd-declare__meta">
-            <span>
-              <ProviderMark provider={attempt.provider} size={13} />
-              {provider}
-            </span>
             <span>{raised} raised</span>
+            <span>Completed {localTime(done.declaredAt)}</span>
           </p>
+          <div className="cd-declare__actions cd-declare__actions--center">
+            <Button onClick={() => onSuccess(done)}>Done</Button>
+          </div>
         </div>
-      </div>
-      <label className="cd-declare__consent">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          disabled={locked || denied}
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-        <span>{consentText(Boolean(attempt.continuationId))}</span>
-      </label>
-      <ReportProblem error={mutation.error} />
-      {changed && !uncertain && (
-        <p role="alert" className="cd-declare__note">
-          This challenge just changed. Close this, refresh the page and try again.
-        </p>
-      )}
-      {uncertain && (
-        <p role="status" className="cd-declare__note">
-          We couldn’t confirm it was saved. Keep this open and press Try again — it won’t be counted
-          twice.
-        </p>
-      )}
-      <div className="cd-declare__actions">
-        <Button tone="secondary" disabled={locked} onClick={onDismiss}>
-          Cancel
-        </Button>
-        {!denied && (
-          <Button
-            busy={mutation.isPending}
-            disabled={!confirmed || (!uncertain && changed)}
-            onClick={() => mutation.mutate()}
+      ) : (
+        <>
+          <div className="cd-declare__card" data-busy={mutation.isPending || undefined}>
+            <span className="cd-declare__icon" aria-hidden="true">
+              <Trophy size={22} />
+            </span>
+            <div>
+              <p className="cd-declare__title">
+                {available ? challenge.terms.text : 'Challenge content is currently unavailable.'}
+              </p>
+              <p className="cd-declare__meta">
+                <span>
+                  <ProviderMark provider={attempt.provider} size={13} />
+                  {provider}
+                </span>
+                <span>{raised} raised</span>
+              </p>
+            </div>
+            {mutation.isPending ? (
+              <span className="cd-declare__progress" aria-hidden="true" />
+            ) : null}
+          </div>
+          <Checkbox
+            card
+            className="cd-declare__consent"
+            checked={confirmed}
+            disabled={locked || denied}
+            onChange={setConfirmed}
           >
-            <Check size={17} aria-hidden="true" />
-            {uncertain ? 'Try again' : 'Mark as completed'}
-          </Button>
-        )}
-      </div>
+            {consentText(Boolean(attempt.continuationId))}
+          </Checkbox>
+          <ReportProblem error={mutation.error} />
+          {changed && !uncertain && (
+            <p role="alert" className="cd-declare__note">
+              This challenge just changed. Close this, refresh the page and try again.
+            </p>
+          )}
+          {uncertain && (
+            <p role="status" className="cd-declare__note">
+              We couldn’t confirm it was saved. Keep this open and press Try again — it won’t be
+              counted twice.
+            </p>
+          )}
+          <div className="cd-declare__actions">
+            <Button tone="secondary" disabled={locked} onClick={onDismiss}>
+              Cancel
+            </Button>
+            {!denied && (
+              <Button
+                busy={mutation.isPending}
+                disabled={!confirmed || (!uncertain && changed)}
+                onClick={() => mutation.mutate()}
+              >
+                {mutation.isPending
+                  ? 'Marking as completed…'
+                  : uncertain
+                    ? 'Try again'
+                    : 'Mark as completed'}
+              </Button>
+            )}
+          </div>
+          <p className="cd-hidden" role="status">
+            {mutation.isPending ? 'Saving your completion…' : ''}
+          </p>
+        </>
+      )}
     </Dialog>
   );
 }
