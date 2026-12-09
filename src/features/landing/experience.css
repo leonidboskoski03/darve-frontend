@@ -1148,8 +1148,62 @@
   color: #d655a6;
 }
 
+/* The scroll cue: a small mouse whose wheel keeps rolling down, over a short line. */
 .dv65-intro__cue {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: clamp(28px, 5vh, 48px);
   color: #8d8590;
+}
+
+.dv68-mouse {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 31px;
+  border: 1.5px solid currentcolor;
+  border-radius: 11px;
+  box-sizing: border-box;
+}
+
+.dv68-mouse > i {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 3px;
+  height: 6px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #d655a6;
+  animation: dv68-wheel 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes dv68-wheel {
+  0% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv68-mouse > i {
+    animation: none;
+  }
 }
 
 .dv65-headline {
@@ -1251,6 +1305,16 @@
 .experience[data-staged] .dv65-intro__content {
   position: relative;
   z-index: 1;
+}
+
+/* Staged, the cue sits at the foot of the screen, under the centred headline. */
+.experience[data-staged] .dv65-intro__cue {
+  position: absolute;
+  right: 0;
+  bottom: clamp(28px, 6vh, 56px);
+  left: 0;
+  z-index: 1;
+  margin: 0;
 }
 
 .experience[data-staged] .dv65-reveal {

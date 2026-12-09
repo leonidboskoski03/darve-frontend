@@ -31,7 +31,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   // ── The headline's own sequence, played as it arrives (rewound going back up). ──
   const words = Array.from(headline.querySelectorAll<HTMLElement>('.dv67-w > span'));
   const big = headline.querySelector<HTMLElement>('.dv67-big');
-  const labels = Array.from(content.querySelectorAll<HTMLElement>('.dv65-intro__label'));
+  const labels = Array.from(stage.querySelectorAll<HTMLElement>('.dv65-intro__label'));
   const unMask = headline.querySelector<HTMLElement>('.dv65-un');
   const [u, n] = Array.from(headline.querySelectorAll<HTMLElement>('.dv67-l > span'));
   const is = headline.querySelector<HTMLElement>('.dv65-is');
@@ -102,6 +102,8 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
 
   // ── Then scrolling wipes the headline screen away with a wave, uncovering the demo. ──
   const canvas = stage.querySelector<HTMLCanvasElement>('.dv65-curtain');
+  // Everything on the headline screen that the wave wipes away.
+  const wiped = [content, ...labels];
   const bg = getComputedStyle(section).backgroundColor || '#0f1114';
   const curtain = canvas
     ? createRevealCurtain(
@@ -120,16 +122,18 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
         // through it, so the wave alone wipes it away.
         (edge) => {
           const box = canvas.getBoundingClientRect();
-          const own = content.getBoundingClientRect();
-          const dx = own.left - box.left;
-          const dy = box.top - own.top;
-          const width = own.width;
-          const points = [`${-0.25 * width}px -100vh`, `${1.25 * width}px -100vh`];
-          for (let i = 32; i >= 0; i -= 1) {
-            const x = -0.25 * width + (1.5 * width * i) / 32;
-            points.push(`${x.toFixed(1)}px ${(edge(x + dx) + dy).toFixed(1)}px`);
+          for (const piece of wiped) {
+            const own = piece.getBoundingClientRect();
+            const dx = own.left - box.left;
+            const dy = box.top - own.top;
+            const width = own.width;
+            const points = [`${-0.25 * width}px -100vh`, `${1.25 * width}px -100vh`];
+            for (let i = 32; i >= 0; i -= 1) {
+              const x = -0.25 * width + (1.5 * width * i) / 32;
+              points.push(`${x.toFixed(1)}px ${(edge(x + dx) + dy).toFixed(1)}px`);
+            }
+            piece.style.clipPath = `polygon(${points.join(', ')})`;
           }
-          content.style.clipPath = `polygon(${points.join(', ')})`;
         },
       )
     : null;
@@ -144,8 +148,10 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
     curtain?.set(p, Math.sin(Math.min(1, p) * Math.PI));
     // At rest the headline is whole, and once the wave has passed it is gone; in between
     // the curtain cuts it frame by frame.
-    if (p <= 0) content.style.removeProperty('clip-path');
-    else if (p >= 1) content.style.clipPath = 'inset(0 0 100% 0)';
+    for (const piece of wiped) {
+      if (p <= 0) piece.style.removeProperty('clip-path');
+      else if (p >= 1) piece.style.clipPath = 'inset(0 0 100% 0)';
+    }
   };
   let chase: gsap.core.Tween | null = null;
   // The wave only follows the scroll once the headline has played (or the scroll has gone
@@ -179,7 +185,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   cleanups.push(() => {
     chase?.kill();
     reveal.style.removeProperty('visibility');
-    content.style.removeProperty('clip-path');
+    wiped.forEach((piece) => piece.style.removeProperty('clip-path'));
   });
 
   // The demo leaves as the section scrolls out.

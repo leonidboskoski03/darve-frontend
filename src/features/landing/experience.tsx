@@ -226,7 +226,6 @@ export function Experience({
         <div className="dv65-intro__stage">
           <canvas className="dv65-curtain" aria-hidden="true" />
           <div className="dv65-intro__content">
-            <p className="dv65-intro__label landing-micro">Action</p>
             <h2 id="experience-title" className="dv65-headline">
               <span className="dv65-line">
                 <span className="dv67-w">
@@ -272,9 +271,12 @@ export function Experience({
                 </em>
               </span>
             </h2>
-            <p className="dv65-intro__label dv65-intro__cue landing-micro" aria-hidden="true">
-              Scroll to see it live
-            </p>
+          </div>
+          <div className="dv65-intro__label dv65-intro__cue" aria-hidden="true">
+            <span className="dv68-mouse">
+              <i />
+            </span>
+            <span className="landing-micro">Scroll to see it live</span>
           </div>
         </div>
 
