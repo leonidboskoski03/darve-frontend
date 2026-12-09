@@ -104,6 +104,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
   const canvas = stage.querySelector<HTMLCanvasElement>('.dv65-curtain');
   // Everything on the headline screen that the wave wipes away.
   const wiped = [content, ...labels];
+  const gone = new Set<HTMLElement>();
   const bg = getComputedStyle(section).backgroundColor || '#0f1114';
   const curtain = canvas
     ? createRevealCurtain(
@@ -123,6 +124,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
         (edge) => {
           const box = canvas.getBoundingClientRect();
           for (const piece of wiped) {
+            if (gone.has(piece)) continue;
             const own = piece.getBoundingClientRect();
             const dx = own.left - box.left;
             const dy = box.top - own.top;
@@ -148,9 +150,19 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
     curtain?.set(p, Math.sin(Math.min(1, p) * Math.PI));
     // At rest the headline is whole, and once the wave has passed it is gone; in between
     // the curtain cuts it frame by frame.
+    // Anything the wave (crest and all) has fully passed stays hidden outright, so nothing
+    // from the headline screen can ever show over the demo.
+    const crest = (1.12 - 1.3 * Math.min(1, p)) * innerHeight + 120;
+    const stageTop = stage.getBoundingClientRect().top;
     for (const piece of wiped) {
-      if (p <= 0) piece.style.removeProperty('clip-path');
-      else if (p >= 1) piece.style.clipPath = 'inset(0 0 100% 0)';
+      const passed = p >= 1 || (p > 0 && crest < piece.getBoundingClientRect().top - stageTop);
+      if (passed) {
+        gone.add(piece);
+        piece.style.clipPath = 'inset(0 0 100% 0)';
+      } else {
+        gone.delete(piece);
+        if (p <= 0) piece.style.removeProperty('clip-path');
+      }
     }
   };
   let chase: gsap.core.Tween | null = null;
