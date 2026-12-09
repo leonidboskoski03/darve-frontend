@@ -25,44 +25,64 @@ function needsDetails(status: Status) {
   );
 }
 
+/**
+ * The provider has an account bound to Darve. A started but unfinished link ("pending" with no
+ * account yet) is not one: the creator may only have opened the provider's page.
+ */
+export function hasAccount(status: Status) {
+  return !!status.accountLabel || ['restricted', 'ready', 'unavailable'].includes(status.state);
+}
+
+/**
+ * Darve can ask the provider about this account right now. Stripe only knows an account once it
+ * is bound; PayPal looks a started setup up by its tracking reference, so a pending one counts.
+ */
+export function liveCheckable(provider: Provider, status: Status) {
+  return provider === 'paypal'
+    ? !disconnected(status.state) && status.state !== 'reconciliation_required'
+    : hasAccount(status);
+}
+
 /** Ready means the provider confirmed receiving and that confirmation is still current. */
 export function receivingReady({ status, expired }: ProviderReading) {
   return !!status && status.state === 'ready' && !expired;
 }
 
-/** Connect → finish details at the provider → receiving verified by Darve. */
+/** Link the account → finish details at the provider → the provider confirms receiving. */
 export function providerSteps({ provider, status, expired }: ProviderReading): Step[] {
   const name = provider === 'stripe' ? 'Stripe' : 'PayPal';
-  const labels = {
-    connect: 'Account connected',
-    details: `Details complete at ${name}`,
-    verify: 'Receiving verified',
-  };
+  // Done steps say what happened; open ones say what to do.
+  const label = (key: Step['key'], done = false) =>
+    ({
+      connect: done ? `${name} account linked` : `Link your ${name} account`,
+      details: done ? `Details finished at ${name}` : `Finish your details at ${name}`,
+      verify: 'Ready to receive',
+    })[key];
   if (!status)
     return (['connect', 'details', 'verify'] as const).map((key) => ({
       key,
-      label: labels[key],
+      label: label(key),
       state: 'todo',
     }));
   if (status.state === 'unconfigured')
     return (['connect', 'details', 'verify'] as const).map((key) => ({
       key,
-      label: labels[key],
+      label: label(key),
       state: 'blocked',
     }));
-  const connected = !disconnected(status.state);
+  const connected = hasAccount(status);
   const details = connected && !needsDetails(status);
   const verified = details && status.state === 'ready' && !expired;
   return [
-    { key: 'connect', label: labels.connect, state: connected ? 'done' : 'current' },
+    { key: 'connect', label: label('connect', connected), state: connected ? 'done' : 'current' },
     {
       key: 'details',
-      label: labels.details,
+      label: label('details', details),
       state: details ? 'done' : connected ? 'current' : 'todo',
     },
     {
       key: 'verify',
-      label: labels.verify,
+      label: label('verify'),
       state: verified ? 'done' : details ? 'current' : 'todo',
     },
   ];

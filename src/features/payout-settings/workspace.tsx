@@ -1,5 +1,5 @@
 import { creatorTime, timeAgo } from '@/shared/creator-time';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
   Check,
@@ -39,7 +39,9 @@ import {
 } from './model';
 import {
   countryName,
+  hasAccount,
   linked,
+  liveCheckable,
   payoutOverview,
   providerDashboard,
   providerSteps,
@@ -102,7 +104,7 @@ function ProviderCard({
   setupHeld: boolean;
   onSetup: (setup: Setup) => void;
 }) {
-  const [busy, setBusy] = useState<'verify' | 'revoke' | null>(null);
+  const [busy, setBusy] = useState<'check' | 'revoke' | 'restart' | null>(null);
   const [problem, setProblem] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -112,36 +114,57 @@ function ProviderCard({
   const name = providerName[provider];
   const shown = query.isError ? null : (query.data?.status ?? null);
   const account = query.isFetching || busy ? null : shown;
-  const verificationExpired =
-    expired && (shown?.state === 'ready' || shown?.state === 'unavailable');
   const onboardingRequired =
-    provider === 'stripe' && shown && 'onboardingRequired' in shown && shown.onboardingRequired;
-  const state = verificationExpired || onboardingRequired ? 'connected' : shown?.state;
-  const [label, details] =
-    state === 'connected'
-      ? [
-          'Connected',
-          onboardingRequired
-            ? 'Finish setup in Stripe to receive payments.'
-            : 'Verification expired. Verify again to confirm receiving.',
-        ]
-      : state
-        ? statusText[state]
-        : query.isError
-          ? ['Status unavailable', 'Check current status to reconnect to the account service.']
-          : ['Checking status', 'Reading current account information from Darve.'];
-  const startable = shown && ['not_connected', 'revoked'].includes(shown.state);
+    provider === 'stripe' && !!shown && 'onboardingRequired' in shown && !!shown.onboardingRequired;
+  // A confirmation older than the server's short window still counts as ready here: payments
+  // verify with the provider themselves, and the page re-checks on its own.
+  const ready = !!shown && (shown.state === 'ready' || expired);
+  const bound = !!shown && hasAccount(shown);
+  // Stripe link started (the creator was sent to Stripe) but no account came back yet.
+  const waitingForLink = !!shown && shown.state === 'pending' && !bound && provider === 'stripe';
+  const startable = !!shown && ['not_connected', 'revoked'].includes(shown.state);
   const resumable =
-    shown && ['pending', 'restricted', 'unavailable'].includes(shown.state) && !!shown.country;
-  const canVerify = shown && !['unconfigured', 'not_connected', 'revoked'].includes(shown.state);
-  const canDisconnect = canVerify && shown.version !== null;
+    !!shown &&
+    !ready &&
+    (onboardingRequired ||
+      (['pending', 'restricted'].includes(shown.state) && !!shown.country && !waitingForLink));
+  const checkable = !!shown && liveCheckable(provider, shown);
+  const canDisconnect = !!shown && linked(shown.state) && shown.version !== null && !waitingForLink;
   const canStartOver =
     provider === 'stripe' ? shown?.state === 'reconciliation_required' : shown?.state === 'pending';
   const reviewed =
     !!target &&
-    !!canDisconnect &&
+    canDisconnect &&
     account?.version === target.version &&
     account.country === target.country;
+
+  const [label, details] = !shown
+    ? query.isError
+      ? ['Unavailable', `Darve couldn’t read your ${name} status. Try again in a moment.`]
+      : ['Checking', '']
+    : ready
+      ? ['Ready', statusText.ready[1]]
+      : waitingForLink
+        ? [
+            'Waiting for Stripe',
+            'Stripe hasn’t linked an account yet. Finish in the Stripe tab, or start again.',
+          ]
+        : onboardingRequired || shown.state === 'restricted'
+          ? ['Details needed', `${name} needs a few more details before you can receive payments.`]
+          : shown.state === 'pending'
+            ? ['In progress', `Finish the steps on ${name}, then come back here.`]
+            : statusText[shown.state];
+  const tone: BadgeTone = !shown
+    ? query.isError
+      ? 'danger'
+      : 'neutral'
+    : ready
+      ? 'success'
+      : startable
+        ? 'neutral'
+        : shown.state === 'unconfigured'
+          ? 'danger'
+          : 'warning';
 
   function closeReview() {
     setTarget(null);
@@ -151,48 +174,82 @@ function ProviderCard({
     });
   }
 
-  async function command(kind: 'verify' | 'revoke') {
-    if (!account || (kind === 'verify' ? !canVerify : !target || !reviewed || !confirmed)) return;
-    setBusy(kind);
+  /** Ask the provider now when it can know the account; otherwise re-read Darve's record. */
+  async function check(announce = true) {
+    if (busy) return;
+    setBusy('check');
+    setProblem('');
+    try {
+      if (checkable) {
+        if (provider === 'stripe') await client.refreshStripe();
+        else await client.refreshPayPal();
+      }
+    } catch (error) {
+      if (!client.scope.signal.aborted) setProblem(receivingMessage(error));
+    }
+    if (client.scope.signal.aborted) return;
+    const result = await query.refetch();
+    if (client.scope.signal.aborted) return;
+    setBusy(null);
+    if (announce && result.isSuccess) {
+      const status = result.data.status;
+      showToast({
+        title:
+          status.state === 'ready'
+            ? `${name} is ready to receive`
+            : hasAccount(status)
+              ? `${name} still needs a few details`
+              : `${name} status updated`,
+      });
+    }
+  }
+
+  async function revoke() {
+    if (!target || !reviewed || (!target.reconcile && !confirmed)) return;
+    setBusy('revoke');
     setProblem('');
     let succeeded = false;
     try {
-      if (kind === 'verify') {
-        if (provider === 'stripe') await client.refreshStripe();
-        else await client.refreshPayPal();
-      } else if (target) {
-        if (provider === 'stripe') await client.revokeStripe(target.version, target.reconcile);
-        else await client.revokePayPal(target.version, target.reconcile);
-      }
+      if (provider === 'stripe') await client.revokeStripe(target.version, target.reconcile);
+      else await client.revokePayPal(target.version, target.reconcile);
       succeeded = true;
     } catch (error) {
       if (!client.scope.signal.aborted) setProblem(receivingMessage(error));
-    } finally {
-      if (!client.scope.signal.aborted) {
-        const result = await query.refetch();
-        if (!client.scope.signal.aborted) {
-          if (target) closeReview();
-          setBusy(null);
-          if (succeeded && result.isSuccess) {
-            const verified = providerSteps({
-              provider,
-              status: result.data.status,
-              expired: staleReading(result.data.status),
-            }).every((step) => step.state === 'done');
-            const title =
-              kind === 'verify'
-                ? verified
-                  ? 'Verified'
-                  : 'Verification checked'
-                : target?.reconcile
-                  ? 'Setup checked'
-                  : 'Disconnect completed';
-            showToast({ title });
-          }
-        }
-      }
+    }
+    if (client.scope.signal.aborted) return;
+    await query.refetch();
+    if (client.scope.signal.aborted) return;
+    closeReview();
+    setBusy(null);
+    if (succeeded)
+      showToast({ title: target.reconcile ? 'Setup checked' : `${name} disconnected` });
+  }
+
+  /** Drop a Stripe link that never came back (nothing is bound yet), then connect again. */
+  async function restart() {
+    if (!account || account.version === null || busy) return;
+    setBusy('restart');
+    setProblem('');
+    try {
+      await client.revokeStripe(account.version, false);
+      const result = await query.refetch();
+      if (client.scope.signal.aborted) return;
+      setBusy(null);
+      if (result.isSuccess)
+        onSetup({
+          flow: 'stripeExisting',
+          country: null,
+          version: result.data.status.version,
+          state: result.data.status.state,
+        });
+    } catch (error) {
+      if (client.scope.signal.aborted) return;
+      setProblem(receivingMessage(error));
+      setBusy(null);
+      void query.refetch();
     }
   }
+
   function openSetup(flow: Flow) {
     if (!account || setupHeld || (!startable && !resumable)) return;
     onSetup({
@@ -203,185 +260,168 @@ function ProviderCard({
     });
   }
 
-  const steps = providerSteps({ provider, status: shown, expired });
-  const tone: BadgeTone = !state
-    ? 'neutral'
-    : state === 'ready'
-      ? 'success'
-      : state === 'not_connected' || state === 'revoked'
-        ? 'neutral'
-        : state === 'unconfigured'
-          ? 'danger'
-          : 'warning';
-  const setupComplete = steps.every((step) => step.state === 'done');
-  const linkedAccount = shown && linked(shown.state) ? shown : null;
-  const setupFlow =
-    provider === 'paypal'
-      ? 'paypal'
-      : startable && !onboardingRequired
-        ? 'stripeExisting'
-        : 'stripe';
-  const canSetUp = !setupHeld && !!(startable || resumable);
-  const setupPrimary =
-    canSetUp && (onboardingRequired || (!verificationExpired && state !== 'unavailable'));
-  const setupLabel = startable ? 'Connect' : 'Continue setup';
-  const verifyLabel =
-    verificationExpired || state === 'ready' || state === 'unavailable' ? 'Verify again' : 'Verify';
-
   function reviewConnection() {
     if (!account || account.version === null) return;
     setConfirmed(false);
     setTarget({ version: account.version, country: account.country, reconcile: canStartOver });
   }
 
-  async function checkStatus() {
-    setProblem('');
-    const result = await query.refetch();
-    if (!client.scope.signal.aborted && result.isSuccess) showToast({ title: 'Status checked' });
-  }
-
+  const steps = providerSteps({ provider, status: shown, expired: false });
+  const checkLabel = checkable ? `Check with ${name}` : 'Refresh status';
   const moreActions = [];
-  if (canSetUp && provider === 'stripe' && !onboardingRequired) {
-    moreActions.push(
-      startable
-        ? { label: 'Set up a test account', onSelect: () => openSetup('stripe') }
-        : { label: 'Connect existing account', onSelect: () => openSetup('stripeExisting') },
-    );
-  }
-  if (canSetUp && !setupPrimary) {
-    moreActions.push({ label: setupLabel, onSelect: () => openSetup(setupFlow) });
-  }
-  if (setupPrimary && canVerify) {
-    moreActions.push({ label: verifyLabel, onSelect: () => void command('verify') });
-  }
-  if (canDisconnect) {
+  if (canDisconnect)
     moreActions.push({
-      label: canStartOver ? 'Start over' : 'Disconnect',
+      label: canStartOver ? 'Start over' : `Disconnect ${name}`,
       onSelect: reviewConnection,
+      danger: !canStartOver,
     });
+
+  let primary: ReactNode = null;
+  let secondary: ReactNode = null;
+  if (!setupHeld && shown) {
+    if (startable) {
+      primary = (
+        <Button
+          disabled={!account}
+          onClick={() => openSetup(provider === 'stripe' ? 'stripeExisting' : 'paypal')}
+        >
+          Connect {name}
+        </Button>
+      );
+      if (provider === 'stripe')
+        secondary = (
+          <Button tone="secondary" disabled={!account} onClick={() => openSetup('stripe')}>
+            Create a Stripe account
+          </Button>
+        );
+    } else if (waitingForLink) {
+      primary = (
+        <Button busy={busy === 'restart'} disabled={!account} onClick={() => void restart()}>
+          Start again
+        </Button>
+      );
+    } else if (resumable) {
+      primary = (
+        <Button
+          disabled={!account}
+          onClick={() => openSetup(provider === 'paypal' ? 'paypal' : 'stripe')}
+        >
+          Finish setup on {name}
+        </Button>
+      );
+    } else if (shown.state === 'reconciliation_required' && canDisconnect) {
+      primary = (
+        <Button ref={reviewTrigger} disabled={!account} onClick={reviewConnection}>
+          Start over
+        </Button>
+      );
+    } else if (shown.state === 'unavailable' && !expired) {
+      primary = (
+        <Button busy={busy === 'check'} disabled={!account} onClick={() => void check()}>
+          Check again
+        </Button>
+      );
+    }
   }
 
   return (
     <section
       className="payout-provider"
+      data-ready={ready || undefined}
       aria-labelledby={'payout-' + provider}
       aria-busy={query.isFetching || !!busy}
     >
       <header className="payout-provider__head">
         <ProviderLogo provider={provider} />
-        <h2 id={'payout-' + provider}>{name}</h2>
+        <div className="payout-provider__title">
+          <h2 id={'payout-' + provider}>{name}</h2>
+          <p>
+            {provider === 'stripe' ? 'Cards, paid out to your bank' : 'PayPal balance and cards'}
+          </p>
+        </div>
         <Badge tone={tone} dot={tone === 'warning'} className="payout-provider__state">
           {label}
         </Badge>
       </header>
 
-      {linkedAccount ? (
-        <div className="payout-linked" role="group" aria-label="Linked account">
-          <div className="payout-linked__heading">
-            <strong className="payout-linked__id">
-              {linkedAccount.accountLabel ?? 'Linked account'}
-            </strong>
-            {setupComplete ? <span>Test environment</span> : null}
+      <div className="payout-provider__body">
+        {!shown && !query.isError ? (
+          <SkeletonGroup label={`Checking ${name} status`} className="payout-skeleton">
+            <Skeleton width="80%" />
+            <Skeleton width="64%" />
+            <Skeleton width="72%" />
+          </SkeletonGroup>
+        ) : null}
+
+        {shown && bound ? (
+          <div className="payout-linked" role="group" aria-label={`Linked ${name} account`}>
+            <strong className="payout-linked__id">{shown.accountLabel ?? `${name} account`}</strong>
+            <p className="payout-linked__meta">
+              {[countryName(shown.country), ...(ready ? shown.currencies : [])]
+                .filter(Boolean)
+                .join(' · ')}
+              {shown.observedAt ? (
+                <span>
+                  Checked <CheckedAgo at={shown.observedAt} />
+                </span>
+              ) : null}
+            </p>
+            {'walletActive' in shown && ready ? (
+              <p className="payout-linked__meta">
+                {shown.cardsActive ? 'PayPal and cards' : 'PayPal only — cards not switched on yet'}
+              </p>
+            ) : null}
           </div>
-          <p className="payout-linked__meta">
-            <span>
-              {[
-                countryName(linkedAccount.country) ?? 'Country not reported',
-                ...(!expired ? linkedAccount.currencies : []),
-              ].join(' · ')}
-            </span>
-            {linkedAccount.observedAt ? (
-              <span>
-                Checked <CheckedAgo at={linkedAccount.observedAt} />
-              </span>
-            ) : null}
-            {'walletActive' in linkedAccount ? (
-              <>
-                <span>
-                  Wallet {linkedAccount.walletActive && !expired ? 'confirmed' : 'unconfirmed'}
-                </span>
-                <span>
-                  Cards {linkedAccount.cardsActive && !expired ? 'confirmed' : 'unconfirmed'}
-                </span>
-              </>
-            ) : null}
-          </p>
-        </div>
-      ) : null}
+        ) : null}
 
-      {shown && !setupComplete ? (
-        <ol className="payout-steps" aria-label={`${name} setup progress`}>
-          {steps.map((step) => (
-            <li key={step.key} className="payout-step" data-state={step.state}>
-              <span className="payout-step__mark" aria-hidden="true">
-                {step.state === 'done' ? (
-                  <Check size={13} strokeWidth={3} />
-                ) : step.state === 'blocked' ? (
-                  <Lock size={11} />
-                ) : null}
-              </span>
-              <span className="payout-step__label">
-                {step.label}
-                <span className="sr-only">
-                  {step.state === 'done'
-                    ? ', done'
-                    : step.state === 'current'
-                      ? ', next step'
-                      : step.state === 'blocked'
-                        ? ', unavailable'
-                        : ', not yet'}
+        {shown && !ready && shown.state !== 'unconfigured' ? (
+          <ol className="payout-steps" aria-label={`${name} setup progress`}>
+            {steps.map((step) => (
+              <li key={step.key} className="payout-step" data-state={step.state}>
+                <span className="payout-step__mark" aria-hidden="true">
+                  {step.state === 'done' ? (
+                    <Check size={12} strokeWidth={3} />
+                  ) : step.state === 'blocked' ? (
+                    <Lock size={10} />
+                  ) : null}
                 </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : !shown && !query.isError ? (
-        <SkeletonGroup label={`Checking ${name} status`} className="payout-skeleton">
-          <Skeleton shape="pill" height="1.9rem" />
-          <Skeleton width="72%" />
-          <Skeleton width="54%" />
-        </SkeletonGroup>
-      ) : null}
+                <span className="payout-step__label">
+                  {step.label}
+                  <span className="sr-only">
+                    {step.state === 'done'
+                      ? ', done'
+                      : step.state === 'current'
+                        ? ', next step'
+                        : step.state === 'blocked'
+                          ? ', unavailable'
+                          : ', not yet'}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
 
-      {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
-      {query.isError ||
-      verificationExpired ||
-      state === 'unavailable' ||
-      state === 'unconfigured' ||
-      state === 'restricted' ||
-      state === 'reconciliation_required' ? (
-        <PayoutNotice>{details}</PayoutNotice>
-      ) : shown && !setupComplete ? (
-        <p className="payout-summary">{details}</p>
-      ) : null}
+        {details ? <p className="payout-summary">{details}</p> : null}
+        {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
+      </div>
 
       <footer className="payout-provider__footer">
-        {setupPrimary ? (
-          <Button disabled={!account} onClick={() => openSetup(setupFlow)}>
-            {setupLabel}
-          </Button>
-        ) : canVerify ? (
-          <Button
-            busy={busy === 'verify'}
-            disabled={!account}
-            onClick={() => void command('verify')}
-          >
-            {verifyLabel}
-          </Button>
-        ) : null}
+        {primary}
+        {secondary}
         <div className="payout-provider__tools">
           <IconButton
             ref={refreshButton}
-            label="Refresh status"
-            busy={(query.isFetching && !busy) || (setupPrimary && busy === 'verify')}
-            disabled={!!busy}
-            onClick={() => void checkStatus()}
+            label={checkLabel}
+            busy={busy === 'check' || (query.isFetching && !busy)}
+            disabled={!!busy || (!shown && !query.isError)}
+            onClick={() => void check()}
           >
             <RefreshCw size={16} aria-hidden="true" />
           </IconButton>
-          {linkedAccount ? (
+          {bound ? (
             <IconLink
-              label="Open provider dashboard"
+              label={`Open ${name}`}
               href={providerDashboard[provider]}
               target="_blank"
               rel="noopener noreferrer"
@@ -402,60 +442,50 @@ function ProviderCard({
       {target ? (
         <Dialog
           open
-          title={(target.reconcile ? 'Start over with ' : 'Disconnect ') + name}
+          title={target.reconcile ? `Start over with ${name}?` : `Disconnect ${name}?`}
           description={
             target.reconcile
-              ? 'Darve will check the setup with the provider. If the provider confirms the account, Darve will finish connecting it. Otherwise, an unbound setup can be closed so you can start again.'
-              : 'Darve will stop using this connection for receiving. Review the connection before you confirm.'
+              ? `Darve checks with ${name} how the last setup ended. If an account was linked, Darve keeps it; otherwise you can start again.`
+              : `Viewers can’t fund your challenges through ${name} until you connect it again.`
           }
           onDismiss={() => {
             if (!busy) closeReview();
           }}
         >
           <div className="payout-review">
-            {!target.reconcile ? (
-              <PayoutNotice>
-                Viewers can only contribute while a verified payout account is connected.
-              </PayoutNotice>
-            ) : null}
-            <dl className="payout-facts payout-facts--review">
-              {account?.accountLabel ? (
-                <div>
-                  <dt>Account</dt>
-                  <dd>{account.accountLabel}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>Account country</dt>
-                <dd>{countryName(target.country) ?? 'Unavailable'}</dd>
+            {account?.accountLabel ? (
+              <div className="payout-linked">
+                <strong className="payout-linked__id">{account.accountLabel}</strong>
+                {countryName(target.country) ? (
+                  <p className="payout-linked__meta">{countryName(target.country)}</p>
+                ) : null}
               </div>
-            </dl>
-            {!reviewed && !busy ? (
-              <PayoutNotice>
-                The account changed. Close this review and check current status.
-              </PayoutNotice>
             ) : null}
-            <Checkbox
-              card
-              checked={confirmed}
-              disabled={!!busy || !reviewed}
-              onChange={setConfirmed}
-            >
-              {target.reconcile
-                ? 'I want Darve to check this setup before starting over.'
-                : 'I want to disconnect this receiving account.'}
-            </Checkbox>
+            {!reviewed && !busy ? (
+              <PayoutNotice>This account just changed. Close this and check the card.</PayoutNotice>
+            ) : null}
+            {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
+            {target.reconcile ? null : (
+              <Checkbox
+                card
+                checked={confirmed}
+                disabled={!!busy || !reviewed}
+                onChange={setConfirmed}
+              >
+                Yes, disconnect this {name} account
+              </Checkbox>
+            )}
             <div className="payout-actions">
               <Button
-                tone="danger"
+                tone={target.reconcile ? 'primary' : 'danger'}
                 busy={busy === 'revoke'}
-                disabled={!reviewed || !confirmed}
-                onClick={() => void command('revoke')}
+                disabled={!reviewed || (!target.reconcile && !confirmed)}
+                onClick={() => void revoke()}
               >
-                {target.reconcile ? 'Check setup' : 'Confirm disconnect'}
+                {target.reconcile ? 'Check and start over' : 'Disconnect'}
               </Button>
               <Button tone="quiet" disabled={!!busy} onClick={closeReview}>
-                {target.reconcile ? 'Cancel' : 'Keep account'}
+                {target.reconcile ? 'Cancel' : 'Keep it'}
               </Button>
             </div>
           </div>
@@ -485,60 +515,69 @@ export function PayoutSettings({
   const paypal = useReceivingStatus(client, 'paypal');
   const stripeExpired = !!stripe.data && staleReading(stripe.data.status);
   const paypalExpired = !!paypal.data && staleReading(paypal.data.status);
-  const stripeVerified = stripeExpired || stripe.data?.status.state === 'ready';
-  const paypalVerified = paypalExpired || paypal.data?.status.state === 'ready';
-  // When each provider was last verified automatically on this page.
+  // When each provider was last checked automatically on this page.
   const checkedAt = useRef<Partial<Record<Provider, number>>>({});
   const refreshing = useRef(false);
-  const { refetch: refetchStripe } = stripe;
-  const { refetch: refetchPayPal } = paypal;
-  useEffect(() => {
-    if (setup) return;
-    const refresh = async () => {
-      if (document.hidden || client.scope.signal.aborted || refreshing.current) return;
-      refreshing.current = true;
-      try {
-        for (const [provider, verified, stale, verify, refetch] of [
-          ['stripe', stripeVerified, stripeExpired, client.refreshStripe, refetchStripe],
-          ['paypal', paypalVerified, paypalExpired, client.refreshPayPal, refetchPayPal],
-        ] as const) {
-          // Only accounts the provider confirmed before; setup states have their own actions.
-          if (!verified) continue;
-          // One live check when the page opens; again only after a long absence. Payments verify
-          // with the provider themselves, so the card does not need to chase the 30-second window.
-          const last = checkedAt.current[provider];
-          if (last === undefined && !stale) {
+  // The newest reading of a provider, read straight from the query cache inside async checks.
+  const reading = (provider: Provider) => {
+    const key = client.scope.key(['receiving', provider]);
+    return {
+      status: client.scope.queryClient.getQueryData<Reading>(key)?.status,
+      fetching: client.scope.queryClient.getQueryState(key)?.fetchStatus === 'fetching',
+      refetch: () => client.scope.queryClient.refetchQueries({ queryKey: key, exact: true }),
+    };
+  };
+
+  /**
+   * Ask a provider about the account without the creator pressing anything: when the page opens,
+   * when they come back to it (for example from the provider's tab), and after a setup handoff.
+   * A ready account is re-checked only after a long absence; one still in setup on every return.
+   */
+  const autoCheck = useRef(async (only?: Provider) => {
+    if (document.hidden || client.scope.signal.aborted || refreshing.current) return;
+    refreshing.current = true;
+    try {
+      for (const provider of ['stripe', 'paypal'] as const) {
+        if (only && provider !== only) continue;
+        const query = reading(provider);
+        const status = query.status;
+        if (!status || query.fetching) continue;
+        const ready = status.state === 'ready' || staleReading(status);
+        const inSetup =
+          !ready && linked(status.state) && status.state !== 'reconciliation_required';
+        if (!ready && !inSetup) continue;
+        const last = checkedAt.current[provider];
+        if (!only) {
+          if (ready && last === undefined && !staleReading(status)) {
             checkedAt.current[provider] = Date.now();
             continue;
           }
-          if (last !== undefined && Date.now() - last < RECHECK_MS) continue;
-          if (document.hidden || client.scope.signal.aborted) break;
-          checkedAt.current[provider] = Date.now();
-          try {
-            await verify();
-            if (!client.scope.signal.aborted) await refetch();
-          } catch {
-            // Keep the previous status and the manual Verify again action.
-          }
+          if (last !== undefined && Date.now() - last < (ready ? RECHECK_MS : 10_000)) continue;
         }
-      } finally {
-        refreshing.current = false;
+        if (document.hidden || client.scope.signal.aborted) break;
+        checkedAt.current[provider] = Date.now();
+        try {
+          if (liveCheckable(provider, status))
+            await (provider === 'stripe' ? client.refreshStripe() : client.refreshPayPal());
+        } catch {
+          // Keep the previous status; the card's Check button stays available.
+        }
+        if (!client.scope.signal.aborted) await query.refetch();
       }
-    };
-    void refresh();
-    const resume = () => void refresh();
+    } finally {
+      refreshing.current = false;
+    }
+  });
+  const stripeState = stripe.data?.status.state;
+  const paypalState = paypal.data?.status.state;
+  useEffect(() => {
+    if (setup) return;
+    const check = autoCheck.current;
+    void check();
+    const resume = () => void check();
     document.addEventListener('visibilitychange', resume);
     return () => document.removeEventListener('visibilitychange', resume);
-  }, [
-    client,
-    setup,
-    stripeVerified,
-    paypalVerified,
-    stripeExpired,
-    paypalExpired,
-    refetchStripe,
-    refetchPayPal,
-  ]);
+  }, [setup, stripeState, paypalState, stripeExpired, paypalExpired]);
   // Why a Stripe link came back unfinished, read once from the return address.
   const [linkNotice] = useState(() => stripeReturnNotice(window.location.hash));
   useEffect(() => {
@@ -681,6 +720,24 @@ export function PayoutSettings({
             });
           }}
           recheck={() => current.refetch()}
+          onReturn={() => {
+            const provider = flowProvider(setup.flow);
+            setOpen(false);
+            setSetup(null);
+            void autoCheck.current(provider).then(() => {
+              if (client.scope.signal.aborted) return;
+              const status = reading(provider).status;
+              if (status)
+                showToast({
+                  title:
+                    status.state === 'ready'
+                      ? `${providerName[provider]} is ready to receive`
+                      : hasAccount(status)
+                        ? `${providerName[provider]} still needs a few details`
+                        : `Waiting for ${providerName[provider]}`,
+                });
+            });
+          }}
           onProviderHandoff={onProviderHandoff}
         />
       ) : null}

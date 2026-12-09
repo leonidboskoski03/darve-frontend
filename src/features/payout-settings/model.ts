@@ -15,24 +15,19 @@ export type Client = ReturnType<typeof createReceivingClient>;
 export type Reading = { status: Receiving['data']; deadline: number | null };
 export const providerName = { stripe: 'Stripe', paypal: 'PayPal' } as const;
 export const flowProvider = (flow: Flow): Provider => (flow === 'paypal' ? 'paypal' : 'stripe');
+/** Badge label and a one-line explanation for each state, worded for the creator. */
 export const statusText: Record<Receiving['data']['state'], [string, string]> = {
-  unconfigured: [
-    'Setup unavailable',
-    'This environment needs provider configuration before you can connect an account.',
-  ],
-  not_connected: ['Not connected', 'Choose a setup option to connect a receiving account.'],
-  pending: ['Setup pending', 'Finish the provider steps, then verify receiving here.'],
+  unconfigured: ['Unavailable', 'Payouts aren’t switched on for Darve yet.'],
+  not_connected: ['Not connected', 'Link your account so viewers can fund your challenges.'],
+  pending: ['In progress', 'Finish the steps on the provider’s page.'],
   reconciliation_required: [
-    'Needs reconciliation',
-    'The provider result needs to be reconciled. Check current status before taking another setup action.',
+    'Needs a check',
+    'Darve couldn’t tell how the last setup ended. Start over to check it.',
   ],
-  restricted: ['Restricted', 'The provider has not confirmed all requirements for receiving.'],
-  ready: ['Receiving verified', 'The provider confirmed receiving in the test environment.'],
-  unavailable: [
-    'Verification unavailable',
-    'Current receiving capability could not be confirmed. Verify again before relying on it.',
-  ],
-  revoked: ['Disconnected', 'Darve no longer uses this receiving connection.'],
+  restricted: ['Details needed', 'A few details are still missing before you can receive.'],
+  ready: ['Ready', 'Viewers can fund your challenges through this account.'],
+  unavailable: ['Not confirmed', 'The provider didn’t confirm receiving just now.'],
+  revoked: ['Disconnected', 'Link an account again to receive payments.'],
 };
 
 export function receivingMessage(error: unknown, setup = false) {
@@ -51,9 +46,9 @@ export function receivingMessage(error: unknown, setup = false) {
   }
   if (receivingUncertain(error))
     return setup
-      ? 'Setup could not be confirmed. Check current status or retry this same reviewed request.'
-      : 'The result could not be confirmed. Check current status before repeating the action.';
-  return 'Receiving information could not be confirmed. Check current status and try again.';
+      ? 'Darve couldn’t confirm the setup started. Try again — it won’t start twice.'
+      : 'Darve couldn’t confirm the result. Check the status before trying again.';
+  return 'Darve couldn’t reach the provider. Try again in a moment.';
 }
 
 /**

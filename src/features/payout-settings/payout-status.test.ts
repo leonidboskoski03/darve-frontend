@@ -30,7 +30,13 @@ const states = (value: ProviderReading) => providerSteps(value).map((step) => st
 describe('payout status', () => {
   it('walks connect, provider details and verification', () => {
     expect(states(reading('stripe', status('not_connected')))).toEqual(['current', 'todo', 'todo']);
-    expect(states(reading('stripe', status('pending')))).toEqual(['done', 'current', 'todo']);
+    // A started link is not a linked account: the creator may only have opened the provider.
+    expect(states(reading('stripe', status('pending')))).toEqual(['current', 'todo', 'todo']);
+    expect(states(reading('stripe', status('pending', { accountLabel: 'acct_…4F2a' })))).toEqual([
+      'done',
+      'current',
+      'todo',
+    ]);
     expect(states(reading('stripe', status('unavailable', { onboardingRequired: true })))).toEqual([
       'done',
       'current',

@@ -93,42 +93,58 @@
   color: var(--color-success);
 }
 
-/* Provider cards */
+/* Provider cards: two upright cards, side by side, never stretched across a wide screen. */
 .payout-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 26rem));
   gap: var(--space-4);
 }
 .payout-provider {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  min-block-size: 21rem;
+  gap: var(--space-4);
+  padding: 1.25rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.9rem;
+  border-radius: 1rem;
   background: var(--color-surface);
 }
-.payout-provider__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.payout-provider[data-ready] {
+  border-color: color-mix(in srgb, var(--color-success) 28%, var(--color-border));
 }
-.payout-provider__head h2 {
-  flex: 1;
+.payout-provider__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+}
+.payout-provider__title h2 {
   margin: 0;
-  font-size: 1.1rem;
-  letter-spacing: -0.02em;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.payout-provider__title p {
+  margin: 0.1rem 0 0;
+  color: #8f8f98;
+  font-size: 0.8125rem;
 }
 .payout-provider__state {
-  text-align: end;
+  align-self: start;
+}
+.payout-provider__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
 }
 .payout-logo {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 2.6rem;
-  block-size: 2.6rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
   border-radius: 0.8rem;
 }
 .payout-logo--stripe {
@@ -140,11 +156,10 @@
   color: #003087;
 }
 
-/* Setup steps: connect → details → verified */
+/* Setup steps: a short vertical checklist. */
 .payout-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 0.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -152,51 +167,38 @@
 .payout-step {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 0.35rem;
-  padding-top: 0.55rem;
-  color: var(--color-muted);
-  font-size: 0.78rem;
-  line-height: 1.3;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0;
+  color: #8f8f98;
+  font-size: 0.875rem;
 }
-.payout-step::before {
+/* The thin line joining one step to the next. */
+.payout-step:not(:last-child)::after {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
+  inset-inline-start: calc(0.6rem - 1px);
+  inset-block: calc(50% + 0.7rem) calc(-50% + 0.7rem);
+  width: 2px;
   border-radius: 999px;
   background: var(--color-border);
 }
-.payout-step::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--color-success);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.payout-step[data-state='done']::after {
-  transform: scaleX(1);
-}
-.payout-step[data-state='current']::after {
-  background: var(--color-warning);
-  transform: scaleX(0.4);
+.payout-step[data-state='done']:not(:last-child)::after {
+  background: color-mix(in srgb, var(--color-success) 55%, var(--color-border));
 }
 .payout-step[data-state='done'] {
-  color: var(--color-text);
+  color: #d9d9de;
 }
 .payout-step[data-state='current'] {
-  color: var(--color-warning);
+  color: #fff;
   font-weight: 600;
 }
 .payout-step__mark {
   display: grid;
   place-items: center;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
   border: 1.5px solid var(--color-border-strong);
   border-radius: 50%;
 }
@@ -206,8 +208,8 @@
   color: #0d1a12;
 }
 .payout-step[data-state='current'] .payout-step__mark {
-  border-color: var(--color-warning);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 18%, transparent);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent);
 }
 .payout-skeleton {
   display: grid;
@@ -216,17 +218,46 @@
 
 .payout-summary {
   margin: 0;
-  color: var(--color-muted);
-  font-size: 0.9rem;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Provider handoff: the dialog while the provider is open in another tab. */
+.payout-handoff {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
+}
+.payout-handoff p {
+  margin: 0;
+  color: #d9d9de;
+  font-size: 0.875rem;
   line-height: 1.45;
+}
+.payout-handoff__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-brand) 24%, transparent);
+  color: var(--color-brand);
 }
 
 /* Linked account: the details a creator recognises from their own provider account. */
 .payout-linked {
+  display: grid;
+  gap: 0.25rem;
   min-inline-size: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
+  border-radius: 0.8rem;
   background: var(--color-raised);
 }
 .payout-linked__heading {
@@ -312,8 +343,10 @@
   gap: var(--space-1);
 }
 .payout-provider__footer {
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: auto;
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 .payout-provider__tools {
@@ -340,6 +373,9 @@
   gap: var(--space-2);
 }
 @media (max-width: 36rem) {
+  .payout-provider {
+    min-block-size: 0;
+  }
   .payout-overview {
     grid-template-columns: auto minmax(0, 1fr);
   }

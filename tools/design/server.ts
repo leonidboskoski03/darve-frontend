@@ -131,6 +131,9 @@ function createScenario(mode: DesignState) {
   return {
     mode,
     payouts: { ...payoutScenarios[mode] },
+    // Preview handoffs: a started provider setup "finishes" a few seconds later, as if the creator
+    // completed it in the provider's tab.
+    payoutHandoffs: {} as Partial<Record<keyof typeof payoutSchemas, { flow: string; at: number }>>,
     termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
     overlayLink: null as { id: string; presentationUrl: string } | null,
     overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay', 'overlayFirstSetup'].includes(
@@ -206,6 +209,29 @@ export function designPreview(origin: string): Plugin {
     const empty = () => {
       response.writeHead(204);
       response.end();
+    };
+    const payoutStatus = (provider: keyof typeof payoutSchemas) => {
+      const defaultReady = !mode.startsWith('wizard') || mode === 'wizardReady';
+      const [state, version, country] =
+        preview.payouts[provider] ??
+        (defaultReady ? ['ready', 2, 'PL'] : ['not_connected', null, null]);
+      const ready = state === 'ready';
+      const expired = mode === 'payoutsExpired' && provider === 'stripe';
+      return {
+        environment: 'test',
+        state,
+        version,
+        country,
+        currencies: ready ? ['EUR', 'USD'] : [],
+        observedAt: ready ? time() : expired ? time(-120_000) : null,
+        validUntil: ready ? time(600_000) : expired ? time(-60_000) : null,
+        // A started setup has no account yet; only a linked one shows its label.
+        ...(country && state !== 'pending'
+          ? { accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q' }
+          : {}),
+        ...(provider === 'stripe' && state === 'restricted' ? { onboardingRequired: true } : {}),
+        ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
+      };
     };
     const failure = (code: string, status: number) =>
       send(
@@ -309,34 +335,56 @@ export function designPreview(origin: string): Plugin {
       if (mode === 'payoutsOffline' && provider === 'paypal')
         return failure('SERVICE_UNAVAILABLE', 503);
       if (mode === 'payoutsLoading') await new Promise((resolve) => setTimeout(resolve, 5000));
-      if (method === 'POST' && (action === 'onboarding' || action === 'oauth/start'))
-        return failure('SERVICE_UNAVAILABLE', 503); // Exercise the reviewed setup retry.
+      const handoff = preview.payoutHandoffs[provider];
+      if (handoff && Date.now() - handoff.at > 6_000) {
+        delete preview.payoutHandoffs[provider];
+        preview.payouts[provider] =
+          handoff.flow === 'stripe' ? ['restricted', 5, 'PL'] : ['ready', 5, 'PL'];
+      }
+      if (method === 'POST' && (action === 'onboarding' || action === 'oauth/start')) {
+        const origin = 'http://' + String(request.headers.host);
+        const flow = action === 'oauth/start' ? 'stripeExisting' : provider;
+        preview.payoutHandoffs[provider] = { flow, at: Date.now() };
+        if (flow === 'stripeExisting') {
+          preview.payouts.stripe = ['pending', 4, null];
+          return send(c.StripeExistingAccountStartResponseSchema, {
+            data: {
+              state: 'authorization_required',
+              nextAction: {
+                type: 'redirect',
+                url:
+                  'https://connect.stripe.com/oauth/authorize?response_type=code&client_id=ca_design_preview&scope=read_write&redirect_uri=' +
+                  encodeURIComponent(origin + '/api/payment-accounts/stripe/oauth/callback'),
+              },
+              expiresAt: time(600_000),
+            },
+          });
+        }
+        preview.payouts[provider] =
+          provider === 'stripe' ? ['restricted', 4, 'PL'] : ['pending', 4, 'PL'];
+        const status = payoutStatus(provider);
+        return provider === 'stripe'
+          ? reply(c.StripeOnboardingResponseSchema, {
+              status: { ...status, onboardingRequired: true },
+              url: 'https://connect.stripe.com/setup/e/acct_design_preview',
+              expiresAt: time(300_000),
+            })
+          : reply(c.PayPalOnboardingResponseSchema, {
+              status,
+              url: 'https://www.sandbox.paypal.com/bizsignup/partner/entry?design=preview',
+            });
+      }
       if (method === 'POST' && action === 'refresh') {
         if (mode === 'payoutsExpired') return failure('RATE_LIMITED', 429);
-        if (mode.startsWith('payouts')) preview.payouts[provider] = ['ready', 3, 'PL'];
+        // A live check confirms an account whose last check lapsed; unfinished setup stays as it is.
+        if (mode.startsWith('payouts') && preview.payouts[provider]?.[0] === 'unavailable')
+          preview.payouts[provider] = ['ready', 3, 'PL'];
       }
       if (mode.startsWith('payouts') && (method === 'DELETE' || action === 'reconcile')) {
         preview.payouts[provider] = ['revoked', 3, null];
         if (provider === 'stripe') return empty();
       }
-      const defaultReady = !mode.startsWith('wizard') || mode === 'wizardReady';
-      const [state, version, country] =
-        preview.payouts[provider] ??
-        (defaultReady ? ['ready', 2, 'PL'] : ['not_connected', null, null]);
-      const ready = state === 'ready';
-      const expired = mode === 'payoutsExpired' && provider === 'stripe';
-      return reply(payoutSchemas[provider], {
-        environment: 'test',
-        state,
-        version,
-        country,
-        currencies: ready ? ['EUR', 'USD'] : [],
-        observedAt: ready ? time() : expired ? time(-120_000) : null,
-        validUntil: ready ? time(600_000) : expired ? time(-60_000) : null,
-        ...(country ? { accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q' } : {}),
-        ...(provider === 'stripe' && mode === 'payoutsSetup' ? { onboardingRequired: true } : {}),
-        ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
-      });
+      return reply(payoutSchemas[provider], payoutStatus(provider));
     }
 
     const roundPath = '/api/rounds/' + ids.round;

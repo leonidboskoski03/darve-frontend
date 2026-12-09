@@ -4,7 +4,7 @@ import { Button } from './button';
 import { IconButton } from './icon-button';
 import './action-menu.css';
 
-type Action = { label: string; onSelect: () => void };
+type Action = { label: string; onSelect: () => void; danger?: boolean };
 
 /** A disclosure for secondary commands, navigated with Tab like any other button group. */
 export function ActionMenu({
@@ -57,10 +57,11 @@ export function ActionMenu({
         aria-label={label}
         hidden={!open || disabled}
       >
-        {actions.map(({ label: action, onSelect }) => (
+        {actions.map(({ label: action, onSelect, danger }) => (
           <Button
             key={action}
             tone="quiet"
+            className={danger ? 'ds-action-menu__danger' : undefined}
             onClick={() => {
               close();
               onSelect();
