@@ -1,5 +1,5 @@
 import { creatorTime, timeAgo } from '@/shared/creator-time';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
   Check,
@@ -471,12 +471,10 @@ export function PayoutSettings({
   session,
   compact = false,
   onProviderHandoff,
-  earnings,
 }: {
   session: CreatorSession;
   compact?: boolean;
   /** All-time money summary, composed by the route. */
-  earnings?: ReactNode;
   onProviderHandoff?: (() => void) | undefined;
 }) {
   const [client] = useState(() => createReceivingClient(session));
@@ -574,7 +572,6 @@ export function PayoutSettings({
     },
   ];
   const overview = payoutOverview(readings);
-  const readyCount = readings.filter(receivingReady).length;
   const failed = stripe.isError && paypal.isError;
 
   return (
@@ -603,17 +600,16 @@ export function PayoutSettings({
           data-tone={overview?.tone ?? (failed ? 'danger' : 'neutral')}
           aria-labelledby="payout-overview-title"
         >
-          <span className="payout-overview__ring" aria-hidden="true">
+          <span className="payout-overview__icon" aria-hidden="true">
             {overview?.tone === 'success' ? (
-              <CircleCheck size={26} />
+              <CircleCheck size={20} />
             ) : overview?.tone === 'warning' || failed ? (
-              <CircleAlert size={26} />
+              <CircleAlert size={20} />
             ) : (
-              <ShieldCheck size={26} />
+              <ShieldCheck size={20} />
             )}
           </span>
           <div className="payout-overview__copy">
-            <p className="payout-overview__eyebrow">Receiving status</p>
             <h2 id="payout-overview-title">
               {overview?.title ??
                 (failed ? 'Status could not be checked' : 'Checking your payout accounts…')}
@@ -625,13 +621,30 @@ export function PayoutSettings({
                   : 'Reading the current status from Stripe and PayPal.')}
             </p>
           </div>
-          <div className="payout-overview__count" aria-label={`${readyCount} of 2 accounts ready`}>
-            <strong>{overview ? readyCount : '–'}</strong>
-            <span>of 2 ready</span>
-          </div>
+          <ul className="payout-overview__providers" aria-label="Payout accounts">
+            {readings.map((reading) => {
+              const ready = receivingReady(reading);
+              return (
+                <li
+                  key={reading.provider}
+                  data-ready={ready || undefined}
+                  aria-label={
+                    (reading.provider === 'stripe' ? 'Stripe' : 'PayPal') +
+                    (ready ? ' ready' : ' not ready')
+                  }
+                >
+                  {ready ? (
+                    <CircleCheck size={14} aria-hidden="true" />
+                  ) : (
+                    <span aria-hidden="true" />
+                  )}
+                  {reading.provider === 'stripe' ? 'Stripe' : 'PayPal'}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ) : null}
-      {!compact && earnings ? earnings : null}
       <div className="payout-grid">
         <ProviderCard
           provider="stripe"
