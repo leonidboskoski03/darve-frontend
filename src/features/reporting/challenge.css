@@ -521,3 +521,21 @@
     transition: none;
   }
 }
+
+.cd-actions--compact {
+  position: relative;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  margin: 0;
+}
+.cd-actions--compact .cd-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+}
+.cd-icon--primary {
+  border-color: color-mix(in srgb, var(--color-brand) 60%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 28%, var(--color-raised));
+  color: #fff;
+}

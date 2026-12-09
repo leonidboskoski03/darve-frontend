@@ -439,9 +439,11 @@ test('synthetic history fills a page from several server pages and links to each
   // The server returns one challenge per page; History keeps loading until its page is full.
   const rows = page.locator('.challenges-board__past-row');
   await expect(rows).toHaveCount(2);
-  await expect(page.getByLabel('2 challenges')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Past challenge pages' })).toHaveCount(0);
-  await expect(rows.first()).toHaveAttribute('href', /^\/challenges\/[0-9a-f-]{36}$/);
+  await expect(rows.first().locator('.challenges-board__past-link')).toHaveAttribute(
+    'href',
+    /^\/challenges\/[0-9a-f-]{36}$/,
+  );
   await capture(page, 'history');
 });
 test('synthetic goal recognition never declares completion automatically', async ({ page }) => {

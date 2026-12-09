@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   Users,
   Lightbulb,
+  PartyPopper,
   X,
 } from 'lucide-react';
 import { moneyDisplay } from '@/design-system/money-display';
@@ -223,11 +224,17 @@ export function ChatOrigin({
 export function ChallengeQuickActions({
   challenge,
   actions,
+  detailHref,
+  compact = false,
 }: {
   challenge: ChallengeDto;
   actions: ChallengeAction[];
+  /** In lists: where "declare completion" leads (the challenge page holds the dialog). */
+  detailHref?: string;
+  compact?: boolean;
 }) {
   const link = publicPaymentLink(challenge);
+  const iconSize = compact ? 15 : 18;
   const copy = async (value: string, title: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -241,11 +248,22 @@ export function ChallengeQuickActions({
     }
   };
   return (
-    <div className="cd-actions" role="group" aria-label="Challenge actions">
+    <div
+      className={'cd-actions' + (compact ? ' cd-actions--compact' : '')}
+      role="group"
+      aria-label="Challenge actions"
+    >
+      {detailHref && actions.includes('declare') ? (
+        <Tooltip label="Funded: declare completion">
+          <a className="cd-icon cd-icon--primary" href={detailHref} aria-label="Declare completion">
+            <PartyPopper size={iconSize} aria-hidden="true" />
+          </a>
+        </Tooltip>
+      ) : null}
       {actions.includes('open_public') && link ? (
         <Tooltip label="Open public page">
           <a className="cd-icon" href={link.path} aria-label="Open public page">
-            <ExternalLink size={18} aria-hidden="true" />
+            <ExternalLink size={iconSize} aria-hidden="true" />
           </a>
         </Tooltip>
       ) : null}
@@ -257,7 +275,7 @@ export function ChallengeQuickActions({
             aria-label="Copy payment link"
             onClick={() => void copy(link.shareUrl, 'Payment link copied')}
           >
-            <Copy size={18} aria-hidden="true" />
+            <Copy size={iconSize} aria-hidden="true" />
           </button>
         </Tooltip>
       ) : null}
@@ -271,7 +289,7 @@ export function ChallengeQuickActions({
               void copy('Support the challenge: ' + link.shareUrl, 'Chat message copied')
             }
           >
-            <MessageSquareText size={18} aria-hidden="true" />
+            <MessageSquareText size={iconSize} aria-hidden="true" />
           </button>
         </Tooltip>
       ) : null}
@@ -282,7 +300,7 @@ export function ChallengeQuickActions({
               to={'/support?context=challenge&resource=' + challenge.id}
               className="cd-icon"
             >
-              <LifeBuoy size={18} aria-hidden="true" />
+              <LifeBuoy size={iconSize} aria-hidden="true" />
               <span className="cd-hidden">Get help with this challenge</span>
             </NavigationLink>
           </span>

@@ -3,7 +3,9 @@ import { useEffect, useMemo } from 'react';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { moneyDisplay } from '@/design-system/money-display';
-import { createReportingClient } from '@/services/reporting/index';
+import { createReportingClient, publicPaymentLink } from '@/services/reporting/index';
+import { challengeActions, challengeTone } from './challenge-model';
+import { ChallengeQuickActions } from './challenge-insights';
 import { localTime } from '@/shared/creator-time';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { useChallengePages } from './challenge-pages';
@@ -178,6 +180,8 @@ export function History({
                         ? (item.terms.text ?? 'Challenge')
                         : 'Challenge content unavailable';
                     const status = pastStatus(item);
+                    const tone = challengeTone(item);
+                    const href = `/challenges/${item.id}${current > 0 ? `?page=${current + 1}` : ''}`;
                     const currency = item.terms.goal.currency;
                     const amount = moneyDisplay(item.funding.eligibleGross, currency);
                     const percent =
@@ -186,16 +190,17 @@ export function History({
                         : fundedPercent(item.funding.eligibleGross, item.terms.goal.amountMinor);
                     return (
                       <li key={item.id}>
-                        <a
-                          className="challenges-board__past-row"
-                          href={`/challenges/${item.id}${current > 0 ? `?page=${current + 1}` : ''}`}
-                        >
+                        <div className="challenges-board__past-row">
                           <span className="challenges-board__past-num" aria-hidden="true">
                             {current * HISTORY_PAGE_SIZE + index + 1}
                           </span>
                           <span className="challenges-board__past-copy">
                             <span className="challenges-board__past-title">
-                              <strong title={title}>{title}</strong>
+                              <strong title={title}>
+                                <a className="challenges-board__past-link" href={href}>
+                                  {title}
+                                </a>
+                              </strong>
                               <span
                                 className={
                                   'challenges-board__past-badge challenges-board__past-badge--' +
@@ -223,6 +228,12 @@ export function History({
                               </span>
                             </span>
                           </span>
+                          <ChallengeQuickActions
+                            challenge={item}
+                            actions={challengeActions(tone, publicPaymentLink(item) !== null)}
+                            detailHref={href}
+                            compact
+                          />
                           <span className="challenges-board__past-earn">
                             <span className="challenges-board__past-earn-label">Earned</span>
                             <span className="challenges-board__past-earn-value">{amount}</span>
@@ -230,7 +241,7 @@ export function History({
                           <span className="challenges-board__past-go" aria-hidden="true">
                             <ChevronRight size={18} strokeWidth={2.5} />
                           </span>
-                        </a>
+                        </div>
                       </li>
                     );
                   })}
