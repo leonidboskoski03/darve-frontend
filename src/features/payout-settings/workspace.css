@@ -24,22 +24,6 @@
   margin: var(--space-2) 0 0;
   color: var(--color-muted);
 }
-.payout-environment {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2rem;
-  padding: 0 var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border));
-  border-radius: 999px;
-  background: var(--color-warning-surface);
-  color: var(--color-warning);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: help;
-}
-
 /* Overview: one answer to "can I receive money right now?" */
 .payout-overview {
   --tone: var(--color-muted);

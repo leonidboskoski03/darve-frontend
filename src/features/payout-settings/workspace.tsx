@@ -6,7 +6,6 @@ import {
   CircleAlert,
   CircleCheck,
   ExternalLink,
-  FlaskConical,
   Info,
   Lock,
   RefreshCw,
@@ -598,11 +597,6 @@ export function PayoutSettings({
             </h1>
             <p>Connect and verify the accounts that receive viewer contributions.</p>
           </div>
-          <Tooltip label="Stripe and PayPal run in test mode here. Payments use test cards and accounts; no real money moves.">
-            <button type="button" className="payout-environment">
-              <FlaskConical size={15} aria-hidden="true" /> Test environment
-            </button>
-          </Tooltip>
         </header>
       )}
       {linkNotice && !setup && (
