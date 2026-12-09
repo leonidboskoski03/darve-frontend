@@ -16,7 +16,7 @@ describe('receiving error copy', () => {
   it('explains a PayPal account that already receives for another Darve account', () => {
     const owned = new ReceivingError(failure('http', 'ACCOUNT_IN_USE', 409));
     expect(receivingMessage(owned, true)).toBe(
-      'This PayPal account is already linked to a different Darve account. Connect another PayPal account.',
+      'This PayPal account is already linked to a different Darve account. Sign out of PayPal, then connect another PayPal account.',
     );
   });
 });

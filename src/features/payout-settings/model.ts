@@ -40,7 +40,7 @@ export function receivingMessage(error: unknown, setup = false) {
     if (error.problem.code === 'SETUP_SESSION_MISMATCH')
       return 'This PayPal setup started in another sign-in session. Press Start again on the PayPal card.';
     if (error.problem.code === 'ACCOUNT_IN_USE')
-      return 'This PayPal account is already linked to a different Darve account. Connect another PayPal account.';
+      return 'This PayPal account is already linked to a different Darve account. Sign out of PayPal, then connect another PayPal account.';
     if (error.problem.status === 401 || error.problem.status === 403)
       return 'Darve could not authorize this receiving action. Check current status and try again.';
   }
