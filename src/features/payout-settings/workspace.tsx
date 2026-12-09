@@ -385,7 +385,7 @@ function ProviderCard({
             <span>{details}</span>
           </p>
         ) : null}
-        {shown && !ready && !startable && shown.state !== 'unconfigured' ? (
+        {shown && !ready && shown.state !== 'unconfigured' ? (
           <ol className="payout-steps" aria-label={`${name} setup progress`}>
             {steps.map((step) => (
               <li key={step.key} className="payout-step" data-state={step.state}>
@@ -782,6 +782,14 @@ export function PayoutSettings({
             const provider = flowProvider(setup.flow);
             setOpen(false);
             setSetup(null);
+            // Closing on return from the provider tab is not a keyboard action: put focus back
+            // on the button without the keyboard focus ring.
+            requestAnimationFrame(() => {
+              const previous = trigger.current;
+              if (client.scope.signal.aborted || !previous?.isConnected) return;
+              previous.blur();
+              previous.focus({ focusVisible: false });
+            });
             void autoCheck.current(provider).then(() => {
               if (client.scope.signal.aborted) return;
               const status = reading(provider).status;
