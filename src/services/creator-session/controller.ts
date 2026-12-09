@@ -88,16 +88,18 @@ export function createCreatorSession(options: {
         const error =
           result.kind === 'error' ? result : failure('protocol', 'INVALID_SESSION_RESPONSE');
         // Never signed in: the anonymous scope stays, as for a plain signed-out answer.
-        if (!hadSession && snapshot.phase === 'loading' && snapshot.scope === scope)
+        if (!hadSession && snapshot.scope === scope)
           publish({ ...snapshot, phase: 'unavailable', error });
         else rotate('unavailable', error);
         return;
       }
       if (!result.data.authenticated) {
-        // Still nobody signed in: same anonymous scope, nothing to throw away.
-        if (!hadSession && snapshot.phase === 'loading' && snapshot.scope === scope)
-          publish({ ...snapshot, phase: 'signed_out', error: null });
-        else rotate(hadSession ? 'expired' : 'signed_out');
+        // Still nobody signed in (first load, or a focus recheck while signed out): same
+        // anonymous scope, nothing to throw away and nothing to remount.
+        if (!hadSession && snapshot.scope === scope) {
+          if (snapshot.phase !== 'signed_out')
+            publish({ ...snapshot, phase: 'signed_out', error: null });
+        } else rotate(hadSession ? 'expired' : 'signed_out');
         return;
       }
       const remaining = Date.parse(result.data.expiresAt) - now();

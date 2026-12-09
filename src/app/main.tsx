@@ -2,7 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { createAppRouter } from '@/routes/router';
-import { hasSetupPayoutReturn, sanitizeOAuthReturn } from '@/services/identity-navigation/index';
+import {
+  hasSetupPayoutReturn,
+  rememberLandingSignIn,
+  sanitizeOAuthReturn,
+  startedOnLanding,
+} from '@/services/identity-navigation/index';
 import { sanitizePaymentReturn } from '@/services/contributions/index';
 import { AppProviders } from './providers';
 import '@/design-system/styles.css';
@@ -17,6 +22,16 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Application root is missing.');
 const cleanReturn = sanitizeOAuthReturn(window.location.href);
 if (cleanReturn) window.history.replaceState(window.history.state, '', cleanReturn);
+// Cancelled at the provider after starting on the landing: open the landing itself, so no
+// sign-in screen shows for even a frame.
+if (
+  window.location.pathname === '/' &&
+  new URLSearchParams(window.location.search).get('oauth_result') === 'cancelled' &&
+  startedOnLanding()
+) {
+  rememberLandingSignIn(false);
+  window.history.replaceState(null, '', '/');
+}
 const current = new URL(window.location.href);
 const cleanPaymentReturn =
   current.pathname === '/payments/return' &&

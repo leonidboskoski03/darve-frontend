@@ -145,6 +145,19 @@ describe('creator authority lifecycle', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the page when a focus recheck finds nobody signed in', async () => {
+    const send = vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(json(signedOut)));
+    const session = setup(send);
+    await session.inspect();
+    const scope = session.getSnapshot().scope;
+    const listener = vi.fn();
+    session.subscribe(listener);
+    await session.recheck();
+    expect(session.getSnapshot().scope).toBe(scope);
+    expect(session.getSnapshot().phase).toBe('signed_out');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('keeps the anonymous scope when the first check finds nobody signed in', async () => {
     const send = vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(json(signedOut)));
     const session = setup(send);
