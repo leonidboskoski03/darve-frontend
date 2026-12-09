@@ -42,7 +42,7 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
 
   gsap.set(words, { yPercent: 115 });
   gsap.set(labels, { autoAlpha: 0, y: 14 });
-  if (big) gsap.set(big, { autoAlpha: 0 });
+  if (big) gsap.set(big, { yPercent: 115, clipPath: 'inset(-10% -5% 100% -5%)' });
   if (ring) gsap.set(ring, { drawSVG: '0%' });
 
   let played = false;
@@ -55,43 +55,50 @@ export function buildExperienceIntro(root: HTMLElement, mobile: boolean) {
     onReverseComplete: () => {
       played = false;
     },
-    scrollTrigger: {
-      trigger: scene,
-      start: mobile ? 'top 30%' : 'top 25%',
-      toggleActions: 'play none none reverse',
-      onLeaveBack: () => {
-        played = false;
-      },
-    },
   });
+  const play = () => entry.timeScale(1).play();
+  // Rewinds a little quicker than it writes, so scrolling back never waits on it.
+  const rewind = () => {
+    played = false;
+    entry.timeScale(1.5).reverse();
+  };
+  // Plays as the headline arrives; rewinds as soon as the scroll goes back up out of the
+  // pinned headline screen (and again, if it was replayed, once above the section).
+  ScrollTrigger.create({
+    trigger: scene,
+    start: mobile ? 'top 30%' : 'top 25%',
+    onEnter: play,
+    onLeaveBack: rewind,
+  });
+  ScrollTrigger.create({ trigger: scene, start: 'top top', onEnter: play, onLeaveBack: rewind });
 
   // Word by word out of their masks; "unwritten" rises last the same way. Its mask is a
-  // clip that opens as it rises (and is cleared after), so the ring can reach past it later.
+  // clip that opens as it rises and is dropped after, so the ring can reach past it later.
   entry.to(words, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.1 }, 0);
   if (big)
-    entry.fromTo(
-      big,
-      { yPercent: 115, clipPath: 'inset(-10% -5% 100% -5%)', autoAlpha: 1 },
-      {
-        yPercent: 0,
-        clipPath: 'inset(-10% -5% -10% -5%)',
-        duration: 0.9,
-        ease: 'power3.out',
-        clearProps: 'clipPath',
-        immediateRender: false,
-      },
-      words.length * 0.1,
-    );
+    entry
+      .to(
+        big,
+        {
+          yPercent: 0,
+          clipPath: 'inset(-10% -5% -10% -5%)',
+          duration: 0.9,
+          ease: 'power3.out',
+        },
+        words.length * 0.1,
+      )
+      .set(big, { clipPath: 'none' }, words.length * 0.1 + 0.95);
   entry.to(labels, { autoAlpha: 1, y: 0, duration: 0.8, ease: LANDING_EASE, stagger: 0.1 }, 0.6);
-  // N leaves first, then U; "is written." eases together over the same moment, starting
-  // just after N so nothing ever overlaps.
-  if (n) entry.to(n, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 1.75);
-  if (u) entry.to(u, { yPercent: 120, duration: 0.6, ease: 'power3.in' }, 1.91);
+  // U leaves first, then N, each dropping just past its mask's baseline clip; "is written."
+  // eases together over the same moment, starting just after U so nothing ever overlaps.
+  if (u) entry.to(u, { yPercent: 86, duration: 0.5, ease: 'power3.in' }, 1.75);
+  if (n) entry.to(n, { yPercent: 86, duration: 0.5, ease: 'power3.in' }, 1.89);
   if (is && written)
     entry
-      .to(is, { x: () => half(), duration: 1.25, ease: 'power2.inOut' }, 1.97)
-      .to(written, { x: () => -half(), duration: 1.25, ease: 'power2.inOut' }, 1.97);
-  if (ring) entry.to(ring, { drawSVG: '100%', duration: 1.35, ease: 'power2.inOut' }, 3.15);
+      .to(is, { x: () => half(), duration: 1.1, ease: 'power2.inOut' }, 1.95)
+      .to(written, { x: () => -half(), duration: 1.1, ease: 'power2.inOut' }, 1.95);
+  // The pen starts as soon as the letters are gone, while the words are still settling.
+  if (ring) entry.to(ring, { drawSVG: '100%', duration: 1.3, ease: 'power2.inOut' }, 2.42);
 
   // ── Then scrolling wipes the headline screen away with a wave, uncovering the demo. ──
   const canvas = stage.querySelector<HTMLCanvasElement>('.dv65-curtain');

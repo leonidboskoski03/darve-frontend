@@ -1189,6 +1189,11 @@
   margin-block: -0.02em -0.06em;
 }
 
+/* U and N vanish just under the baseline, so their drop is short. */
+.experience[data-staged] .dv67-l {
+  clip-path: inset(-0.1em -0.1em 0.15em);
+}
+
 .dv65-headline em {
   font-style: normal;
   /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
