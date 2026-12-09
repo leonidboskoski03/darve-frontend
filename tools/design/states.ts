@@ -1,6 +1,5 @@
 import { ids as collectionIds } from '../../src/services/collection/fixture.test-helper';
 import { contributionIds } from '../../src/services/contributions/fixture.test-helper';
-import { displayId } from '../../src/services/realtime/fixtures.test-support';
 import { ids as supportIds } from '../../src/services/support/fixture.test-helper';
 
 /** Sample closed round so Collected challenges can render ideas in design preview. */
@@ -33,7 +32,8 @@ export const states = {
     'Past Challenge details',
     '/challenges/' + pastChallengeId + '?from=challenges&view=past',
   ],
-  overlay: ['Overlay', '/obs?displayId=' + displayId],
+  overlay: ['Overlay', '/obs'],
+  overlayFirstSetup: ['Overlay · First setup', '/obs'],
   shop: ['Shop', '/shop'],
   coins: ['Coins', '/coins'],
   account: ['My account', '/account'],

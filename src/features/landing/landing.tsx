@@ -3,6 +3,7 @@ import { Brand } from '@/design-system/brand';
 import { useLandingScroll } from '@/motion/landing-scroll';
 import { useMotionPreference } from '@/motion/use-motion-preference';
 import { ConnectMenu } from './connect-menu';
+import type { ComponentProps } from 'react';
 import { Experience } from './experience';
 import { HowItWorks } from './how-it-works';
 import { ParticleField } from './particle-field';
@@ -10,7 +11,10 @@ import { FaqContact } from './faq-contact';
 import { StreamersSay } from './streamers-say';
 import './landing.css';
 
-export function Landing({ connectHref }: { connectHref: string }) {
+export function Landing({
+  connectHref,
+  OverlayDemo,
+}: { connectHref: string } & ComponentProps<typeof Experience>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
@@ -151,7 +155,7 @@ export function Landing({ connectHref }: { connectHref: string }) {
         </section>
 
         <HowItWorks />
-        <Experience />
+        <Experience OverlayDemo={OverlayDemo} />
         <StreamersSay />
         <FaqContact />
       </div>

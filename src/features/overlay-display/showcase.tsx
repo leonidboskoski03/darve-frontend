@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import './embedded-preview.css';
 import { OverlayDisplay } from './round-display';
 import {
   createShowcaseReader,
@@ -13,17 +14,20 @@ export function TemplatePreview({
   templateId,
   scene = 'auto',
   layout,
+  still = false,
 }: {
   templateId: string;
   scene?: ShowcaseScene | 'auto';
   layout?: ShowcaseLayout;
+  still?: boolean;
 }) {
   const showcase = useMemo(() => createShowcaseReader(), []);
   const [tick, setTick] = useState(0);
   useEffect(() => {
+    if (still) return;
     const timer = window.setInterval(() => setTick((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [still]);
   const { current, eligible, collection, funding } = showcaseMoment(tick, scene);
   useEffect(() => {
     showcase.publish(showcaseFrame(templateId, current, eligible, tick + 1, layout), {

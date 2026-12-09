@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import * as c from '@darve/contracts';
+import { registeredTemplates } from '../../src/entities/overlay-template/registry';
 import {
   connectionFixture,
   discoveryFixture,
@@ -109,11 +110,17 @@ function liveChallenge(mode: DesignState) {
   return challenge;
 }
 
+const previewTemplates = registeredTemplates();
+const compact = previewTemplates.find(({ id }) => id === 'darve_compact')!;
+
 function createScenario(mode: DesignState) {
   return {
     mode,
     termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
-    overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay'].includes(mode),
+    overlayLink: null as { id: string; presentationUrl: string } | null,
+    overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay', 'overlayFirstSetup'].includes(
+      mode,
+    ),
     loggedOut: false,
     activeRound: null as 'collecting' | 'closed' | null,
     ideas: showsCollectedIdeas(mode) ? review() : emptyReview(),
@@ -131,13 +138,10 @@ function createScenario(mode: DesignState) {
         },
         template: {
           ...preferences.template,
-          templateId: 'darve_compact',
-          assetVersion: 1,
+          templateId: compact.id,
+          assetVersion: compact.version,
           available: true,
-          renderer: {
-            key: 'darve_compact',
-            hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
-          },
+          renderer: { key: compact.key, hash: compact.hash },
         },
       };
     })(),
@@ -617,21 +621,28 @@ export function designPreview(origin: string): Plugin {
         data: preview.preferences,
       });
     }
+    const overlayLink = () => ({
+      ...preview.overlayLink,
+      displayId,
+      selection: preview.selection,
+      expiresAt: null,
+    });
+    if (path === '/api/overlay-grants/current' && method === 'GET')
+      return preview.overlayLink
+        ? reply(c.OverlayCurrentGrantResponseSchema, overlayLink())
+        : failure('RESOURCE_NOT_FOUND', 404);
     if (path === '/api/overlay-grants' && method === 'POST') {
+      const { ifMissing } = c.OverlayIssueInputSchema.parse(await readBody(request));
+      if (!ifMissing || !preview.overlayLink) {
+        preview.overlayLink = {
+          id: randomUUID(),
+          presentationUrl:
+            origin + '/overlay/' + displayId + '#grant=' + randomBytes(32).toString('base64url'),
+        };
+      }
       preview.overlayIssued = true;
-      return reply(
-        c.OverlayGrantIssuedResponseSchema,
-        {
-          id: grantId,
-          displayId,
-          selection: preview.selection,
-          expiresAt: null,
-          presentationUrl: origin + '/overlay/' + displayId + '#grant=' + 'd'.repeat(43),
-        },
-        201,
-      );
+      return reply(c.OverlayGrantIssuedResponseSchema, overlayLink(), 201);
     }
-    if (path === '/api/overlay-grants/' + grantId && method === 'DELETE') return empty();
     if (path === '/api/overlay-displays/current' && method === 'GET')
       return reply(
         c.CurrentOverlaySelectionResponseSchema,
@@ -822,118 +833,37 @@ export function designPreview(origin: string): Plugin {
         ),
       );
     if (['/api/templates', '/api/template-entitlements'].includes(path) && method === 'GET') {
-      const row = (id: string, displayName: string, owned: boolean, amount: string) => ({
-        id,
-        displayName,
-        assetVersion: 1,
-        priceRevision: 1,
-        amount,
-        available: true,
-        owned,
-        ownershipState: owned ? ('owned' as const) : ('not_owned' as const),
+      const catalogue = previewTemplates.map((entry) => {
+        const owned = entry.id === compact.id || entry.id.startsWith('compact_');
+        return {
+          id: entry.id,
+          displayName: entry.name,
+          assetVersion: entry.version,
+          palette: null,
+          priceRevision: 1,
+          amount: owned ? '0' : '120',
+          available: true,
+          owned,
+          ownershipState: owned ? ('owned' as const) : ('not_owned' as const),
+        };
       });
-      // Shop families: Compact owned (all colours), Glass/Starwars locked.
-      const compactOwned = [
-        row('darve_compact', 'Compact', true, '0'),
-        row('compact_twitch', 'Compact · Twitch', true, '0'),
-        row('compact_youtube', 'Compact · YouTube', true, '0'),
-        row('compact_kick', 'Compact · Kick', true, '0'),
-        row('compact_darve', 'Compact · Darve', true, '0'),
-      ];
-      const glassLocked = [
-        row('minimal_glass', 'Glass', false, '120'),
-        row('glass_twitch', 'Glass · Twitch', false, '120'),
-        row('glass_youtube', 'Glass · YouTube', false, '120'),
-        row('glass_kick', 'Glass · Kick', false, '120'),
-        row('glass_darve', 'Glass · Darve', false, '120'),
-      ];
-      const skyLocked = [
-        row('drift', 'Starwars', false, '120'),
-        row('drift_twitch', 'Starwars · Twitch', false, '120'),
-        row('drift_youtube', 'Starwars · YouTube', false, '120'),
-        row('drift_kick', 'Starwars · Kick', false, '120'),
-        row('drift_darve', 'Starwars · Darve', false, '120'),
-      ];
-      const catalogue = [...compactOwned, ...glassLocked, ...skyLocked];
       return reply(c.coinEnvelope(c.CoinCatalogueDataSchema), {
-        templates: path.endsWith('/templates') ? catalogue : compactOwned,
+        templates: path.endsWith('/templates') ? catalogue : catalogue.filter(({ owned }) => owned),
       });
     }
     if (path === '/api/template-preferences' && method === 'GET')
       return reply(c.coinEnvelope(c.TemplateSelectionSchema), preview.preferences.template);
     if (path === '/api/template-preferences' && method === 'POST') {
       const input = c.TemplateSelectionInputSchema.parse(await readBody(request));
-      const renderers: Record<string, { key: string; hash: string }> = {
-        darve_compact: {
-          key: 'darve_compact',
-          hash: 'eef873814a04dcdea975799ea55ee3d89c9581645e4c47dc3d8c2c5229018250',
-        },
-        compact_twitch: {
-          key: 'compact_twitch',
-          hash: 'f1b44f9102d9eddb269500b5252aed4486a1d841153f919d9500385bb05bc5dd',
-        },
-        compact_youtube: {
-          key: 'compact_youtube',
-          hash: 'b834dd40986926a70b07d4f161516becf5686143beaf23a3e5fbcb70aa2b67eb',
-        },
-        compact_kick: {
-          key: 'compact_kick',
-          hash: '660dc392ca2d820b516565de738dc9b5876adebacd65cf8850d1d9877d58c2f1',
-        },
-        compact_darve: {
-          key: 'compact_darve',
-          hash: 'b734551c012b29934f9a68841abde11a992d78abbaa94eea6ee71b8ddabcbcd9',
-        },
-        minimal_glass: {
-          key: 'minimal_glass',
-          hash: '93f51f5cf2b78ac51ebf3d0c288ba0a4861c7d706c51448af484ea10fc2e737e',
-        },
-        glass_twitch: {
-          key: 'glass_twitch',
-          hash: 'b4ec0165977cdd0e2af352cffe286a88a3556fd5caa073cc3b253e5d1d1bc34e',
-        },
-        glass_youtube: {
-          key: 'glass_youtube',
-          hash: '48488cddcf00857eb1cf68fd0ac63a55f795e2e49cfe19214788d2b03ce5d299',
-        },
-        glass_kick: {
-          key: 'glass_kick',
-          hash: '926d23128c660da0fc4ba40ad1d46b0b597bcbcf75dbc4f4f1b91a01f1e6fde0',
-        },
-        glass_darve: {
-          key: 'glass_darve',
-          hash: 'f26096ed427da0d691102e4a74cf042b68102749fcaa32ec23d959a002dab797',
-        },
-        drift: {
-          key: 'drift',
-          hash: 'caf85fe7b57c008d035a50eb6d202517abbe788005548a92d0601e770b7f6c72',
-        },
-        drift_twitch: {
-          key: 'drift_twitch',
-          hash: 'e1fdc3e52f9deef412d483b3442bdd97f842b5e3ab0b8cfededb60d61bb5a3da',
-        },
-        drift_youtube: {
-          key: 'drift_youtube',
-          hash: 'bde67e8b7a1a618ffce5fda0587c0848ac250642ef416adcfa0271fca7e26a75',
-        },
-        drift_kick: {
-          key: 'drift_kick',
-          hash: '4362ad7ace67ace015b84f377761e732f11e860d2d9fed9b1b34bbd047f411b5',
-        },
-        drift_darve: {
-          key: 'drift_darve',
-          hash: 'bacb25ef5d70337e64eda0f7f97fa64bc64ea8a2648f1efdaef2f4ac5d5ca3e4',
-        },
-      };
-      const renderer = renderers[input.templateId];
-      if (!renderer) return failure('unsupported', 400);
+      const entry = previewTemplates.find(({ id }) => id === input.templateId);
+      if (!entry) return failure('unsupported', 400);
       if (!('template' in preview.preferences)) return failure('unsupported', 400);
       const next = {
         revision: preview.preferences.template.revision + 1,
-        templateId: input.templateId,
-        assetVersion: 1,
+        templateId: entry.id,
+        assetVersion: entry.version,
         available: true,
-        renderer,
+        renderer: { key: entry.key, hash: entry.hash },
       };
       preview.preferences = {
         ...preview.preferences,

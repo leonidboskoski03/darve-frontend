@@ -1,7 +1,7 @@
 {
   "package": "@darve/contracts",
   "version": "0.0.0",
-  "sourceRevision": "2590ce0343fd051aae5f729e886ccdd84aebfd57",
+  "sourceRevision": "8246865d74c61d721b812dbd4ffaf7c971e0a227",
   "sourcePaths": ["packages/contracts", "tsconfig.base.json", "package-lock.json"],
   "sourceFiles": {
     "package-lock.json": "b77404da2bd0ddbc252878d619298376b77c4f4320f31f54ea58f2d06efc61c9",
@@ -25,7 +25,7 @@
     "packages/contracts/src/moderation.ts": "79e4e7812c8a53cdda9c01bc52af7bdf424e8ed3b5172d74de0778edfbb1d278",
     "packages/contracts/src/oauth.ts": "dcb04aa300c028d59c25b2af9cc5032f99fbbc409a4d69ecf1ae31606fa511a9",
     "packages/contracts/src/overlay-consumer.ts": "4c69b24135b501ddf4b275c5ac2d4a64a34be55c6471b88435ed919945483f9b",
-    "packages/contracts/src/overlay.ts": "0edd5c97e31128ce3fea79c9e02497f955406e89ab4902e037a5b58e426ad95c",
+    "packages/contracts/src/overlay.ts": "a887eb77a0b13a5685c47446b3232fca5b9d0a70f71ee18e99dbe89841a3c01e",
     "packages/contracts/src/payment.ts": "adc5678be26cc8cf7c4434f24d1417a60145734e4313b5dda82d8e5099589157",
     "packages/contracts/src/paypal-receiving.ts": "21f6138d13b795e6e5be157dd6e07c5981d66ea10114a0dd7ce5beed358ebc9b",
     "packages/contracts/src/profile.ts": "29dc25c07dae19b5c74e37b0f2650aaaba84686ea763e89555d446647604bfc7",
@@ -59,9 +59,9 @@
     }
   },
   "artifact": {
-    "filename": "darve-contracts-2590ce0343fd051aae5f729e886ccdd84aebfd57.tgz",
-    "sha256": "2363f5e6a2d6ddb050bc151fb7707fdd7a94d5e2611c4842c1c5239875c8086a",
-    "integrity": "sha512-wL4WG02bsl6M4OVbinlkw1tNLeNn9e8ttd5xmfMBawD+xhECBjxLbZJOIdk5OYKG93rtiGBkcnlpBjjeZU/9mA==",
+    "filename": "darve-contracts-8246865d74c61d721b812dbd4ffaf7c971e0a227.tgz",
+    "sha256": "7fcd9cb12e0192c33a81c53ba48a27730287e205cefe9c7a41ba9e6896e88af7",
+    "integrity": "sha512-r3JLBRZ3DwZAG0N1oojwhaZl4pc9wEiHXXTkRoZbWCCI6mp41cqkrppLd1BE2y3Ce++qf1I5xpE40g/hYxWE8A==",
     "files": {
       "README.md": "3c38051c93820e6e48e2d7e77491305ed024044614219bf80e9498a675bef693",
       "dist/analysis.d.ts": "1d8171164785e37196366255ece10a698eecc5f5b0126b063cda4450c5769459",
@@ -100,8 +100,8 @@
       "dist/oauth.js": "b37f9d48dd9c016491ef25489e98b871daa6c4adbe426f61526032a2afa29033",
       "dist/overlay-consumer.d.ts": "2cd916bc4e51d88e908caa7af6e52531939d5044e9a1a730d90f199b6dc24d4b",
       "dist/overlay-consumer.js": "6e4f9ae474c0f949c9e925d70c1c7c3a1473281dcd6299079ac0ab4712edc22d",
-      "dist/overlay.d.ts": "cc3e291cb0fcbe43d2f0b53cee69ef4a5f5856c3e0fbc1befb7262a1c91b655c",
-      "dist/overlay.js": "2da0f0d4c8c2cf260373b76990cfc9a524f008ca886d0944ed42b382c2efe831",
+      "dist/overlay.d.ts": "eb5e8c64c7f36795c876d992ce7e93684a31ba3caebff9c02e1c886799c478f7",
+      "dist/overlay.js": "57b8306142951f0d9c5c69ed63a4b96924e1caa0d17fd269bb7319c375e1073a",
       "dist/payment.d.ts": "93e86597ff98b3b7e0cbd81fe58e496d0e638ad1694e881b874c86955023acce",
       "dist/payment.js": "f1d3155a5d4f24d9cdf20319e3c7f319673be96fff8c9b3a158a1371e0e57910",
       "dist/paypal-receiving.d.ts": "73bfe5b9cf730a1220cd060aa704e234942b90fa8952bc6881838f0e30faec10",
@@ -236,6 +236,7 @@
     "OAuthStartInputSchema",
     "OverlayBootstrapInputSchema",
     "OverlayBootstrapResponseSchema",
+    "OverlayCurrentGrantResponseSchema",
     "OverlayEventCursorSchema",
     "OverlayEventSchema",
     "OverlayEventV2Schema",

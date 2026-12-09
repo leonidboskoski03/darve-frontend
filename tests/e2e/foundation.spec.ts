@@ -72,7 +72,18 @@ test('reduced motion keeps all content visible without moving the heading', asyn
   await page
     .getByRole('button', { name: /Select challenge: STREAM IN A DINOSAUR COSTUME/ })
     .click();
-  await expect(page.locator('.dv64-overlay-mock')).toContainText('€150');
+  if (page.viewportSize()!.width <= 720) {
+    await expect(page.locator('.dv64-overlay-mock')).toBeVisible();
+    await expect(page.locator('.dv64-overlay-mock')).toContainText('€150');
+    await expect(page.locator('.dv64-overlay-inline .obs-card')).toHaveCount(0);
+  } else {
+    const demo = page.locator('.dv64-overlay-inline .obs-card');
+    await expect(demo).toBeVisible();
+    await expect(demo).toContainText('STREAM IN A DINOSAUR COSTUME');
+    await expect(demo).toContainText('150.00 EUR');
+    await expect(demo).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.dv64-demo-stage iframe')).toHaveCount(0);
+  }
 });
 
 test('landing legal links open the published Terms, Privacy and Safety pages', async ({ page }) => {

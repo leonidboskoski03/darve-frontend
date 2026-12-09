@@ -15,7 +15,11 @@ const ids = {
   terms: '44556677-1234-4234-8234-112233445566',
   declaration: '55667788-1234-4234-8234-112233445566',
 };
-const goalMinor = 2500;
+export type ShowcaseChallenge = { name: string; goalMinor: number };
+const defaultChallenge: ShowcaseChallenge = {
+  goalMinor: 2500,
+  name: 'Win the next round using only the pistol while chat picks the map',
+};
 const contributionUrl = 'https://darve.example/contribute/showcase';
 
 export type ShowcasePosition = 'bottom_left' | 'bottom_right' | 'top_left' | 'top_right';
@@ -28,6 +32,7 @@ export function showcaseFrame(
   eligibleMinor: number,
   version: number,
   layout: ShowcaseLayout = defaultLayout,
+  { name, goalMinor }: ShowcaseChallenge = defaultChallenge,
 ) {
   const entry = registeredTemplates().find((value) => value.id === templateId)!;
   const now = new Date();
@@ -44,7 +49,7 @@ export function showcaseFrame(
           contentAvailability: 'available',
           terms: {
             version: ids.terms,
-            text: 'Win the next round using only the pistol while chat picks the map',
+            text: name,
             goal: { amountMinor: String(goalMinor), currency: 'EUR' },
             fundingDurationSeconds: 600,
             fundingClosesAt: iso(540),

@@ -5,7 +5,7 @@ import { Button } from './button';
 type DialogProps = {
   open: boolean;
   title: string;
-  description: string;
+  description?: string;
   onDismiss: () => void;
   children: ReactNode;
   className?: string;
@@ -30,7 +30,7 @@ export function Dialog({ open, title, description, onDismiss, children, classNam
       ref={ref}
       className={['ds-dialog', className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onDismiss();
@@ -45,9 +45,11 @@ export function Dialog({ open, title, description, onDismiss, children, classNam
           <X size={20} aria-hidden="true" />
         </Button>
       </div>
-      <p id={descriptionId} className="ds-dialog__description">
-        {description}
-      </p>
+      {description && (
+        <p id={descriptionId} className="ds-dialog__description">
+          {description}
+        </p>
+      )}
       {children}
     </dialog>
   );

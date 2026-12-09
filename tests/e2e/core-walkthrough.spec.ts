@@ -28,6 +28,8 @@ const terms = {
   content: 'Synthetic local walkthrough terms. No real account or payment.',
 };
 
+const obsLink = 'http://127.0.0.1:4175/overlay/' + displayId + '#grant=' + 'd'.repeat(43);
+
 async function scenario(page: Page, accepted = false) {
   const state = {
     accepted,
@@ -211,20 +213,25 @@ async function scenario(page: Page, accepted = false) {
     const selection = { displayId, version: 1, roundId: null, challengeId: null };
     if (path === '/api/overlay-displays/current')
       return reply(route, envelope(state.overlayExists ? selection : null));
-    if (path === '/api/overlay-grants' && method === 'POST') {
-      state.overlayExists = true;
-      return reply(
-        route,
-        envelope({
-          id: grantId,
-          displayId,
-          selection,
-          expiresAt: null,
-          presentationUrl:
-            'http://127.0.0.1:4175/overlay/' + displayId + '#grant=' + 'd'.repeat(43),
-        }),
-        201,
-      );
+    if (path === '/api/overlay-grants/current' || path === '/api/overlay-grants') {
+      const grant = {
+        id: grantId,
+        displayId,
+        selection,
+        expiresAt: null,
+        presentationUrl: obsLink,
+      };
+      if (method === 'POST' && path === '/api/overlay-grants') {
+        expect(request.postDataJSON()).toEqual({ ifMissing: true });
+        state.overlayExists = true;
+        return reply(route, envelope(grant), 201);
+      }
+      if (method === 'GET' && path === '/api/overlay-grants/current') {
+        if (state.overlayExists) return reply(route, envelope(grant));
+        const body = failure();
+        body.error.code = 'RESOURCE_NOT_FOUND';
+        return reply(route, body, 404);
+      }
     }
     if (path === '/api/rounds/current') return reply(route, envelope(null));
     if (path === '/api/dashboard/summary') {
@@ -239,6 +246,19 @@ async function scenario(page: Page, accepted = false) {
       summary.recentActivity = { items: [], hasMore: false };
       return reply(route, envelope(summary));
     }
+    if (['/api/templates', '/api/template-entitlements'].includes(path))
+      return reply(route, envelope({ templates: [] }));
+    if (path === '/api/template-preferences')
+      return reply(
+        route,
+        envelope({
+          revision: 1,
+          templateId: 'standalone',
+          assetVersion: 1,
+          available: true,
+          renderer: { key: 'standalone', hash: null },
+        }),
+      );
     if (path === '/api/overlay-preferences')
       return reply(route, {
         schemaVersion: 2,
@@ -394,20 +414,22 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     ['Account', 'Account settings'],
     ['Connections', 'Your streaming accounts'],
     ['Payouts', 'Payout settings'],
-    ['Overlay', 'OBS display'],
+    ['Overlay', 'Design & position'],
     ['Collection', 'Start collection'],
     ['History', 'Challenge history'],
   ]) {
     await navigate(page, label, heading);
     await audit(page);
     if (label === 'Overlay')
-      await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'OBS link settings', exact: true }),
+      ).toBeEnabled();
     await capture(page, label.toLowerCase().replaceAll(' ', '-'), info.project.name);
     if (label === 'Setup guide') await page.goBack();
   }
   await signOut(page);
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
+  await expect(page.getByRole('heading', { level: 1, name: /LEGENDARY/ })).toBeVisible();
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);
@@ -725,7 +747,8 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
 
     await expect(page.getByRole('heading', { name: 'Connect payouts' })).toBeVisible();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(issue).toBeVisible();
+    await expect(page.getByLabel('Private browser-source URL')).toHaveValue(obsLink);
+    await expect(issue).toHaveCount(0);
     await next.click();
     await expect(page.getByRole('button', { name: 'Link PayPal account' })).toBeEnabled();
     await expect(page.getByRole('checkbox', { name: /I consent/ })).toHaveCount(0);
@@ -743,6 +766,23 @@ test('wizard gates terms, issues one overlay, skips payouts and audits every ste
   } finally {
     accept();
   }
+});
+
+test('wizard shows the existing OBS link without issuing a grant', async ({ page }) => {
+  const state = await scenario(page, true);
+  state.overlayExists = true;
+  await page.goto(fixture.replace('view=terms', 'view=onboarding&step=overlay'));
+
+  const field = page.getByLabel('Private browser-source URL');
+  await expect(field).toHaveValue(obsLink);
+  await expect(field).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show URL' }).click();
+  await expect(field).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide URL' }).click();
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Create overlay URL' })).toHaveCount(0);
+  expect(state.mutations).toEqual([]);
 });
 
 test('wizard links PayPal in a new tab with one consent, then checks it on return', async ({

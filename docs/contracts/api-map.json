@@ -1,5 +1,5 @@
 {
-  "sourceRevision": "2590ce0343fd051aae5f729e886ccdd84aebfd57",
+  "sourceRevision": "8246865d74c61d721b812dbd4ffaf7c971e0a227",
   "status": "Coin notifications: GET /api/coins/account carries seenRevision; POST /api/coins/seen moves it forward.",
   "operations": [
     {
@@ -230,7 +230,7 @@
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
         "line": 7,
         "handler": "c.resolveViewerLink",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F06"
     },
@@ -886,9 +886,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 17,
+        "line": 18,
         "handler": "c.events",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -912,9 +912,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 16,
+        "line": 17,
         "handler": "c.snapshot",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -937,9 +937,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 15,
+        "line": 16,
         "handler": "c.bootstrap",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -962,9 +962,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 14,
+        "line": 15,
         "handler": "c.select",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -983,9 +983,9 @@
       "publicExports": ["CurrentOverlaySelectionResponseSchema"],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 12,
+        "line": 13,
         "handler": "c.currentSelection",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -1004,9 +1004,9 @@
       "publicExports": ["OverlayParamsSchema", "OverlaySelectionResponseSchema"],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 13,
+        "line": 14,
         "handler": "c.selection",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -1030,9 +1030,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 11,
+        "line": 12,
         "handler": "c.patch",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -1051,9 +1051,30 @@
       "publicExports": ["OverlayPreferencesResponseSchema", "OverlayPreferencesV2ResponseSchema"],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 10,
+        "line": 11,
         "handler": "c.preferences",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
+      },
+      "frontend": "F07"
+    },
+    {
+      "id": "public-api:GET /api/overlay-grants/current",
+      "origin": "public-api",
+      "method": "GET",
+      "path": "/api/overlay-grants/current",
+      "authority": "creator",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none",
+      "request": "none",
+      "query": "empty",
+      "response": "OverlayCurrentGrantResponseSchema; 404 RESOURCE_NOT_FOUND when no active recoverable link exists",
+      "successStatuses": [200],
+      "publicExports": ["OverlayCurrentGrantResponseSchema"],
+      "source": {
+        "file": "apps/api/src/modules/overlays/overlay.routes.ts",
+        "line": 9,
+        "handler": "c.currentGrant",
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -1072,11 +1093,11 @@
       "publicExports": ["OverlayParamsSchema"],
       "source": {
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
-        "line": 9,
+        "line": 10,
         "handler": "c.revoke",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
-      "frontend": "F07"
+      "frontend": "excluded"
     },
     {
       "id": "public-api:POST /api/overlay-grants",
@@ -1085,7 +1106,7 @@
       "path": "/api/overlay-grants",
       "authority": "creator",
       "csrf": "Origin + X-CSRF-Token",
-      "idempotency": "none",
+      "idempotency": "ifMissing: true reuses an active recoverable link",
       "request": "OverlayIssueInputSchema",
       "query": "empty",
       "response": "OverlayGrantIssuedResponseSchema",
@@ -1095,7 +1116,7 @@
         "file": "apps/api/src/modules/overlays/overlay.routes.ts",
         "line": 8,
         "handler": "c.issue",
-        "sha256": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872"
+        "sha256": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799"
       },
       "frontend": "F07"
     },
@@ -3559,7 +3580,7 @@
     "apps/api/src/app.ts": "3680605d59aded187aeb6c6288e640f0f10759952fefd6b7fe6e8708d76da971",
     "apps/api/src/composition/broadcast-discovery.ts": "6a3ce2d33045c7f33bb7b4e9af5d1f5d27efde1dd60964f61207847967d8822d",
     "apps/api/src/composition/collection.ts": "b8bad356dcabb95af813cadb33ac41281141a6e486941a3399350f30546756fc",
-    "apps/api/src/composition/http-modules.ts": "41e4f5354bd65ca4e6a8565b5d429a8b2e2807539a51cbbbf749a0def7f2d5e7",
+    "apps/api/src/composition/http-modules.ts": "bb1b49924d72c2ddb2a8dd89008ab44dbd6edc9ebc275ac16a4685b863dac396",
     "apps/api/src/composition/identity-access.ts": "288b6c373ee4713f00c74051876715d37e0f0b8f57544b4bda5aa70af18913d9",
     "apps/api/src/composition/kick-webhook.ts": "11f97fa8f2b58145a43e0aa595bfd20229ff9b2d1aa6e31c31c41b23ae7c5390",
     "apps/api/src/composition/oauth-protocol.ts": "e7638e390059926acd897e9222875b35abe2ed5f9a67b55b8f425ce74cb575b5",
@@ -3618,9 +3639,9 @@
     "apps/api/src/modules/health/health.routes.ts": "a50ae03dab44ff8d9662c3203938ae3bfec375b4ed25d33e7c75f84d16965bb5",
     "apps/api/src/modules/kick-webhooks/kick-webhook.controller.ts": "7876db8253878a62977c7125179ff8e07eca57e41aecfdb8d757883f835f3084",
     "apps/api/src/modules/kick-webhooks/kick-webhook.routes.ts": "2871374a4e251a2e565074f2582f2c667be4e687b114e53c2acc9762f8a6b353",
-    "apps/api/src/modules/overlays/overlay.controller.ts": "372c04a8dd68811df20dac88cc0220fa562e5dc0576771fce7ffa68bb751e70c",
+    "apps/api/src/modules/overlays/overlay.controller.ts": "19321b93615860d54f8a33179e44ad6e741f77c98043b962621e4104266da1c7",
     "apps/api/src/modules/overlays/overlay.mapper.ts": "85543e88280434e59d451a1d417b164f357d44029cd3bd97ac2b7997aeac34d7",
-    "apps/api/src/modules/overlays/overlay.routes.ts": "a446411adbf4b150f482b0018cac8d7b95b3bb2be7432ea0d1846c8159159872",
+    "apps/api/src/modules/overlays/overlay.routes.ts": "389fada314f2633e18eae39838fc72d1398db0c1761495799e0fb12d10211799",
     "apps/api/src/modules/payment-accounts/paypal-receiving.controller.ts": "a1cd5abea41ecdb2e0bea0d07ca6e25c4a7d96d6b1761c2ee22a28375a69e25d",
     "apps/api/src/modules/payment-accounts/paypal-receiving.mapper.ts": "99b00bdb090e7f98188a3dc553ae9183f1a28fdfde06a9fe59f0da254e7c82d8",
     "apps/api/src/modules/payment-accounts/paypal-receiving.routes.ts": "c15ba1ce7b248335bec9490c14bcad029dc58f75afc34603cd9eceb01b803158",

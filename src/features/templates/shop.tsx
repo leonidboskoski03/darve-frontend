@@ -856,12 +856,7 @@ export function Shop({
         />
       ) : (
         <>
-          <PageIntro
-            level={1}
-            title="Catalogue"
-            lede="Pick an overlay look for your stream. Preview colours and moments before you unlock."
-            actions={balance}
-          />
+          <PageIntro level={1} title="Catalogue" actions={balance} />
           {!data.account.data.redemptionAllowed && (
             <p className="shop-page__notice" role="status">
               New unlocks are currently unavailable for this account. Recorded ownership stays.

@@ -1,20 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
 import jsQR from 'jsqr';
 import { catalogueTemplate } from '../../src/entities/overlay-template/index';
 import {
   acceptedFrame,
   displayId,
-  foreignId,
   grantId,
 } from '../../src/services/realtime/fixtures.test-support';
 import { OverlaySnapshotV2ResponseSchema } from '../../src/services/contracts/index';
-import {
-  syntheticReportingSession,
-  reportingChallenge,
-} from '../../src/services/reporting/fixture.test-helper';
+import { syntheticReportingSession } from '../../src/services/reporting/fixture.test-helper';
 const origin = 'http://127.0.0.1:4175',
   base = origin + '/tests/fixtures/overlay.html?displayId=' + displayId;
 type Frame = ReturnType<typeof OverlaySnapshotV2ResponseSchema.parse>;
@@ -408,26 +403,38 @@ async function owner(page: Page, withDisplay = true) {
     history.replaceState(history.state, '', '/obs?' + params.toString());
   });
   const frame = OverlaySnapshotV2ResponseSchema.parse(acceptedFrame(2));
+  const compact = catalogueTemplate('darve_compact', 4)!;
+  const twitch = catalogueTemplate('compact_twitch', 4)!;
+  const glass = catalogueTemplate('minimal_glass', 4)!;
+  const describe = (asset: typeof compact, revision: number) => ({
+    revision,
+    templateId: asset.id,
+    assetVersion: asset.version,
+    available: true,
+    renderer: { key: asset.key, hash: asset.hash },
+  });
   const state = {
     issued: 0,
     hasDisplay: withDisplay,
     issueFailure: null as 500 | 503 | 'network' | 'malformed-503' | null,
-    selected: [] as unknown[],
     saved: [] as unknown[],
-    revoked: 0,
+    issuedIds: [] as string[],
+    issueGate: null as Promise<void> | null,
+    link: null as { id: string; presentationUrl: string } | null,
+    lookupFails: false,
+    selectionReadGate: null as Promise<void> | null,
     selection: {
       displayId,
       version: 1,
       roundId: null as string | null,
       challengeId: null as string | null,
     },
-    preferences: frame.data.preferences,
-    stale: false,
-    issueDisplayId: displayId,
-    selectedDisplayIds: [] as string[],
-    readFailure: null as 'selection' | 'preferences' | 'history' | null,
-    heldRead: null as 'selection' | 'preferences' | 'history' | null,
-    readGate: null as Promise<void> | null,
+    preferences: {
+      ...frame.data.preferences,
+      streamDelaySeconds: 10,
+      template: describe(compact, 1),
+    },
+    templateChanges: 0,
   };
   const reply = (route: Route, data: unknown, status = 200) =>
     route.fulfill({
@@ -448,23 +455,56 @@ async function owner(page: Page, withDisplay = true) {
       await reply(route, syntheticReportingSession);
       return;
     }
-    const target =
-      url.pathname === '/api/challenges'
-        ? 'history'
-        : url.pathname === '/api/overlay-preferences'
-          ? 'preferences'
-          : /^\/api\/overlay-displays\/[^/]+$/.test(url.pathname)
-            ? 'selection'
-            : null;
-    if (method === 'GET' && target) {
-      if (state.heldRead === target && state.readGate) await state.readGate;
-      if (state.readFailure === target) {
-        await route.abort('failed');
-        return;
-      }
+    if (url.pathname === '/api/coins/account') {
+      await reply(
+        route,
+        envelope({
+          revision: 1,
+          balance: '0',
+          spendableBalance: '0',
+          state: 'synchronized',
+          redemptionAllowed: true,
+        }),
+      );
+      return;
     }
-    if (url.pathname === '/api/challenges') {
-      await reply(route, envelope({ items: [reportingChallenge()], nextCursor: null }));
+    if (['/api/templates', '/api/template-entitlements'].includes(url.pathname)) {
+      await reply(
+        route,
+        envelope({
+          templates: (url.pathname === '/api/templates'
+            ? [compact, twitch, glass]
+            : [compact, twitch]
+          ).map((asset) => ({
+            id: asset.id,
+            displayName: asset.name,
+            assetVersion: asset.version,
+            available: true,
+            amount: asset === glass ? '100' : '0',
+            priceRevision: 1,
+            owned: asset !== glass,
+            ownershipState: asset === glass ? 'not_owned' : 'owned',
+            palette: null,
+          })),
+        }),
+      );
+      return;
+    }
+    if (url.pathname === '/api/template-preferences') {
+      if (method === 'GET' && state.selectionReadGate) await state.selectionReadGate;
+      if (method === 'POST') {
+        expect(request.postDataJSON()).toMatchObject({
+          expectedRevision: 1,
+          templateId: twitch.id,
+        });
+        state.templateChanges++;
+        state.preferences = {
+          ...state.preferences,
+          version: state.preferences.version + 1,
+          template: describe(twitch, 2),
+        };
+      }
+      await reply(route, envelope(state.preferences.template));
       return;
     }
     if (url.pathname === '/api/overlay-preferences') {
@@ -488,8 +528,34 @@ async function owner(page: Page, withDisplay = true) {
       });
       return;
     }
+    const linkResponse = () =>
+      envelope({ ...state.link, displayId, expiresAt: null, selection: state.selection });
+    if (url.pathname === '/api/overlay-grants/current') {
+      if (state.lookupFails) return route.abort('failed');
+      if (state.link) return reply(route, linkResponse());
+      return reply(
+        route,
+        {
+          schemaVersion: 1,
+          serverTime: frame.serverTime,
+          error: {
+            code: 'RESOURCE_NOT_FOUND',
+            message: 'No current OBS link.',
+            requestId: 'test',
+            retryable: false,
+            retryAfterSeconds: null,
+            issues: [],
+            refetch: null,
+          },
+        },
+        404,
+      );
+    }
     if (url.pathname === '/api/overlay-grants') {
       state.issued++;
+      await state.issueGate;
+      const input = route.request().postDataJSON() as { ifMissing?: true };
+      if (input.ifMissing && state.link) return reply(route, linkResponse(), 201);
       if (state.issueFailure === 'network') {
         await route.abort('failed');
         return;
@@ -519,303 +585,195 @@ async function owner(page: Page, withDisplay = true) {
         return;
       }
       state.hasDisplay = true;
-      state.selection = { ...state.selection, displayId: state.issueDisplayId };
-      await reply(
-        route,
-        envelope({
-          id: grantId,
-          displayId: state.issueDisplayId,
-          expiresAt: null,
-          selection: state.selection,
-          presentationUrl: `${origin}/overlay/${state.issueDisplayId}#grant=${'s'.repeat(43)}`,
-        }),
-        201,
-      );
-      return;
+      const id = randomUUID();
+      state.issuedIds.push(id);
+      state.link = {
+        id,
+        presentationUrl: `${origin}/overlay/${displayId}#grant=${(state.issuedIds.length === 1 ? 's' : 't').repeat(43)}`,
+      };
+      await reply(route, linkResponse(), 201);
     }
-    if (url.pathname.startsWith('/api/overlay-grants/')) {
-      state.revoked++;
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (url.pathname.endsWith('/selection')) {
-      state.selected.push(request.postDataJSON());
-      state.selectedDisplayIds.push(url.pathname.split('/')[3]);
-      if (state.stale) {
-        await reply(
-          route,
-          {
-            schemaVersion: 1,
-            serverTime: frame.serverTime,
-            error: {
-              code: 'STALE_VERSION',
-              message: 'private',
-              requestId: 'test',
-              retryable: false,
-              retryAfterSeconds: null,
-              issues: [],
-              refetch: null,
-            },
-          },
-          409,
-        );
-        return;
-      }
-      state.selection = {
-        ...request.postDataJSON(),
-        displayId: state.selection.displayId,
-        version: 2,
-      } as typeof state.selection;
-      delete (state.selection as Record<string, unknown>).expectedVersion;
-      await reply(route, envelope(state.selection));
-      return;
-    }
-    if (url.pathname === '/api/overlay-displays/current') {
-      await reply(
-        route,
-        envelope(
-          state.hasDisplay
-            ? { ...state.selection, viewerUrl: 'https://example.test/s/synthetic-creator' }
-            : null,
-        ),
-      );
-      return;
-    }
-    await reply(route, envelope({}), 404);
   });
   await page.goto(
     origin +
       '/tests/fixtures/creator.html?view=obs' +
       (withDisplay ? '&displayId=' + displayId : ''),
   );
-  await expect(page.getByRole('heading', { name: 'OBS display', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design & position', exact: true })).toBeVisible();
   return state;
 }
 
-test('synthetic OBS refresh with no owner display reads settings without creating a display', async ({
-  page,
-}) => {
-  const state = await owner(page, false);
-  await expect(
-    page.getByRole('heading', { name: 'Position and appearance', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Refresh display and settings' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Position and appearance', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Refresh display and settings' })).toBeEnabled();
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  expect(state.issued).toBe(0);
-  expect(state.selected).toEqual([]);
-  expect(state.saved).toEqual([]);
-});
-
-for (const target of ['selection', 'preferences', 'history'] as const) {
-  test(`synthetic OBS ${target} recovery withdraws cached actions during pending and failed reads`, async ({
-    page,
-  }, info) => {
-    const state = await owner(page);
-    if (info.project.name.startsWith('mobile'))
-      await page.setViewportSize({ width: 320, height: 900 });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByRole('button', { name: 'Review for display' }).click();
-    await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-    await page.getByLabel('Opacity', { exact: true }).fill('0.7');
-    await page.getByRole('checkbox', { name: /Apply these settings/ }).check();
-    let release!: () => void;
-    state.heldRead = target;
-    state.readFailure = target;
-    state.readGate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const hiddenControl = page.getByRole('button', {
-      name:
-        target === 'preferences'
-          ? 'Save display settings'
-          : target === 'selection'
-            ? 'Show idle display'
-            : 'Review for display',
-      exact: true,
-    });
-    try {
-      await page.getByRole('button', { name: 'Refresh display and settings' }).click();
-      await expect(
-        page.getByRole('status').filter({
-          hasText:
-            target === 'selection'
-              ? 'Checking current display selection'
-              : target === 'preferences'
-                ? 'Checking display appearance'
-                : 'Checking available challenges',
-        }),
-      ).toBeVisible();
-      if (target !== 'selection')
-        await expect(page.getByText('Current display: idle · version 1')).toBeVisible();
-      await expect(hiddenControl).toHaveCount(0);
-      state.readGate = null;
-      release();
-      await expect(page.getByRole('alert')).toBeVisible();
-      await expect(page.getByText(/A link may have been issued/)).toHaveCount(0);
-      await expect(hiddenControl).toHaveCount(0);
-      expect(state.selected).toEqual([]);
-      expect(state.saved).toEqual([]);
-      expect(state.issued).toBe(0);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
-      expect(
-        (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
-          .violations,
-      ).toEqual([]);
-      if (process.env.F01_RECOVERY_CAPTURE_DIR) {
-        await mkdir(process.env.F01_RECOVERY_CAPTURE_DIR, { recursive: true });
-        await page.getByRole('main').focus();
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.screenshot({
-          path: join(
-            process.env.F01_RECOVERY_CAPTURE_DIR,
-            target + '-unavailable-' + info.project.name + '.png',
-          ),
-          fullPage: true,
-        });
-      }
-      state.readFailure = null;
-      state.heldRead = null;
-      await page.getByRole('button', { name: 'Refresh display and settings' }).focus();
-      await page.keyboard.press('Enter');
-      await expect(hiddenControl).toBeVisible();
-      await expect(page.getByRole('alert')).toHaveCount(0);
-      await expect(page.getByRole('checkbox', { name: /Apply these settings/ })).not.toBeChecked();
-      await expect(page.getByLabel('Opacity', { exact: true })).toHaveValue('1');
-      await page.getByRole('button', { name: 'Review for display' }).click();
-      await expect(page.getByRole('checkbox', { name: /Show this selection/ })).not.toBeChecked();
-      expect(state.selected).toEqual([]);
-      expect(state.saved).toEqual([]);
-    } finally {
-      release();
-    }
-  });
-}
-
-test('synthetic OBS display changes cannot carry a checked selection review into another display with the same version', async ({
-  page,
-}) => {
+test('colour changes keep placement mounted and preserve an unsaved layout', async ({ page }) => {
   const state = await owner(page);
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  state.issueDisplayId = foreignId;
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveValue(new RegExp(foreignId));
-  await expect(page.getByText('Current display: idle · version 1')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirm display selection' })).toHaveCount(0);
-  expect(state.selected).toEqual([]);
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await expect(page.getByRole('checkbox', { name: /Show this selection/ })).not.toBeChecked();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  await page.getByRole('button', { name: 'Confirm display selection' }).click();
-  await expect.poll(() => state.selectedDisplayIds).toEqual([foreignId]);
-  const challenge = reportingChallenge();
-  expect(state.selected).toEqual([
+  const layout = page.getByRole('group', { name: 'Stream preview 1920 by 1080' });
+  const colour = page.getByRole('button', { name: 'Twitch', exact: true });
+  const corner = page.getByRole('button', { name: 'Top right' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await corner.click();
+  await page.getByLabel('Opacity', { exact: true }).fill('0.7');
+  let release!: () => void;
+  state.selectionReadGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await colour.click();
+    await expect.poll(() => state.templateChanges).toBe(1);
+    await expect(page.getByText(/Selection unconfirmed/i)).toHaveCount(0);
+    await expect(layout).toBeVisible();
+    await expect(corner).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Opacity', { exact: true })).toHaveValue('0.7');
+    await expect(save).toBeDisabled();
+  } finally {
+    state.selectionReadGate = null;
+    release();
+  }
+  await expect(layout.locator('[data-template="compact-twitch"]')).toBeVisible();
+  await save.click();
+  const savedButton = page.getByRole('button', { name: 'Saved', exact: true });
+  await expect(savedButton).toBeDisabled();
+  await expect(savedButton.locator('svg.lucide-check')).toBeVisible();
+  await expect(page.getByText('Display settings confirmed.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bottom right' }).click();
+  await expect(save).toBeEnabled();
+  await expect(savedButton).toHaveCount(0);
+  expect(state.templateChanges).toBe(1);
+  expect(state.saved).toEqual([
     {
-      roundId: challenge.roundId,
-      challengeId: challenge.id,
-      expectedVersion: 1,
+      expectedVersion: 2,
+      styles: { position: 'top_right', scale: 1, opacity: 0.7, marginX: 24, marginY: 24 },
     },
   ]);
+  expect(state.preferences.streamDelaySeconds).toBe(10);
 });
-test('OBS link remains blocked until reviewed and a 503 can be retried', async ({ page }) => {
+
+async function openUrl(page: Page) {
+  await page.getByRole('button', { name: 'OBS link settings', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Overlay URL', exact: true });
+}
+
+test('gear creates on absence and shows the same URL across reopening and reload', async ({
+  page,
+}) => {
   const state = await owner(page, false);
   state.issueFailure = 503;
-  const create = page.getByRole('button', { name: 'Create private OBS link' });
-  await expect(create).toBeDisabled();
-  await expect(create).toHaveCSS('opacity', '0.45');
-  await expect(page.getByText('Tick the box above to enable link creation.')).toBeVisible();
-  await expect(page.getByText(/shorter address only works in the same OBS browser/)).toBeVisible();
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await create.click();
-  await expect(page.getByRole('alert')).toContainText(
-    'Darve can’t create the link right now, try again.',
-  );
-  const retry = page.getByRole('button', { name: 'Try creating the OBS link again' });
-  await expect(retry).toBeEnabled();
+  const dialog = await openUrl(page);
+  await expect(dialog.getByRole('alert')).toContainText('Darve couldn’t load the OBS link.');
   state.issueFailure = null;
-  await retry.click();
-  await expect(page.getByLabel('Private browser-source URL')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  const field = dialog.getByLabel('OBS link', { exact: true });
+  await expect(field).toBeVisible();
+  const original = await field.inputValue();
   expect(state.issued).toBe(2);
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await openUrl(page);
+  await expect(field).toHaveValue(original);
   await page.reload();
-  await expect(page.getByText('Current display: idle · version 1')).toBeVisible();
-  await expect(page.getByText('Existing display ID')).toHaveCount(0);
-  await expect(page.getByLabel('Private browser-source URL')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await openUrl(page);
+  await expect(field).toHaveValue(original);
   expect(state.issued).toBe(2);
 });
-for (const failure of ['network', 500, 'malformed-503'] as const) {
-  test(`OBS link creation stays locked after ${failure} and display refresh`, async ({ page }) => {
-    const state = await owner(page, false);
-    state.issueFailure = failure;
-    await page.getByText('Create a private OBS link to set up your first display.').waitFor();
-    const create = page.getByRole('button', { name: 'Create private OBS link' });
-    await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-    await create.click();
-    const warning = page
-      .getByRole('alert')
-      .filter({ hasText: 'The result is unconfirmed. Refresh the current display' });
-    await expect(warning).toBeVisible();
-    await expect(create).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Try creating the OBS link again' })).toHaveCount(
-      0,
-    );
 
-    state.hasDisplay = true;
-    await page.getByRole('button', { name: 'Refresh display and settings' }).click();
-    await expect(page.getByText('Current display: idle · version 1')).toBeVisible();
-    await expect(warning).toBeVisible();
-    await expect(create).toBeDisabled();
-    expect(state.issued).toBe(1);
-  });
-}
-test('a stale display link still selects the accepted challenge on the owner’s display', async ({
-  page,
-}) => {
+test('failed current-link lookup can retry without issuing a replacement', async ({ page }) => {
   const state = await owner(page);
-  await page.goto(origin + '/tests/fixtures/creator.html?view=obs&displayId=' + foreignId);
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  await page.getByRole('button', { name: 'Confirm display selection' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Display selection confirmed.' }),
-  ).toBeVisible();
-  expect(state.selectedDisplayIds).toEqual([displayId]);
-  await page.reload();
-  await expect(page.getByText(/Current display: challenge/)).toBeVisible();
-});
-test('synthetic owner controls never issue on mount and require separate review for link, selection and settings', async ({
-  page,
-}) => {
-  const state = await owner(page);
-  expect(state.issued).toBe(0);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveValue(/#grant=/);
+  let dialog = await openUrl(page);
+  const field = () => dialog.getByLabel('OBS link', { exact: true });
+  await expect(field()).toBeVisible();
+  const original = await field().inputValue();
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  state.lookupFails = true;
+  dialog = await openUrl(page);
+  await expect(dialog.getByRole('alert')).toBeVisible();
   expect(state.issued).toBe(1);
-  await expect(page.getByRole('button', { name: 'Create private OBS link' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await expect(page.getByRole('button', { name: 'Confirm display selection' })).toBeDisabled();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  await page.getByRole('button', { name: 'Confirm display selection' }).click();
-  await expect.poll(() => state.selected.length).toBe(1);
-  await page.getByLabel('Opacity', { exact: true }).fill('0.7');
-  await page.getByRole('checkbox', { name: /Apply these settings/ }).check();
-  await page.getByRole('button', { name: 'Save display settings' }).click();
-  await expect.poll(() => state.saved.length).toBe(1);
-  await page.getByRole('checkbox', { name: /Revoke this link/ }).check();
-  await page.getByRole('button', { name: 'Revoke OBS link' }).click();
-  await expect.poll(() => state.revoked).toBe(1);
-  await expect(page.getByLabel('Private browser-source URL')).toHaveCount(0);
+  state.lookupFails = false;
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  await expect(field()).toHaveValue(original);
+  expect(state.issued).toBe(1);
 });
-test('synthetic private OBS access uses explicit Copy and Show controls without copying the public donation URL', async ({
+
+test('only confirmed replacement rotates the OBS link and preserves the dialog layout', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const state = await owner(page);
+  const dialog = await openUrl(page);
+  const field = dialog.getByLabel('OBS link', { exact: true });
+  await expect(field).toHaveAttribute('type', 'password');
+
+  const replace = dialog.getByRole('button', { name: 'Replace URL', exact: true });
+  await replace.hover();
+  await expect(
+    dialog.getByRole('tooltip', { name: 'Get a new link and disable this one.' }),
+  ).toBeVisible();
+  const before = await dialog.boundingBox();
+  const arrows = replace.locator('.obs-replace-link__arrows');
+  await expect(arrows).toHaveCSS('transform', 'none');
+  await replace.click();
+  await expect(arrows).toHaveCSS('transform', 'none');
+  await expect(arrows).toHaveCSS('animation-name', 'none');
+  expect(
+    await arrows.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration)),
+  ).toBeLessThan(0.001);
+  const confirmation = dialog.getByRole('region', { name: 'Replace link?' });
+  const confirm = confirmation.getByRole('button', { name: 'Yes' });
+  const no = confirmation.getByRole('button', { name: 'No' });
+  await expect(no).toBeFocused();
+  const [yesBox, noBox] = await Promise.all([confirm.boundingBox(), no.boundingBox()]);
+  expect(yesBox!.x).toBeLessThan(noBox!.x);
+  const prompt = await confirmation.boundingBox();
+  expect(prompt!.x + prompt!.width / 2).toBeCloseTo(before!.x + before!.width / 2);
+  expect(prompt!.y + prompt!.height / 2).toBeCloseTo(before!.y + before!.height / 2);
+  expect(await dialog.boundingBox()).toEqual(before);
+  await expect(field).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+  await confirmation.getByRole('button', { name: 'No' }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(replace).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(before);
+  expect(state.issuedIds).toHaveLength(1);
+  await replace.click();
+  state.issueFailure = 503;
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('Darve can’t create the link right now');
+  expect(state.issuedIds).toHaveLength(1);
+
+  state.issueFailure = null;
+  const original = await field.inputValue();
+  let finishIssue!: () => void;
+  state.issueGate = new Promise<void>((resolve) => {
+    finishIssue = resolve;
+  });
+  try {
+    await confirm.click();
+    await expect.poll(() => state.issued).toBe(3);
+    await expect(confirmation).toBeVisible();
+    await expect(confirm).toHaveAttribute('aria-busy', 'true');
+    await expect(arrows).toHaveCSS('animation-name', 'none');
+    await expect(field).toHaveValue(original);
+  } finally {
+    finishIssue();
+    state.issueGate = null;
+  }
+  await expect(field).not.toHaveValue(original);
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByRole('status')).toContainText('Previous URL revoked.');
+  await expect(replace.locator('svg.lucide-check')).toBeVisible();
+  await expect(replace).toHaveAttribute('data-replaced', 'true');
+  await expect(arrows).toHaveCSS('animation-name', 'none');
+  expect(await dialog.boundingBox()).toEqual(before);
+  expect(state.issuedIds).toHaveLength(2);
+  expect(state.issued).toBe(3);
+
+  await expect(confirmation).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Revoke URL', exact: true })).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(arrows).toHaveCSS('animation-name', 'obs-link-replaced');
+  await expect(arrows).toHaveCSS('animation-duration', '0.65s');
+});
+
+test('synthetic private OBS access uses explicit Copy and Show controls', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -827,28 +785,26 @@ test('synthetic private OBS access uses explicit Copy and Show controls without 
     }),
   );
   const state = await owner(page);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Copy private OBS link' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Private OBS link copied' }),
-  ).toBeVisible();
+  const dialog = await openUrl(page);
+  await expect(page.getByLabel('OBS link', { exact: true })).toHaveAttribute('type', 'password');
+  const copy = dialog.getByRole('button', { name: 'Copy' });
+  await expect(copy).toBeVisible();
+  await dialog.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished));
+  });
+  const before = await dialog.boundingBox();
+  await copy.click();
+  const copied = dialog.getByRole('button', { name: 'Copied' });
+  await expect(copied.locator('svg.lucide-check')).toBeVisible();
+  await expect(copied).toBeFocused();
+  expect(await dialog.boundingBox()).toEqual(before);
   expect(await page.evaluate(() => (window as unknown as { copiedObs: string }).copiedObs)).toBe(
     `${origin}/overlay/${displayId}#grant=${'s'.repeat(43)}`,
   );
   await page.getByRole('button', { name: 'Show private link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'text');
+  await expect(page.getByLabel('OBS link', { exact: true })).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Hide private link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'password');
-  const viewer = page.getByRole('textbox', { name: 'Public viewer link' });
-  await expect(viewer).not.toBeEditable();
-  await expect(viewer).toHaveValue('https://example.test/s/synthetic-creator');
-  await page.getByRole('button', { name: 'Copy viewer link' }).click();
-  await expect(page.getByText('Viewer link copied.', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { copiedObs: string }).copiedObs)).toBe(
-    'https://example.test/s/synthetic-creator',
-  );
+  await expect(page.getByLabel('OBS link', { exact: true })).toHaveAttribute('type', 'password');
   expect(state.issued).toBe(1);
 });
 test('synthetic blocked clipboard explains the visible private-link fallback without issuing another grant', async ({
@@ -862,37 +818,14 @@ test('synthetic blocked clipboard explains the visible private-link fallback wit
     }),
   );
   const state = await owner(page);
-  await page.getByRole('checkbox', { name: /I understand this read-only link/ }).check();
-  await page.getByRole('button', { name: 'Create private OBS link' }).click();
-  await page.getByRole('button', { name: 'Copy private OBS link' }).click();
+  const dialog = await openUrl(page);
+  await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Clipboard access is unavailable' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Show private link' }).click();
-  await expect(page.getByLabel('Private browser-source URL')).toHaveAttribute('type', 'text');
+  await expect(page.getByLabel('OBS link', { exact: true })).toHaveAttribute('type', 'text');
   expect(state.issued).toBe(1);
-});
-test('synthetic stale selection requires refreshed renewed review without an automatic command replay', async ({
-  page,
-}) => {
-  const state = await owner(page);
-  state.stale = true;
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  await page.getByRole('button', { name: 'Confirm display selection' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'display changed' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirm display selection' })).toHaveCount(0);
-  expect(state.selected.length).toBe(1);
-  state.stale = false;
-  await page.getByRole('button', { name: 'Retry display selection' }).click();
-  await page.getByRole('button', { name: 'Review for display' }).click();
-  await expect(page.getByRole('button', { name: 'Confirm display selection' })).toBeDisabled();
-  await page.getByRole('checkbox', { name: /Show this selection/ }).check();
-  await page.getByRole('button', { name: 'Confirm display selection' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Display selection confirmed.' }),
-  ).toBeVisible();
-  expect(state.selected.length).toBe(2);
 });
 test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and accessible controls', async ({
   page,
@@ -900,6 +833,53 @@ test('synthetic OBS settings support keyboard, 320px reflow, reduced motion and 
   await owner(page);
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dropdown = page.getByRole('button', { name: /^Style ·/ });
+  await expect(dropdown).toBeEnabled();
+  await dropdown.press('ArrowDown');
+  const list = page.getByRole('listbox', { name: 'Style' });
+  await expect(list.getByRole('option', { name: 'Compact' })).toBeFocused();
+  await expect(list.getByText('Active')).toBeVisible();
+  const locked = list.getByRole('option', { name: 'Glass' });
+  await expect(locked).toHaveAttribute('disabled', '');
+  await expect(locked.getByText('Locked')).toBeVisible();
+  await list.getByRole('option', { name: 'Compact' }).press('Escape');
+  await expect(dropdown).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Setup guide' })).toHaveCount(0);
+  const getLink = page.getByRole('button', { name: 'OBS link settings', exact: true });
+  const linkBounds = await getLink.boundingBox();
+  const preview = await page
+    .getByRole('group', { name: 'Stream preview 1920 by 1080' })
+    .boundingBox();
+  const saved = await page.getByRole('button', { name: 'Save', exact: true }).boundingBox();
+  expect(linkBounds!.y).toBeCloseTo(saved!.y);
+  expect(linkBounds!.x).toBeGreaterThan(saved!.x + saved!.width);
+  expect(saved!.y).toBeGreaterThan(preview!.y + preview!.height);
+  expect(saved!.width).toBeGreaterThan(linkBounds!.width);
+  expect(linkBounds!.x + linkBounds!.width - saved!.x).toBeCloseTo(preview!.width);
+  await getLink.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Overlay URL' });
+  const field = dialog.getByLabel('OBS link', { exact: true });
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(dialog).toHaveCSS('animation-name', 'none');
+  const [input, eye, copy, title, close, replace] = await Promise.all(
+    [
+      field,
+      dialog.getByRole('button', { name: 'Show private link' }),
+      dialog.getByRole('button', { name: 'Copy' }),
+      dialog.getByRole('heading'),
+      dialog.getByRole('button', { name: 'Close dialog' }),
+      dialog.getByRole('button', { name: 'Replace URL' }),
+    ].map((element) => element.boundingBox()),
+  );
+  expect(eye!.x).toBeGreaterThan(input!.x + input!.width);
+  expect(Math.abs(eye!.y + eye!.height - (input!.y + input!.height))).toBeLessThan(2);
+  expect(replace!.y).toBeCloseTo(eye!.y);
+  expect(replace!.x).toBeGreaterThan(eye!.x + eye!.width);
+  expect(copy!.y - (input!.y + input!.height)).toBeGreaterThan(16);
+  expect(close!.width).toBeCloseTo(close!.height);
+  expect(close!.y + close!.height / 2).toBeCloseTo(title!.y + title!.height / 2);
+  await dialog.getByRole('button', { name: 'Close dialog' }).press('Escape');
+  await expect(page.getByRole('button', { name: 'OBS link settings', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -922,34 +902,6 @@ test('production isolated entry stays transparent without credentials and never 
         path.includes('workspace-layout'),
     ),
   ).toBe(false);
-});
-
-test('M4-1 OBS settings save integer stream delay and preserve it on refresh', async ({ page }) => {
-  const state = await owner(page);
-  const input = page.getByLabel('Stream delay (seconds)', { exact: true });
-  await expect(input).toHaveValue('0');
-  await input.fill('31');
-  await expect
-    .poll(() => input.evaluate((el) => (el as HTMLInputElement).validity.rangeOverflow))
-    .toBe(true);
-  await input.fill('0.5');
-  await expect
-    .poll(() => input.evaluate((el) => (el as HTMLInputElement).validity.stepMismatch))
-    .toBe(true);
-  await input.fill('10');
-  await page.getByRole('checkbox', { name: /Apply these settings/ }).check();
-  await page.getByRole('button', { name: 'Save display settings' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Display settings confirmed.' }),
-  ).toBeVisible();
-  expect(state.saved[0]).toMatchObject({ streamDelaySeconds: 10 });
-  await page.getByRole('button', { name: 'Refresh display and settings' }).click();
-  await expect(input).toHaveValue('10');
-  await input.fill('0');
-  await page.getByRole('checkbox', { name: /Apply these settings/ }).check();
-  await page.getByRole('button', { name: 'Save display settings' }).click();
-  await expect.poll(() => state.saved.length).toBe(2);
-  expect(state.saved[1]).toMatchObject({ streamDelaySeconds: 0 });
 });
 
 test('M4-1 OBS countdown follows the server extended viewer end', async ({ page }) => {

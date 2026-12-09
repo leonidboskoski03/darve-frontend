@@ -2,6 +2,7 @@ import {
   OverlayParamsSchema,
   OverlayIssueInputSchema,
   OverlayGrantIssuedResponseSchema,
+  OverlayCurrentGrantResponseSchema,
   OverlaySelectionInputSchema,
   OverlaySelectionResponseSchema,
   CurrentOverlaySelectionResponseSchema,
@@ -74,6 +75,21 @@ export function createOverlayOwner(session: CreatorSession) {
     }
   };
   const id = (value: string) => OverlayParamsSchema.parse({ id: value }).id.toLowerCase();
+  function validateLink(data: ReturnType<typeof OverlayGrantIssuedResponseSchema.parse>['data']) {
+    const url = new URL(data.presentationUrl);
+    if (
+      data.displayId !== data.selection.displayId ||
+      url.pathname !== '/overlay/' + data.displayId ||
+      !/^#grant=[A-Za-z0-9_-]{43}$/.test(url.hash) ||
+      url.search ||
+      url.username ||
+      url.password ||
+      (url.protocol !== 'https:' &&
+        !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))
+    )
+      throw new OverlayError(failure('protocol', 'INVALID_PRESENTATION_URL'));
+    return data;
+  }
   return {
     async issue(input: unknown = {}) {
       const result = (await request({
@@ -83,28 +99,28 @@ export function createOverlayOwner(session: CreatorSession) {
         schema: OverlayGrantIssuedResponseSchema,
         success: [201],
       }))!;
-      const data = result.data,
-        url = new URL(data.presentationUrl);
-      if (
-        data.displayId !== data.selection.displayId ||
-        url.pathname !== '/overlay/' + data.displayId ||
-        !/^#grant=[A-Za-z0-9_-]{43}$/.test(url.hash) ||
-        url.search ||
-        url.username ||
-        url.password ||
-        (url.protocol !== 'https:' &&
-          !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))
-      )
-        throw new OverlayError(failure('protocol', 'INVALID_PRESENTATION_URL'));
-      return data;
+      return validateLink(result.data);
     },
-    revoke: (grantId: string) =>
-      request({
-        path: '/api/overlay-grants/' + id(grantId),
-        method: 'DELETE',
-        schema: OverlaySelectionResponseSchema,
-        success: [204],
-      }),
+    async currentLink(signal?: AbortSignal) {
+      try {
+        const result = (await request({
+          path: '/api/overlay-grants/current',
+          schema: OverlayCurrentGrantResponseSchema,
+          success: [200],
+          signal,
+        }))!;
+        return validateLink(result.data);
+      } catch (error) {
+        if (
+          error instanceof OverlayError &&
+          error.problem.category === 'http' &&
+          error.problem.status === 404 &&
+          error.problem.code === 'RESOURCE_NOT_FOUND'
+        )
+          return null;
+        throw error;
+      }
+    },
     async currentSelection(signal?: AbortSignal) {
       return (await request({
         path: '/api/overlay-displays/current?viewerLink=1',
