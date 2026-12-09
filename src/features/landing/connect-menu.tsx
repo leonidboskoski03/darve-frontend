@@ -22,19 +22,38 @@ const CONNECT_OPTIONS = [
   },
 ] as const;
 
-/** Each option opens the sign-in page with its provider chosen, so that provider's sign-in starts at once. */
+export type ConnectProvider = (typeof CONNECT_OPTIONS)[number]['id'];
+
+/**
+ * Each option starts that provider's sign-in straight from the landing when `onConnect`
+ * can (the page goes to the provider with no screens in between); otherwise it opens the
+ * sign-in page with the provider chosen, which starts it there.
+ */
 export function ConnectMenu({
   connectHref,
+  onConnect,
   label = 'Connect',
   variant = 'accent',
   className,
 }: {
   connectHref: string;
+  /** Starts the sign-in; returns null when it cannot start here (the link is used then). */
+  onConnect?: ((provider: ConnectProvider) => Promise<unknown> | null) | undefined;
   label?: string;
   variant?: 'accent' | 'ghost';
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState<ConnectProvider | null>(null);
+
+  // Back from the provider can restore this page from the browser cache mid-handoff.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) setOpening(null);
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
@@ -118,12 +137,29 @@ export function ConnectMenu({
             key={option.id}
             className="landing-connect__item"
             href={`${connectHref}?provider=${option.id}`}
-            onClick={() => setOpen(false)}
+            aria-disabled={opening !== null || undefined}
+            aria-busy={opening === option.id || undefined}
+            onClick={(event) => {
+              if (opening) {
+                event.preventDefault();
+                return;
+              }
+              const started = onConnect?.(option.id) ?? null;
+              if (!started) {
+                setOpen(false);
+                return;
+              }
+              event.preventDefault();
+              setOpening(option.id);
+              const fallback = event.currentTarget.href;
+              // If the start fails, the sign-in page takes over and explains why.
+              started.catch(() => window.location.assign(fallback));
+            }}
           >
             <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
               {option.icon}
             </svg>
-            <span>{option.label}</span>
+            <span>{opening === option.id ? 'Opening sign-in…' : option.label}</span>
             <span aria-hidden="true" className="landing-connect__arrow">
               ↗
             </span>

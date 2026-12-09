@@ -42,3 +42,24 @@ export function storedCreatorReturn() {
     return null;
   }
 }
+
+const landingKey = 'darve-sign-in-from-landing';
+
+/** Marks (or clears) a sign-in started from the landing, so a cancel can return there. */
+export function rememberLandingSignIn(started: boolean) {
+  try {
+    if (started) sessionStorage.setItem(landingKey, '1');
+    else sessionStorage.removeItem(landingKey);
+  } catch {
+    // Without tab storage a cancel simply shows the sign-in page.
+  }
+}
+
+/** Whether the sign-in now returning started on the landing. */
+export function startedOnLanding() {
+  try {
+    return sessionStorage.getItem(landingKey) === '1';
+  } catch {
+    return false;
+  }
+}

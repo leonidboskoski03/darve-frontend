@@ -7,10 +7,20 @@ const CreatorBoundary = lazy(loadCreatorBoundary);
 
 export function CreatorRuntime({ origin }: { origin: string | undefined }) {
   // The public landing paints straight after this tiny module loads; a branded loading
-  // screen for that split second only flashed in front of it.
-  const landing = useLocation().pathname === '/';
+  // screen for that split second only flashed in front of it. A sign-in return to `/`
+  // shows the same cover the rest of that return shows.
+  const { pathname, search } = useLocation();
+  const signingIn = new URLSearchParams(search).has('oauth_result');
   return origin ? (
-    <Suspense fallback={landing ? null : <ConnectionLoading />}>
+    <Suspense
+      fallback={
+        signingIn ? (
+          <ConnectionLoading cover label="Signing you in…" />
+        ) : pathname === '/' ? null : (
+          <ConnectionLoading />
+        )
+      }
+    >
       <CreatorBoundary origin={origin}>
         <RootLayout />
       </CreatorBoundary>

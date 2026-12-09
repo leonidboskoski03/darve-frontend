@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/design-system/brand';
 import { useLandingScroll } from '@/motion/landing-scroll';
 import { useMotionPreference } from '@/motion/use-motion-preference';
-import { ConnectMenu } from './connect-menu';
+import { ConnectMenu, type ConnectProvider } from './connect-menu';
 import type { ComponentProps } from 'react';
 import { Experience } from './experience';
 import { HowItWorks } from './how-it-works';
@@ -15,8 +15,12 @@ import './landing.css';
 
 export function Landing({
   connectHref,
+  onConnect,
   OverlayDemo,
-}: { connectHref: string } & ComponentProps<typeof Experience>) {
+}: {
+  connectHref: string;
+  onConnect?: ((provider: ConnectProvider) => Promise<unknown> | null) | undefined;
+} & ComponentProps<typeof Experience>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
@@ -104,7 +108,7 @@ export function Landing({
               <a href="#faq">FAQ</a>
               <a href="#contact">Contact</a>
             </div>
-            <ConnectMenu connectHref={connectHref} />
+            <ConnectMenu connectHref={connectHref} onConnect={onConnect} />
           </nav>
         </header>
 
