@@ -46,7 +46,8 @@ html.lenis.lenis-scrolling iframe {
   padding: var(--landing-frame-gap);
   background: #050505;
   color: #fff;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes a scroll box, which disables position: sticky inside. */
+  overflow-x: clip;
   font-family: var(--landing-font);
   scroll-behavior: auto;
   box-sizing: border-box;
@@ -62,7 +63,8 @@ html.lenis.lenis-scrolling iframe {
   margin: 0 auto;
   background: var(--landing-bg);
   border-radius: clamp(24px, 3vw, 44px);
-  overflow: hidden;
+  /* clip (not hidden) keeps the rounded frame without breaking position: sticky. */
+  overflow: clip;
   position: relative;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.055);
 }

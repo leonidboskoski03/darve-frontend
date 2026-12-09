@@ -5,7 +5,7 @@ import {
   showcaseFrame,
 } from '@/features/overlay-display/index';
 import type { DemoChallenge, DemoFunding } from '@/features/landing/index';
-import { createInkSpread, type InkSpread } from '@/motion/ink-spread';
+import { createOverlayWipe, type OverlayWipe } from '@/motion/overlay-wipe';
 import { animateQr, pulseFunding, revealOverlayText } from '@/motion/landing-demo';
 import { useMotionPreference } from '@/motion/use-motion-preference';
 
@@ -14,8 +14,8 @@ const cardWidth = 960;
 
 /**
  * The landing's live overlay: the real Darve card fed by the landing's illustrative
- * stream. A new pick spreads its platform colour over the card like ink before the new
- * variant shows; tips pulse the amount.
+ * stream. A new pick washes its platform colour over the card before the new variant
+ * shows; tips pulse the amount.
  */
 export function LandingOverlay({
   challenge,
@@ -26,8 +26,7 @@ export function LandingOverlay({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const ink = useRef<InkSpread | null>(null);
+  const wipe = useRef<OverlayWipe | null>(null);
   const reduced = useMotionPreference();
   const [scale, setScale] = useState(0);
   const ready = scale > 0;
@@ -63,42 +62,20 @@ export function LandingOverlay({
     );
   }, [preview, visible, raised, seconds, funded]);
 
-  // The ink renderer is built and its shader compiled in idle time once the preview is
-  // first on screen, so the first pick never stalls; it is released with the preview.
   useEffect(() => {
     const element = host.current;
     if (reduced || !element) return;
-    let idle = 0;
-    const build = () => {
-      if (ink.current || !canvas.current) return;
-      ink.current = createInkSpread(canvas.current, () => card.current);
-      ink.current?.warm();
-    };
-    const seen = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        seen.disconnect();
-        // Safari has no idle callback; a short timeout keeps it off the scroll frame.
-        const whenIdle = (window as Partial<Window>).requestIdleCallback;
-        idle = whenIdle
-          ? whenIdle.call(window, build, { timeout: 1500 })
-          : window.setTimeout(build, 200);
-      },
-      { rootMargin: '300px 0px' },
-    );
-    seen.observe(element);
+    const created = createOverlayWipe(element, () => card.current);
+    wipe.current = created;
     return () => {
-      seen.disconnect();
-      (window as Partial<Window>).cancelIdleCallback?.call(window, idle);
-      window.clearTimeout(idle);
-      ink.current?.dispose();
-      ink.current = null;
+      created.dispose();
+      wipe.current = null;
     };
   }, [reduced]);
 
-  // A new pick: the liquid swallows the card in the pick's colour, the variant swaps while
-  // it is hidden, and it drains away. Quick re-picks retint the same run and the swap
-  // always lands on the latest pick, so colour and card can never disagree.
+  // A new pick: slats in the pick's colour wash over the card, the variant swaps while it
+  // is hidden, and they fall away. Quick re-picks retint the same run and the swap always
+  // lands on the latest pick, so colour and card can never disagree.
   const latest = useRef(challenge);
   // Compared by name, not a first-run flag: effects may run twice for the same pick.
   const picked = useRef(challenge.name);
@@ -107,9 +84,7 @@ export function LandingOverlay({
     if (challenge.name === picked.current) return;
     picked.current = challenge.name;
     if (reduced) return;
-    if (!ink.current && canvas.current)
-      ink.current = createInkSpread(canvas.current, () => card.current);
-    const spread = ink.current;
+    const spread = wipe.current;
     if (!spread) {
       const frame = requestAnimationFrame(() => setShown(latest.current));
       return () => cancelAnimationFrame(frame);
@@ -152,7 +127,6 @@ export function LandingOverlay({
           <OverlayDisplay reader={preview.reader} />
         </div>
       )}
-      <canvas className="dv64-ink" ref={canvas} />
     </div>
   );
 }

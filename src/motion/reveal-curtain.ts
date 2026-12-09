@@ -20,9 +20,11 @@ function srgb(css: string) {
 }
 
 /**
- * A curtain in the page's own colour laid over a section. Its top edge is a slow liquid
- * wave with a faint glow; moving the edge down uncovers the section beneath. Presentation
- * only, driven by scroll through `set`.
+ * A liquid curtain in the page's own colour laid over a section. Its top edge is a
+ * domain-warped wave with a glossy lip; under it the page's grid is bent like seen through
+ * water, straightening with depth; above it a couple of faint ripples run over what was
+ * just uncovered. Moving the edge down uncovers the section. Presentation only, driven by
+ * scroll through `set`.
  */
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -36,15 +38,14 @@ const fragment = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform float uEdge;
-  uniform float uAmp;
+  uniform float uWave;
   uniform float uTime;
-  uniform float uAspect;
-  uniform float uPixel;
-  uniform vec3 uBg;
-  uniform vec3 uGlow;
   uniform vec2 uSize;
   uniform vec2 uOffset;
   uniform float uGrid;
+  uniform vec3 uBg;
+  uniform vec3 uGlow;
+  uniform vec3 uLip;
 
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -63,35 +64,70 @@ const fragment = /* glsl */ `
     );
   }
 
-  void main() {
-    float x = vUv.x * uAspect;
-    float y = 1.0 - vUv.y;
-    float t = uTime;
-    // Long rolling waves plus a slow drifting swell: the edge is never a straight line.
-    float swell = noise(vec2(x * 1.4 + t * 0.18, t * 0.12)) - 0.5;
-    float wave = sin(x * 2.3 + t * 0.9) * 0.55 + sin(x * 5.1 - t * 1.4 + 1.7) * 0.25 + swell * 1.2;
-    float edge = uEdge + wave * uAmp;
-    float soft = uPixel * 3.0;
-    float cover = smoothstep(edge - soft, edge + soft, y);
+  float fbm(vec2 p) {
+    return noise(p) * 0.6 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 7.1) * 0.1;
+  }
 
-    // A thin glow rides just under the edge and fades into the page colour.
-    float below = max(y - edge, 0.0);
-    float glow = exp(-below / (uPixel * 70.0)) * cover * clamp(uAmp * 12.0, 0.0, 1.0);
-    // The page's faint grid continues under the curtain, aligned to the section's.
-    vec2 px = vec2(vUv.x * uSize.x, y * uSize.y) + uOffset;
+  // Height of the liquid edge (in pixels) along x: warped swells plus travelling waves.
+  float edgeAt(float x, float t) {
+    float u = x / 420.0;
+    vec2 q = vec2(fbm(vec2(u * 1.3 + t * 0.12, t * 0.07)), fbm(vec2(u * 1.1 - t * 0.09, 4.0)));
+    float swell = fbm(vec2(u * 1.6, t * 0.1) + q * 1.8) - 0.5;
+    float waves = sin(u * 5.2 + t * 1.3) * 0.35 + sin(u * 11.0 - t * 1.9 + q.x * 3.0) * 0.15;
+    return (swell * 1.4 + waves) * 70.0;
+  }
+
+  vec3 grid(vec2 px) {
     vec2 cell = mod(px, uGrid);
     float line = (uGrid > 0.0 && (cell.x < 1.0 || cell.y < 1.0)) ? 1.0 : 0.0;
-    vec3 base = mix(uBg, vec3(1.0), line * 0.028);
-    vec3 colour = mix(base, uGlow, glow * 0.35);
+    return mix(uBg, vec3(1.0), line * 0.028);
+  }
 
-    gl_FragColor = vec4(colour * cover, cover);
+  void main() {
+    vec2 local = vec2(vUv.x * uSize.x, (1.0 - vUv.y) * uSize.y);
+    vec2 page = local + uOffset;
+    float t = uTime;
+    float edge = uEdge * uSize.y + edgeAt(local.x, t) * uWave;
+    float depth = local.y - edge;
+
+    // Above the edge: uncovered, apart from faint ripples running up over the content.
+    if (depth < 0.0) {
+      float above = -depth;
+      if (above > 220.0 || uWave <= 0.0) discard;
+      float ripple = sin(above * 0.09 - t * 5.0) * 0.5 + 0.5;
+      float a = ripple * exp(-above / 70.0) * 0.12 * uWave;
+      gl_FragColor = vec4(uLip * a, a);
+      return;
+    }
+
+    // Deep under the curtain: the page colour and a straight grid.
+    if (depth > 260.0) {
+      gl_FragColor = vec4(grid(page), 1.0);
+      return;
+    }
+
+    // Near the edge the grid is bent by the waves, as if seen through the liquid.
+    float bend = exp(-depth / 90.0) * uWave;
+    vec2 warp = vec2(
+      edgeAt(local.x + 37.0, t * 1.1) - edgeAt(local.x - 37.0, t * 1.1),
+      edgeAt(local.x, t + 0.6)
+    ) * 0.35 * bend;
+    vec3 colour = grid(page + warp);
+
+    // A glossy lip on the edge, and the logo's purple glowing just beneath it.
+    float lip = smoothstep(0.0, 2.0, depth) * exp(-depth / 5.0);
+    float glow = exp(-depth / 110.0) * uWave;
+    colour = mix(colour, uGlow, glow * 0.32);
+    colour = mix(colour, uLip, lip * 0.85 * max(uWave, 0.25));
+    float alpha = smoothstep(0.0, 1.5, depth);
+    gl_FragColor = vec4(colour * alpha, alpha);
   }
 `;
 
 export type RevealCurtain = {
   /**
    * `edge` is how far down the section the curtain has been pulled (0 = covers all,
-   * 1 = gone); `wave` scales the edge's ripple (0 = flat).
+   * 1 = gone); `wave` (0–1) scales the waves and ripples (0 = flat and still).
    */
   set: (edge: number, wave: number) => void;
   dispose: () => void;
@@ -99,7 +135,7 @@ export type RevealCurtain = {
 
 export function createRevealCurtain(
   canvas: HTMLCanvasElement,
-  colours: { bg: string; glow: string },
+  colours: { bg: string; glow: string; lip: string },
   /** A background grid to continue under the curtain: cell size and the canvas's offset in it. */
   grid?: { cell: number; offset: () => { x: number; y: number } },
 ): RevealCurtain | null {
@@ -120,15 +156,14 @@ export function createRevealCurtain(
 
   const uniforms = {
     uEdge: { value: 0 },
-    uAmp: { value: 0 },
+    uWave: { value: 0 },
     uTime: { value: 0 },
-    uAspect: { value: 1 },
-    uPixel: { value: 0.001 },
-    uBg: { value: srgb(colours.bg) },
-    uGlow: { value: srgb(colours.glow) },
     uSize: { value: new Vector2(1, 1) },
     uOffset: { value: new Vector2(0, 0) },
     uGrid: { value: grid?.cell ?? 0 },
+    uBg: { value: srgb(colours.bg) },
+    uGlow: { value: srgb(colours.glow) },
+    uLip: { value: srgb(colours.lip) },
   };
   const material = new ShaderMaterial({
     vertexShader: vertex,
@@ -152,8 +187,6 @@ export function createRevealCurtain(
     if (key === fitted) return;
     fitted = key;
     renderer.setSize(width, height, false);
-    uniforms.uAspect.value = width / height;
-    uniforms.uPixel.value = 1 / height;
     uniforms.uSize.value.set(width, height);
     const offset = grid?.offset();
     if (offset) uniforms.uOffset.value.set(offset.x, offset.y);
@@ -182,7 +215,7 @@ export function createRevealCurtain(
       const done = edge >= 1;
       const next = done ? 'done' : edge <= 0 && wave <= 0 ? 'closed' : 'moving';
       uniforms.uEdge.value = edge;
-      uniforms.uAmp.value = wave;
+      uniforms.uWave.value = wave;
       if (next === state && next !== 'moving') return;
       state = next;
       canvas.style.visibility = done ? 'hidden' : 'visible';

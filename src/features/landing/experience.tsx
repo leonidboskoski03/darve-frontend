@@ -232,25 +232,28 @@ export function Experience({
               </span>{' '}
               <span className="dv65-line">
                 <span>
-                  IS{' '}
+                  <span className="dv65-is">IS</span>{' '}
                   <em>
-                    UN
-                    <span className="dv65-circled">
-                      WRITTEN
-                      <svg
-                        className="dv65-ellipse"
-                        viewBox="0 0 400 140"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M62 112C20 96 14 52 70 32C130 10 280 6 345 26C392 40 396 86 350 108C300 130 150 134 80 116C40 106 30 80 60 60C80 46 120 36 152 30"
-                          pathLength={1}
-                        />
-                      </svg>
+                    {/* "UN" drops out of its own mask; "written." then closes the gap. */}
+                    <span className="dv65-un">
+                      <span>UN</span>
                     </span>
-                    .
+                    <span className="dv65-written">
+                      <span className="dv65-circled">
+                        WRITTEN
+                        <svg
+                          className="dv65-ellipse"
+                          viewBox="0 0 400 140"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          {/* Drawn from the pen's tail above the R, round and back. */}
+                          <path d="M152 30C120 36 80 46 60 60C30 80 40 106 80 116C150 134 300 130 350 108C396 86 392 40 345 26C280 6 130 10 70 32C14 52 20 96 62 112" />
+                        </svg>
+                      </span>
+                      .
+                    </span>
                   </em>
                 </span>
               </span>
