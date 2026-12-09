@@ -429,7 +429,7 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1, name: /PAID/ })).toBeVisible();
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Past challenges' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);
   expect(state.unexpected).toEqual([]);
   expect(state.errors).toEqual([]);
