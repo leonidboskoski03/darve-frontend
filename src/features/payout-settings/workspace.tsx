@@ -385,7 +385,7 @@ function ProviderCard({
             <span>{details}</span>
           </p>
         ) : null}
-        {shown && !ready && shown.state !== 'unconfigured' ? (
+        {shown && shown.state !== 'unconfigured' ? (
           <ol className="payout-steps" aria-label={`${name} setup progress`}>
             {steps.map((step) => (
               <li key={step.key} className="payout-step" data-state={step.state}>

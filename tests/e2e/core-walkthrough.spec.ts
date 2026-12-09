@@ -503,7 +503,7 @@ test('synthetic receiving loading remains read-only and becomes usable only afte
     resume();
     await expect(paypal.getByText('Ready', { exact: true })).toBeVisible();
     await expect(paypal.getByRole('button', { name: 'Check with PayPal' })).toBeEnabled();
-    await expect(paypal.getByRole('list', { name: 'PayPal setup progress' })).toHaveCount(0);
+    await expect(paypal.getByText('Receiving confirmed by PayPal')).toBeVisible();
     const more = paypal.getByRole('button', { name: 'More actions' });
     await more.focus();
     await page.keyboard.press('Enter');

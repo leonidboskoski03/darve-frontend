@@ -56,7 +56,7 @@ export function providerSteps({ provider, status, expired }: ProviderReading): S
     ({
       connect: done ? `${name} account linked` : `Link your ${name} account`,
       details: done ? `Details finished at ${name}` : `Finish your details at ${name}`,
-      verify: 'Ready to receive',
+      verify: done ? `Receiving confirmed by ${name}` : 'Ready to receive',
     })[key];
   if (!status)
     return (['connect', 'details', 'verify'] as const).map((key) => ({
@@ -82,7 +82,7 @@ export function providerSteps({ provider, status, expired }: ProviderReading): S
     },
     {
       key: 'verify',
-      label: label('verify'),
+      label: label('verify', verified),
       state: verified ? 'done' : details ? 'current' : 'todo',
     },
   ];
