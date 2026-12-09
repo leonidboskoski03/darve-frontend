@@ -682,3 +682,37 @@
   background: var(--color-surface);
   color: #8f8f98;
 }
+
+/* Dialog notices: one look for every problem, matching the challenge card. */
+.cd-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border));
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-warning) 7%, var(--color-surface));
+}
+.cd-notice__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: var(--color-warning);
+}
+.cd-notice__title {
+  margin: 0;
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.cd-notice__body {
+  margin: 0.15rem 0 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}

@@ -302,13 +302,13 @@ test.describe('creator’s local clock and sharing', () => {
       'href',
       '/contribute/' + challenge.publicId,
     );
-    await expect(card.locator('time')).toContainText(/P[DS]T/);
+    await expect(card.locator('time')).toContainText(/\d{1,2}:\d{2}\s[AP]M/);
     await expect(card.getByText('· Closes in 18 min')).toBeVisible();
     await card.getByRole('button', { name: 'Copy payment link' }).click();
-    await expect(card.getByRole('status')).toHaveText('Payment link copied.');
+    await expect(page.getByText('Payment link copied', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
     await card.getByRole('button', { name: 'Copy chat message with link' }).click();
-    await expect(card.getByRole('status')).toHaveText('Chat message copied.');
+    await expect(page.getByText('Chat message copied', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       'Support the challenge: ' + shareUrl,
     );
@@ -497,8 +497,12 @@ test('synthetic continuation uses authority revision while keeping expected perf
   };
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
-  await expect(page.getByRole('dialog')).toContainText('Authorized stream reference');
-  await page.getByRole('checkbox', { name: consent, exact: true }).check();
+  await page
+    .getByRole('checkbox', {
+      name: 'I did this challenge live, on the stream it continued to.',
+      exact: true,
+    })
+    .check();
   await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(

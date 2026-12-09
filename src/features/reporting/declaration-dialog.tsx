@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Trophy } from 'lucide-react';
+import {
+  AlertCircle,
+  CloudOff,
+  RadioTower,
+  RefreshCw,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Checkbox } from '@/design-system/checkbox';
 import { moneyDisplay } from '@/design-system/money-display';
@@ -8,13 +15,14 @@ import { ProviderMark } from '@/design-system/provider-mark';
 import { Dialog } from '@/design-system/dialog';
 import {
   declarationUncertain,
+  reportingMessage,
+  ReportingError,
   type ReportingClient,
   type DeclarationAttempt,
   type Declaration,
   type ChallengeDto,
 } from '@/services/reporting/index';
 import { localTime } from '@/shared/creator-time';
-import { ReportProblem } from './common';
 import './challenge.css';
 const providerName = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick' } as const;
 
@@ -23,6 +31,35 @@ function consentText(continued: boolean) {
   return continued
     ? 'I did this challenge live, on the stream it continued to.'
     : 'I did this challenge live, on the stream it was picked on.';
+}
+
+/** The server refused because the challenge's stream is not live. */
+function streamProblem(error: unknown) {
+  return error instanceof ReportingError && error.problem.code === 'CONTEXT_CHANGED';
+}
+
+function Notice({
+  icon: Icon,
+  title,
+  children,
+  role,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+  role: 'alert' | 'status';
+}) {
+  return (
+    <div className="cd-notice" role={role}>
+      <span className="cd-notice__icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <div>
+        <p className="cd-notice__title">{title}</p>
+        <p className="cd-notice__body">{children}</p>
+      </div>
+    </div>
+  );
 }
 
 export function DeclarationDialog({
@@ -132,17 +169,28 @@ export function DeclarationDialog({
           >
             {consentText(Boolean(attempt.continuationId))}
           </Checkbox>
-          <ReportProblem error={mutation.error} />
+          {mutation.error ? (
+            <Notice
+              role="alert"
+              icon={streamProblem(mutation.error) ? RadioTower : AlertCircle}
+              title={
+                streamProblem(mutation.error)
+                  ? 'You’re not live on this stream'
+                  : 'Couldn’t mark it as completed'
+              }
+            >
+              {reportingMessage(mutation.error)}
+            </Notice>
+          ) : null}
           {changed && !uncertain && (
-            <p role="alert" className="cd-declare__note">
-              This challenge just changed. Close this, refresh the page and try again.
-            </p>
+            <Notice role="alert" icon={RefreshCw} title="This challenge just changed">
+              Close this, refresh the page and try again.
+            </Notice>
           )}
           {uncertain && (
-            <p role="status" className="cd-declare__note">
-              We couldn’t confirm it was saved. Keep this open and press Try again — it won’t be
-              counted twice.
-            </p>
+            <Notice role="status" icon={CloudOff} title="Not sure it was saved">
+              Keep this open and press Try again — it won’t be counted twice.
+            </Notice>
           )}
           <div className="cd-declare__actions">
             <Button tone="secondary" disabled={locked} onClick={onDismiss}>
