@@ -6,7 +6,7 @@ import {
 } from '@/features/overlay-display/index';
 import type { DemoChallenge, DemoFunding } from '@/features/landing/index';
 import { createInkSpread, type InkSpread } from '@/motion/ink-spread';
-import { animateQr, pulseFunding, revealOverlayText, tiltOnPointer } from '@/motion/landing-demo';
+import { animateQr, pulseFunding, revealOverlayText } from '@/motion/landing-demo';
 import { useMotionPreference } from '@/motion/use-motion-preference';
 
 const layout = { position: 'top_left', marginX: 0, marginY: 0 } as const;
@@ -15,7 +15,7 @@ const cardWidth = 960;
 /**
  * The landing's live overlay: the real Darve card fed by the landing's illustrative
  * stream. A new pick spreads its platform colour over the card like ink before the new
- * variant shows; tips pulse the amount; the card leans toward the pointer.
+ * variant shows; tips pulse the amount.
  */
 export function LandingOverlay({
   challenge,
@@ -71,7 +71,7 @@ export function LandingOverlay({
     let idle = 0;
     const build = () => {
       if (ink.current || !canvas.current) return;
-      ink.current = createInkSpread(canvas.current);
+      ink.current = createInkSpread(canvas.current, () => card.current);
       ink.current?.warm();
     };
     const seen = new IntersectionObserver(
@@ -100,15 +100,15 @@ export function LandingOverlay({
   // it is hidden, and it drains away. Quick re-picks retint the same run and the swap
   // always lands on the latest pick, so colour and card can never disagree.
   const latest = useRef(challenge);
-  const firstPick = useRef(true);
+  // Compared by name, not a first-run flag: effects may run twice for the same pick.
+  const picked = useRef(challenge.name);
   useEffect(() => {
     latest.current = challenge;
-    if (firstPick.current) {
-      firstPick.current = false;
-      return;
-    }
+    if (challenge.name === picked.current) return;
+    picked.current = challenge.name;
     if (reduced) return;
-    if (!ink.current && canvas.current) ink.current = createInkSpread(canvas.current);
+    if (!ink.current && canvas.current)
+      ink.current = createInkSpread(canvas.current, () => card.current);
     const spread = ink.current;
     if (!spread) {
       const frame = requestAnimationFrame(() => setShown(latest.current));
@@ -140,13 +140,6 @@ export function LandingOverlay({
     if (reduced || !element || !grew) return;
     return pulseFunding(element);
   }, [raised, current, reduced]);
-
-  useEffect(() => {
-    const element = host.current;
-    const area = element?.parentElement;
-    if (reduced || !element || !area) return;
-    return tiltOnPointer(element, area);
-  }, [reduced]);
 
   return (
     <div className="dv64-overlay-inline" ref={host} aria-hidden="true" inert>

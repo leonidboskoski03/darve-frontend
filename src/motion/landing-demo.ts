@@ -27,9 +27,11 @@ export function revealOverlayText(card: HTMLElement) {
     {
       yPercent: 0,
       clipPath: 'inset(0% 0% 0% 0%)',
-      duration: 0.75,
+      // Unhurried: it plays while the liquid drains off the card.
+      duration: 1.05,
+      delay: 0.2,
       ease: LANDING_EASE,
-      stagger: 0.055,
+      stagger: 0.085,
       clearProps: 'transform,clipPath',
     },
   );
@@ -71,17 +73,17 @@ export function animateQr(card: HTMLElement) {
     .fromTo(
       code,
       { clipPath: 'inset(0% 0% 100% 0%)', scale: 0.94 },
-      { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'sine.inOut' },
-      0.15,
+      { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'sine.inOut' },
+      0.45,
     )
     .fromTo(
       line,
       { top: '0%', autoAlpha: 1 },
-      { top: '100%', duration: 0.9, ease: 'sine.inOut' },
-      0.15,
+      { top: '100%', duration: 1.2, ease: 'sine.inOut' },
+      0.45,
     )
-    .to(line, { autoAlpha: 0, duration: 0.25 }, 1.05)
-    .to(code, { scale: 1, duration: 0.6, ease: 'back.out(2)', clearProps: 'clipPath' }, 1);
+    .to(line, { autoAlpha: 0, duration: 0.3 }, 1.65)
+    .to(code, { scale: 1, duration: 0.7, ease: 'back.out(1.6)', clearProps: 'clipPath' }, 1.55);
   const idle = gsap
     .timeline({ repeat: -1, repeatDelay: 4.2, delay: 3 })
     .fromTo(line, { top: '0%', autoAlpha: 0 }, { autoAlpha: 0.85, duration: 0.2 })
@@ -131,53 +133,5 @@ export function pulseFunding(card: HTMLElement) {
     );
   return () => {
     timeline.kill();
-  };
-}
-
-/**
- * The card leans a few degrees toward the pointer while it is over (or near) the card,
- * with a faint glare following it, and settles back when the pointer leaves.
- */
-export function tiltOnPointer(card: HTMLElement, area: HTMLElement) {
-  gsap.set(card, { transformPerspective: 1100, transformOrigin: '50% 50%' });
-  const rotateX = gsap.quickTo(card, 'rotationX', { duration: 0.7, ease: 'power3.out' });
-  const rotateY = gsap.quickTo(card, 'rotationY', { duration: 0.7, ease: 'power3.out' });
-  const glare = gsap.quickTo(card, '--dv64-glare', { duration: 0.5, ease: 'power2.out' });
-  const MAX = 5;
-  const NEAR = 40;
-
-  const onMove = (event: PointerEvent) => {
-    const box = card.getBoundingClientRect();
-    const inside =
-      event.clientX > box.left - NEAR &&
-      event.clientX < box.right + NEAR &&
-      event.clientY > box.top - NEAR &&
-      event.clientY < box.bottom + NEAR;
-    if (!inside) {
-      rotateX(0);
-      rotateY(0);
-      glare(0);
-      return;
-    }
-    const nx = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1));
-    const ny = Math.max(-1, Math.min(1, ((event.clientY - box.top) / box.height) * 2 - 1));
-    rotateY(nx * MAX);
-    rotateX(-ny * MAX * 0.8);
-    card.style.setProperty('--dv64-glare-x', `${((nx + 1) / 2) * 100}%`);
-    card.style.setProperty('--dv64-glare-y', `${((ny + 1) / 2) * 100}%`);
-    glare(1);
-  };
-  const onLeave = () => {
-    rotateX(0);
-    rotateY(0);
-    glare(0);
-  };
-  area.addEventListener('pointermove', onMove);
-  area.addEventListener('pointerleave', onLeave);
-  return () => {
-    area.removeEventListener('pointermove', onMove);
-    area.removeEventListener('pointerleave', onLeave);
-    gsap.killTweensOf(card);
-    gsap.set(card, { clearProps: 'transform,--dv64-glare' });
   };
 }

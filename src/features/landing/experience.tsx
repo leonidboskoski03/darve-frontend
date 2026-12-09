@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { useMotionPreference } from '@/motion/use-motion-preference';
 import { HoverGrid } from './hover-grid';
+import { SlotNumber } from './slot-number';
 import './experience.css';
 
 const CHALLENGES = [
@@ -220,125 +221,162 @@ export function Experience({
       style={{ '--dv64-accent': selected.accent } as CSSProperties}
     >
       <HoverGrid accent={selected.accent} />
-      <p className="experience-kicker landing-micro">Action</p>
-      <h2 id="experience-title">
-        THE NEXT MOMENT
-        <br />
-        IS <em>UNWRITTEN.</em>
-      </h2>
-
-      <div className="experience-body">
-        <div className="experience-challenges">
-          <p className="experience-hint landing-micro">Pick one and watch your stream react</p>
-          {CHALLENGES.map((challenge, index) => {
-            const active = index === activeChallenge;
-            const shownRaised = active ? raised : challenge.raised;
-            const left = active ? funding.seconds : challenge.seconds;
-            return (
-              <button
-                key={challenge.name}
-                className={`challenge${active ? ' active' : ''}`}
-                type="button"
-                aria-pressed={active}
-                aria-label={`Select challenge: ${challenge.name}`}
-                onClick={() => pick(index)}
-              >
-                <span className="num landing-micro">{String(index + 1).padStart(2, '0')}</span>
-                <span className="challenge__body">
-                  <span className="name">{challenge.name}</span>
-                  <span className="challenge__meta" aria-hidden="true">
-                    <span className="challenge__bar">
-                      <i style={{ width: `${(shownRaised / challenge.goal) * 100}%` }} />
-                    </span>
-                    <span>
-                      €{shownRaised} / €{challenge.goal}
-                    </span>
-                    <span>{String(Math.ceil(left / 60)).padStart(2, '0')} MIN LEFT</span>
-                  </span>
-                </span>
-                <span className="challenge__action" aria-hidden="true">
-                  {active ? 'Selected' : 'Select'}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="dv64-experience-demo">
-          <div className="dv64-demo-stage" data-platform={selected.platform}>
-            <div className="dv64-stream-top">
-              <span>
-                <i /> LIVE ON <b className="dv64-platform">{selected.platformName}</b>
-              </span>
-              <span className="dv64-viewers" aria-hidden="true">
-                <b>{viewers.toLocaleString('en-US')}</b> watching
-              </span>
-            </div>
-            <div className="dv64-game-scene">
-              <div className="dv64-scene-grid" />
-            </div>
-
-            {/* Illustrative stream chrome: a chat that never loops, the flow, tip toasts. */}
-            <div className="dv64-chat" aria-hidden="true">
-              <span className="dv64-chat__title">Stream chat</span>
-              <div className="dv64-chat__feed">
-                {feed.map((line) => (
-                  <p className="dv64-chat__line" key={line.id}>
-                    <b>{line.user}</b> {line.text}
-                    {line.tip ? <em>+€{line.tip}</em> : null}
-                  </p>
-                ))}
-              </div>
-            </div>
-
-            <ol className="dv64-flow" aria-hidden="true" data-funded={funded ? '' : undefined}>
-              {FLOW.map((step, index) => (
-                <li key={step} style={{ animationDelay: `${index * 0.45}s` }}>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  {step}
-                  {index === 1 ? <small key={selected.name}>{selected.name}</small> : null}
-                </li>
-              ))}
-            </ol>
-
-            <div className="dv64-tips" aria-hidden="true">
-              {toast ? (
-                <span className="dv64-tip" key={toast.id}>
-                  <b>+€{toast.amount}</b> {toast.user} funded it
-                </span>
-              ) : null}
-              {funded ? (
-                <span className="dv64-tip dv64-tip--goal" key="goal">
-                  Goal reached · going live
-                </span>
-              ) : null}
-            </div>
-
-            <span className="dv64-picked" aria-hidden="true" key={`picked-${selected.name}`}>
-              Now live on {selected.platformName}
-            </span>
-
-            <OverlayDemo challenge={selected} funding={funding} />
-            <div className="dv64-overlay-mock">
-              <div className="dv64-overlay-mock__top">
-                <span className="dv64-overlay-mock__brand">DARVE</span>
-                <span className="dv64-overlay-mock__time">
-                  {String(Math.ceil(funding.seconds / 60)).padStart(2, '0')} MIN LEFT
-                </span>
-              </div>
-              <p className="dv64-overlay-mock__title">{selected.name}</p>
-              <div className="dv64-overlay-mock__bar" aria-hidden="true">
-                <span style={{ width: `${(raised / selected.goal) * 100}%` }} />
-              </div>
-              <div className="dv64-overlay-mock__meta">
+      {/* The opening: the headline holds mid-screen while a ring is drawn round "written". */}
+      <div className="dv65-intro">
+        <div className="dv65-intro__stage">
+          <div className="dv65-intro__content">
+            <p className="dv65-intro__label landing-micro">Action</p>
+            <h2 id="experience-title" className="dv65-headline">
+              <span className="dv65-line">
+                <span>THE NEXT MOMENT</span>
+              </span>{' '}
+              <span className="dv65-line">
                 <span>
-                  €{raised} / €{selected.goal}
+                  IS{' '}
+                  <em>
+                    UN
+                    <span className="dv65-circled">
+                      WRITTEN
+                      <svg
+                        className="dv65-ellipse"
+                        viewBox="0 0 400 140"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M62 112C20 96 14 52 70 32C130 10 280 6 345 26C392 40 396 86 350 108C300 130 150 134 80 116C40 106 30 80 60 60C80 46 120 36 152 30"
+                          pathLength={1}
+                        />
+                      </svg>
+                    </span>
+                    .
+                  </em>
                 </span>
-                <span>{Math.round((raised / selected.goal) * 100)}%</span>
+              </span>
+            </h2>
+            <p className="dv65-intro__label dv65-intro__cue landing-micro" aria-hidden="true">
+              Scroll to write it
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="dv65-reveal">
+        <div className="dv65-reveal__inner">
+          <header className="dv65-reveal__head">
+            <p className="landing-micro">Live demo</p>
+            <h3>Choose a challenge. See it land on stream.</h3>
+          </header>
+          <div className="experience-body">
+            <div className="experience-challenges">
+              {CHALLENGES.map((challenge, index) => {
+                const active = index === activeChallenge;
+                const shownRaised = active ? raised : challenge.raised;
+                return (
+                  <button
+                    key={challenge.name}
+                    className={`challenge${active ? ' active' : ''}`}
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={`Select challenge: ${challenge.name}`}
+                    onClick={() => pick(index)}
+                  >
+                    <span className="num landing-micro">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="challenge__body">
+                      <span className="name">{challenge.name}</span>
+                      <span className="challenge__meta" aria-hidden="true">
+                        <span className="challenge__bar">
+                          <i style={{ width: `${(shownRaised / challenge.goal) * 100}%` }} />
+                        </span>
+                      </span>
+                    </span>
+                    <span className="challenge__action" aria-hidden="true">
+                      {active ? 'Selected' : 'Select'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="dv64-experience-demo">
+              <div className="dv64-demo-stage" data-platform={selected.platform}>
+                <div className="dv64-stream-top">
+                  <span>
+                    <i /> LIVE ON <b className="dv64-platform">{selected.platformName}</b>
+                  </span>
+                  <span className="dv64-viewers" aria-hidden="true">
+                    <SlotNumber value={viewers} /> watching
+                  </span>
+                </div>
+                <div className="dv64-game-scene">
+                  <div className="dv64-scene-grid" />
+                </div>
+
+                {/* Illustrative stream chrome: a chat that never loops, the flow, tip toasts. */}
+                <div className="dv64-chat" aria-hidden="true">
+                  <span className="dv64-chat__title">Stream chat</span>
+                  <div className="dv64-chat__feed">
+                    {feed.map((line) => (
+                      <p className="dv64-chat__line" key={line.id}>
+                        <b>{line.user}</b> {line.text}
+                        {line.tip ? <em>+€{line.tip}</em> : null}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+
+                <ol className="dv64-flow" aria-hidden="true" data-funded={funded ? '' : undefined}>
+                  {FLOW.map((step, index) => (
+                    <li key={step} style={{ animationDelay: `${index * 0.45}s` }}>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      {step}
+                      {index === 1 ? <small key={selected.name}>{selected.name}</small> : null}
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="dv64-tips" aria-hidden="true">
+                  {toast ? (
+                    <span className="dv64-tip" key={toast.id}>
+                      <b>+€{toast.amount}</b> {toast.user} funded it
+                    </span>
+                  ) : null}
+                  {funded ? (
+                    <span className="dv64-tip dv64-tip--goal" key="goal">
+                      Goal reached · going live
+                    </span>
+                  ) : null}
+                </div>
+
+                <span className="dv64-picked" aria-hidden="true" key={`picked-${selected.name}`}>
+                  Now live on {selected.platformName}
+                </span>
+
+                <OverlayDemo challenge={selected} funding={funding} />
+                <div className="dv64-overlay-mock">
+                  <div className="dv64-overlay-mock__top">
+                    <span className="dv64-overlay-mock__brand">DARVE</span>
+                    <span className="dv64-overlay-mock__time">
+                      {String(Math.ceil(funding.seconds / 60)).padStart(2, '0')} MIN LEFT
+                    </span>
+                  </div>
+                  <p className="dv64-overlay-mock__title">{selected.name}</p>
+                  <div className="dv64-overlay-mock__bar" aria-hidden="true">
+                    <span style={{ width: `${(raised / selected.goal) * 100}%` }} />
+                  </div>
+                  <div className="dv64-overlay-mock__meta">
+                    <span>
+                      €{raised} / €{selected.goal}
+                    </span>
+                    <span>{Math.round((raised / selected.goal) * 100)}%</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
+        <canvas className="dv65-curtain" aria-hidden="true" />
       </div>
     </section>
   );

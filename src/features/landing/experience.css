@@ -9,28 +9,6 @@
   color: #fff;
 }
 
-.experience-kicker {
-  display: none;
-  margin: 0 0 10px;
-  color: #a00070;
-}
-
-.experience > h2 {
-  margin: 0 0 65px;
-  max-width: 1150px;
-  font-family: var(--landing-font);
-  font-size: clamp(48px, 9vw, 140px);
-  font-weight: 500;
-  letter-spacing: -0.09em;
-  line-height: 0.9;
-}
-
-.experience > h2 em {
-  font-style: normal;
-  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
-  color: #d24aa0;
-}
-
 .experience-challenges {
   display: contents;
 }
@@ -271,11 +249,6 @@
   .experience {
     padding: 8vh var(--page-gutter);
   }
-
-  .experience > h2 {
-    margin-bottom: 48px;
-    font-size: clamp(42px, 8.5vw, 110px);
-  }
 }
 
 .dv64-demo-foot {
@@ -329,11 +302,6 @@
     padding: 48px var(--page-gutter) 40px;
   }
 
-  .experience > h2 {
-    margin-bottom: 24px;
-    font-size: clamp(36px, 11vw, 64px);
-  }
-
   .experience .challenge {
     grid-template-columns: 28px 1fr;
     gap: 8px 12px;
@@ -384,25 +352,12 @@
 @media (max-width: 560px) {
   /* Apple / product-site mobile: short label, visual first, compact list. */
   .experience {
+    padding: 0 var(--page-gutter) 24px;
+  }
+
+  .dv65-reveal__inner {
     display: flex;
     flex-direction: column;
-    padding: 28px var(--page-gutter) 24px;
-  }
-
-  .experience .experience-kicker {
-    display: block;
-    order: 1;
-    margin: 0 0 12px;
-    color: #a00070;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-align: center;
-  }
-
-  .experience > h2 {
-    display: none;
   }
 
   .dv64-experience-demo {
@@ -878,10 +833,6 @@
 
 /* Desktop: picks on the left, the stream beside them so every click is seen. */
 @media (min-width: 1100px) {
-  .experience > h2 {
-    margin-bottom: 48px;
-  }
-
   .experience-body {
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
@@ -921,8 +872,6 @@
   }
 
   .dv64-experience-demo {
-    position: sticky;
-    top: 12vh;
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
@@ -1114,22 +1063,6 @@
   pointer-events: none;
 }
 
-/* A faint glare that follows the pointer while the card leans toward it. */
-.dv64-overlay-inline::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: 1.6% / 6.4%;
-  background: radial-gradient(
-    circle at var(--dv64-glare-x, 50%) var(--dv64-glare-y, 50%),
-    rgb(255 255 255 / 12%),
-    transparent 45%
-  );
-  opacity: var(--dv64-glare, 0);
-  pointer-events: none;
-}
-
 /* QR scan line drawn by the motion adapter. */
 .dv64-qr-scan {
   position: absolute;
@@ -1171,5 +1104,272 @@
   .dv64-chat__line,
   .dv64-tip--goal {
     animation: none;
+  }
+}
+
+/* ── Round 6: staged intro, curtain reveal, full-height picks, slot counter ── */
+
+.experience {
+  padding-top: 0;
+}
+
+/* The opening headline, centred on the screen. */
+.dv65-intro__stage {
+  display: grid;
+  place-items: center;
+  min-height: 78vh;
+  padding: 10vh 0;
+}
+
+.dv65-intro__content {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 3vh, 34px);
+  text-align: center;
+  transform-origin: 50% 50%;
+}
+
+.dv65-intro__label {
+  margin: 0;
+  color: #d655a6;
+}
+
+.dv65-intro__cue {
+  color: #8d8590;
+}
+
+.dv65-headline {
+  margin: 0;
+  font-family: var(--landing-font);
+  font-size: clamp(46px, 10vw, 168px);
+  font-weight: 500;
+  letter-spacing: -0.09em;
+  line-height: 0.92;
+}
+
+.dv65-line {
+  display: block;
+  padding-bottom: 0.04em;
+}
+
+.dv65-line > span {
+  display: inline-block;
+}
+
+.dv65-headline em {
+  font-style: normal;
+  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
+  color: #d24aa0;
+}
+
+/* The hand-drawn ring round "written". */
+.dv65-circled {
+  position: relative;
+  display: inline-block;
+}
+
+.dv65-ellipse {
+  position: absolute;
+  inset: -38% -9% -26% -7%;
+  width: 116%;
+  height: 164%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dv65-ellipse path {
+  fill: none;
+  stroke: #d24aa0;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* Staged (motion on): the headline holds mid-screen while the demo rises over it. */
+.experience[data-staged] {
+  --dv65-hold: 110vh;
+}
+
+.experience[data-staged] .dv65-intro {
+  height: calc(100vh + var(--dv65-hold));
+}
+
+.experience[data-staged] .dv65-intro__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+}
+
+.experience[data-staged] .dv65-line {
+  overflow: hidden;
+}
+
+.experience[data-staged] .dv65-reveal {
+  margin-top: calc(var(--dv65-hold) * -0.5);
+}
+
+.dv65-reveal {
+  position: relative;
+  z-index: 1;
+}
+
+.dv65-curtain {
+  position: absolute;
+  /* Full section width, so its sides never show as a seam. */
+  inset: -2px calc(-1 * var(--page-gutter)) 0;
+  width: calc(100% + 2 * var(--page-gutter));
+  z-index: 5;
+  display: none;
+  height: calc(100% + 2px);
+  pointer-events: none;
+}
+
+.experience[data-staged] .dv65-curtain {
+  display: block;
+}
+
+/* The small heading of the revealed demo. */
+.dv65-reveal__head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: clamp(22px, 3.5vh, 36px);
+}
+
+.dv65-reveal__head .landing-micro {
+  margin: 0;
+  color: #d655a6;
+}
+
+.dv65-reveal__head h3 {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--landing-font);
+  font-size: clamp(24px, 2.8vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+
+/* Picks are always cards, not just on hover; the picked one takes the platform colour. */
+.experience .challenge {
+  border: 1px solid #23262d;
+  background: #15181d;
+}
+
+.experience .challenge + .challenge {
+  margin-top: 10px;
+}
+
+.experience .challenge:hover {
+  background: #1b1f26;
+}
+
+.experience .challenge.active {
+  border-color: color-mix(in srgb, var(--dv64-accent) 45%, #23262d);
+  background: color-mix(in srgb, var(--dv64-accent) 12%, #15181d);
+}
+
+.experience .challenge,
+.experience .challenge:hover,
+.experience .challenge.active {
+  padding-left: 18px;
+}
+
+@media (min-width: 1100px) {
+  .experience-body {
+    align-items: stretch;
+  }
+
+  /* The three picks share the full height of the stream beside them. */
+  .experience-challenges {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .experience .challenge {
+    flex: 1;
+    padding: 22px 20px;
+  }
+
+  .experience .challenge + .challenge {
+    margin-top: 0;
+  }
+
+  .experience .challenge .name {
+    font-size: clamp(22px, 2.2vw, 34px);
+  }
+}
+
+@media (max-width: 720px) {
+  .experience[data-staged] {
+    --dv65-hold: 70vh;
+  }
+
+  .experience .challenge,
+  .experience .challenge:hover,
+  .experience .challenge.active {
+    padding: 14px 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .experience-challenges {
+    border: 0;
+    background: transparent;
+  }
+
+  .experience .challenge {
+    border: 1px solid #23262d;
+    border-radius: 12px;
+  }
+
+  .experience .challenge:first-child {
+    border-top: 1px solid #23262d;
+  }
+
+  .dv65-reveal__head {
+    order: 0;
+    text-align: center;
+    justify-items: center;
+  }
+}
+
+/* Slot-machine digits for the viewer count. */
+.dv65-slot {
+  display: inline-flex;
+  color: #efe8ef;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+
+.dv65-slot__cell {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+  line-height: 1.2em;
+}
+
+.dv65-slot__reel {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.9s cubic-bezier(0.2, 0.85, 0.25, 1.12);
+}
+
+.dv65-slot__reel > span,
+.dv65-slot__sep {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv65-slot__reel {
+    transition: none;
   }
 }

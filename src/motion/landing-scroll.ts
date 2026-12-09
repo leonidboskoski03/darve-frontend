@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useMotionPreference } from './use-motion-preference';
 import { buildHowItWorks } from './landing-hiw';
+import { buildExperienceIntro } from './landing-intro';
 import { LANDING_EASE, maskRevealLines, maskRevealWords } from './landing-text';
 import 'lenis/dist/lenis.css';
 
@@ -63,6 +64,7 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
     gsap.ticker.add(ticker);
 
     let restoreHowItWorks = () => {};
+    let restoreIntro = () => {};
     const disposers: Array<() => void> = [];
     const ctx = gsap.context(() => {
       const mobile = window.matchMedia('(max-width: 52rem)').matches;
@@ -118,6 +120,7 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       }
 
       restoreHowItWorks = buildHowItWorks(root, mobile);
+      restoreIntro = buildExperienceIntro(root, mobile);
 
       // Streamers — masked line reveal, same move as the How It Works headings.
       const streamersTitle = root.querySelector<HTMLElement>('.dv62-voices-head h2');
@@ -353,6 +356,7 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       window.clearTimeout(bootRefresh);
       ctx.revert();
       restoreHowItWorks();
+      restoreIntro();
       disposers.forEach((dispose) => dispose());
       gsap.ticker.remove(ticker);
       lenis.destroy();
