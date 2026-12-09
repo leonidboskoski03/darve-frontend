@@ -52,7 +52,12 @@ function closesAt(challenge: ChallengeDto) {
 }
 
 /** Picked → goal reached → funding closed → completed on stream, with real timestamps. */
-export function challengeJourney(challenge: ChallengeDto, serverTime: string): JourneyStep[] {
+export function challengeJourney(
+  challenge: ChallengeDto,
+  serverTime: string,
+  /** The stream it must be completed on has ended, so completion can no longer happen. */
+  streamEnded = false,
+): JourneyStep[] {
   const end = closesAt(challenge);
   const closed = challenge.funding.state !== 'pending' || Date.parse(end) <= Date.parse(serverTime);
   const goalAt = challenge.funding.goalReachedAt;
@@ -74,9 +79,19 @@ export function challengeJourney(challenge: ChallengeDto, serverTime: string): J
     },
     {
       key: 'completed',
-      label: missed ? 'Not performed' : 'Completed on stream',
+      label: missed
+        ? 'Not performed'
+        : !declaredAt && streamEnded
+          ? 'Stream ended first'
+          : 'Completed on stream',
       at: declaredAt,
-      state: declaredAt ? 'done' : missed ? 'missed' : goalAt ? 'current' : 'upcoming',
+      state: declaredAt
+        ? 'done'
+        : missed || streamEnded
+          ? 'missed'
+          : goalAt
+            ? 'current'
+            : 'upcoming',
     },
   ];
 }

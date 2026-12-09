@@ -61,11 +61,13 @@ export function GoalRing({ percent, tone }: { percent: number; tone: ChallengeTo
 export function Journey({
   challenge,
   serverTime,
+  streamEnded = false,
 }: {
   challenge: ChallengeDto;
   serverTime: string;
+  streamEnded?: boolean;
 }) {
-  const steps = challengeJourney(challenge, serverTime);
+  const steps = challengeJourney(challenge, serverTime, streamEnded);
   return (
     <ol className="cd-journey" aria-label="Challenge timeline">
       {steps.map((step) => (

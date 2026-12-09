@@ -619,6 +619,18 @@ export function designPreview(origin: string): Plugin {
       const fromDate = url.searchParams.get('fromDate');
       const throughDate = url.searchParams.get('throughDate');
       if (fromDate && throughDate) Object.assign(summary.period, { fromDate, throughDate });
+      // Preview: past challenges' streams have ended; the live challenge's stream is not yet known.
+      const broadcastId = url.searchParams.get('broadcastId');
+      if (broadcastId) {
+        const ended = preview.liveChallenge?.stream.broadcastId !== broadcastId;
+        Object.assign(summary.currentStream, {
+          selection: 'selected',
+          broadcastId,
+          provider: 'TWITCH',
+          state: ended ? 'offline' : 'unavailable',
+          reason: ended ? 'offline' : 'observation_unavailable',
+        });
+      }
       // Design preview: human-scale tip totals (minor units → exactly 2 decimals).
       summary.history.contributionsByCurrency = [
         {

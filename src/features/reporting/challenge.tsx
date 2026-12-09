@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, PartyPopper } from 'lucide-react';
+import { ArrowLeft, PartyPopper, RadioTower } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
@@ -29,6 +29,7 @@ import {
   MoneyBreakdown,
 } from './challenge-insights';
 import { fundedPercent } from './dashboard-model';
+import { useStreamEnded } from './stream-state';
 import { localTime } from '@/shared/creator-time';
 import './challenge.css';
 import './reporting.css';
@@ -97,6 +98,7 @@ export function ChallengeDetail({
       void snapshot.scope.queryClient.invalidateQueries({ queryKey: snapshot.scope.key(prefix) });
   };
   const tone = value ? challengeTone(value) : 'pending';
+  const streamEnded = useStreamEnded(session, snapshot.scope, value);
   const actions = value ? challengeActions(tone, publicPaymentLink(value) !== null) : [];
   const percent = value
     ? value.funding.state === 'funded'
@@ -170,7 +172,16 @@ export function ChallengeDetail({
             </div>
           </header>
 
-          {actions.includes('declare') && canDeclare(value) && !recorded ? (
+          {actions.includes('declare') && canDeclare(value) && !recorded && streamEnded ? (
+            <div className="cd-cta cd-cta--ended" role="note">
+              <RadioTower size={22} aria-hidden="true" />
+              <p>
+                <strong>This stream has ended.</strong> A challenge can only be marked as completed
+                live, on the stream it was picked on.
+              </p>
+            </div>
+          ) : null}
+          {actions.includes('declare') && canDeclare(value) && !recorded && !streamEnded ? (
             <div className="cd-cta">
               <PartyPopper size={22} aria-hidden="true" />
               <p>
@@ -214,7 +225,11 @@ export function ChallengeDetail({
 
           <section className="cd-panel" aria-labelledby="cd-journey-title">
             <h2 id="cd-journey-title">Timeline</h2>
-            <Journey challenge={value} serverTime={query.data!.serverTime} />
+            <Journey
+              challenge={value}
+              serverTime={query.data!.serverTime}
+              streamEnded={streamEnded}
+            />
           </section>
 
           <div className="cd-grid">

@@ -676,3 +676,9 @@
     opacity: 0.6;
   }
 }
+
+.cd-cta--ended {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: #8f8f98;
+}
