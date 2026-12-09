@@ -1,2 +1,2 @@
 export { Landing } from './landing';
-export type { DemoChallenge } from './experience';
+export type { DemoChallenge, DemoFunding } from './experience';

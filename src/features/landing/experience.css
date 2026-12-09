@@ -646,21 +646,18 @@
 }
 
 .dv64-chat__feed {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: hidden;
   mask-image: linear-gradient(transparent, #000 22%, #000 85%, transparent);
 }
 
-.dv64-chat__roll {
-  animation: dv64-chat-roll 16s linear infinite;
-  animation-play-state: paused;
-}
-
-.experience.is-demo-live .dv64-chat__roll {
-  animation-play-state: running;
-}
-
 .dv64-chat__line {
-  margin: 0 0 8px;
+  flex: none;
+  margin: 0;
+  padding-bottom: 8px;
+  animation: dv64-chat-in 0.55s var(--ease-quad-out) both;
   color: #cfc4d0;
   font-size: 12px;
   line-height: 1.4;
@@ -681,9 +678,19 @@
   font-weight: 600;
 }
 
-@keyframes dv64-chat-roll {
+/* A new line opens its own room, so the lines above glide up instead of jumping. */
+@keyframes dv64-chat-in {
+  from {
+    max-height: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    translate: 0 8px;
+  }
   to {
-    translate: 0 -50%;
+    max-height: 4.5em;
+    padding-bottom: 8px;
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
@@ -827,13 +834,15 @@
   background: rgb(18 20 25 / 88%);
   color: #cfc4d0;
   font-size: 12px;
-  opacity: 0;
-  animation: dv64-tip 4.8s var(--ease-quad-out) infinite both;
-  animation-play-state: paused;
+  animation: dv64-tip 2.8s var(--ease-quad-out) both;
 }
 
-.experience.is-demo-live .dv64-tip {
-  animation-play-state: running;
+.dv64-tip--goal {
+  border-color: color-mix(in srgb, var(--dv64-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--dv64-accent) 30%, #12151a);
+  color: #fff;
+  font-weight: 700;
+  animation: dv64-goal 0.6s var(--ease-quad-out) both;
 }
 
 .dv64-tip b {
@@ -844,19 +853,26 @@
   0% {
     opacity: 0;
     transform: translateY(12px) scale(0.95);
-    filter: blur(5px);
   }
-  9%,
-  27% {
+  14%,
+  78% {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
-  34%,
   100% {
     opacity: 0;
     transform: translateY(-8px);
-    filter: blur(3px);
+  }
+}
+
+@keyframes dv64-goal {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -947,7 +963,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dv64-chat__roll,
   .dv64-flow li,
   .dv64-tip,
   .dv64-picked {
@@ -964,29 +979,6 @@
 }
 
 /* ── Platform tones: every pick restyles the stream around its platform's colours ── */
-
-@property --dv64-accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #a00070;
-}
-
-.dv64-demo-stage {
-  --dv64-accent: #a00070;
-  transition: --dv64-accent 0.9s var(--ease-quad-in-out);
-}
-
-.dv64-demo-stage[data-platform='twitch'] {
-  --dv64-accent: #9146ff;
-}
-
-.dv64-demo-stage[data-platform='youtube'] {
-  --dv64-accent: #ff2e3f;
-}
-
-.dv64-demo-stage[data-platform='kick'] {
-  --dv64-accent: #53fc18;
-}
 
 /* The ambient light of the "stream" takes the platform's colour. */
 .dv64-demo-stage::after {
@@ -1005,7 +997,6 @@
       color-mix(in srgb, var(--dv64-accent) 12%, transparent),
       transparent 55%
     );
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 
@@ -1076,28 +1067,6 @@
   }
 }
 
-/* The new overlay variant wipes in from the left with a soft light edge. */
-.dv64-overlay-inline__card {
-  animation: dv64-overlay-in 0.9s var(--ease-quad-out) both;
-}
-
-@keyframes dv64-overlay-in {
-  from {
-    opacity: 0;
-    filter: blur(8px) brightness(1.6);
-    clip-path: inset(0 100% 0 0 round 14px);
-  }
-  60% {
-    opacity: 1;
-    filter: blur(0) brightness(1.15);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0) brightness(1);
-    clip-path: inset(0 0 0 0 round 14px);
-  }
-}
-
 .dv64-overlay-inline {
   z-index: 3;
 }
@@ -1107,8 +1076,95 @@
     transition: none;
   }
 
-  .dv64-overlay-inline__card,
   .dv64-flow li small {
+    animation: none;
+  }
+}
+
+/* Funded: step 3 is done, step 4 takes the light. */
+.dv64-flow[data-funded] li:nth-child(3) {
+  background: rgb(12 13 17 / 62%);
+  box-shadow: none;
+}
+
+.dv64-flow[data-funded] li:nth-child(4) {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--dv64-accent) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dv64-accent) 26%, transparent),
+    rgb(12 13 17 / 62%)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+}
+
+.dv64-flow[data-funded] li:nth-child(4) span {
+  color: color-mix(in srgb, var(--dv64-accent) 60%, #f3d7ea);
+}
+
+/* The ink layer sits exactly over the card, clipped to its corners. */
+.dv64-ink {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.6% / 6.4%;
+  pointer-events: none;
+}
+
+/* A faint glare that follows the pointer while the card leans toward it. */
+.dv64-overlay-inline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 1.6% / 6.4%;
+  background: radial-gradient(
+    circle at var(--dv64-glare-x, 50%) var(--dv64-glare-y, 50%),
+    rgb(255 255 255 / 12%),
+    transparent 45%
+  );
+  opacity: var(--dv64-glare, 0);
+  pointer-events: none;
+}
+
+/* QR scan line drawn by the motion adapter. */
+.dv64-qr-scan {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dv64-qr-scan > b {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dv64-accent) 75%, #fff);
+  box-shadow:
+    0 0 10px 2px color-mix(in srgb, var(--dv64-accent) 70%, transparent),
+    0 -18px 26px color-mix(in srgb, var(--dv64-accent) 22%, transparent);
+  opacity: 0;
+}
+
+/* The hover grid paints under everything in the section, above its background. */
+.dv64-hover-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv64-chat__line,
+  .dv64-tip--goal {
     animation: none;
   }
 }

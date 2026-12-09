@@ -501,21 +501,45 @@ function fundScene(scene: HTMLElement, build: Build) {
   );
   tl.to(card, { rotation: 0.4, ease: settle(), duration: 0.8 }, 1);
   arrive(build, all('bit'), 0.5, { stagger: 0.12 });
+  // The code draws itself: finder squares land first, then the modules ripple in
+  // diagonally from the top-left, and a scan line sweeps it once it is whole.
+  arrive(
+    build,
+    all('qr-finder'),
+    0.9,
+    { scale: 1, duration: 0.5, stagger: 0.12 },
+    { scale: 0.4, y: 0 },
+  );
   const cells = all('qr-cell');
   if (cells.length) {
     tl.fromTo(
       cells,
-      { scale: 0, autoAlpha: 0 },
+      { scale: 0.2, autoAlpha: 0 },
       {
         scale: 1,
         autoAlpha: 1,
-        duration: 0.35,
+        duration: 0.3,
         ease: LANDING_EASE,
-        stagger: { each: 0.012, from: 'random' },
+        stagger: (_index: number, target: Element) =>
+          Number((target as HTMLElement).dataset.d ?? 0) * 0.028,
       },
-      1,
+      1.2,
     );
   }
+  const scan = one('qr-scan');
+  if (scan)
+    tl.fromTo(
+      scan,
+      { yPercent: -100, autoAlpha: 0 },
+      {
+        keyframes: [
+          { autoAlpha: 1, duration: 0.15 },
+          { yPercent: 460, duration: 0.9, ease: LANDING_EASE_IN_OUT },
+          { autoAlpha: 0, duration: 0.2 },
+        ],
+      },
+      2.6,
+    );
   counter(
     build,
     one('clock'),
@@ -695,18 +719,20 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
 
   const heading = root.querySelector('.dv63-heading h2');
   if (heading)
-    restore.push(maskRevealLines(heading, { trigger: heading, start: 'top 85%', stagger: 0.12 }));
+    restore.push(
+      maskRevealLines(heading, { trigger: heading, start: 'top 85%', stagger: 0.12, once: true }),
+    );
 
   /*
    * Soft glide instead of a hard pin: as a step reaches the middle of the screen it eases
-   * down to about a quarter of the scroll speed, lingers while its scene builds, then eases
-   * back up. A sine-shaped counter-offset does it, with matching room below each step, so
-   * there is no moment where the page suddenly sticks or lets go.
+   * down to a fraction of the scroll speed, lingers while its scene builds, then eases back
+   * up. A sine-shaped counter-offset does it, with matching room below each step, so there
+   * is no moment where the page suddenly sticks or lets go. Busier steps linger longer.
    */
-  const lift = () => window.innerHeight * (mobile ? 0.6 : 0.85);
-  const span = () => window.innerHeight + lift();
+  const LINGER: Record<string, number> = { collect: 1, review: 1.1, configure: 1.55, fund: 1.6 };
+  const vh = () => window.innerHeight;
   const glideEase = gsap.parseEase('sine.inOut');
-  // The dot meets the line's tip 30% into the glide; the copy rises at that moment too.
+  // The first dot meets the line's tip 30% into its glide; that point is the line's focus.
   const HIT = 0.3;
 
   const items = Array.from(root.querySelectorAll<HTMLElement>('.dv63-item'));
@@ -715,36 +741,53 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
       item.querySelector<HTMLElement>('.dv63-marker'),
       item.querySelector<HTMLElement>('.dv63-copy h3'),
     ].find((element) => element && element.offsetHeight > 0);
+  const kindOf = (item: HTMLElement) => {
+    const scene = item.querySelector<HTMLElement>('.hs-scene');
+    const kind = scene ? [...scene.classList].find((name) => name.startsWith('hs-scene--')) : '';
+    return kind ? kind.replace('hs-scene--', '') : '';
+  };
+  const liftOf = (item: HTMLElement) => vh() * (mobile ? 0.6 : 0.85) * (LINGER[kindOf(item)] ?? 1);
+  const spanOf = (item: HTMLElement) => vh() + liftOf(item);
+  // A step's dot, relative to the step's centre, at glide progress t.
+  const dotAt = (item: HTMLElement, anchor: HTMLElement, t: number) => {
+    const lift = liftOf(item);
+    const center = vh() - t * spanOf(item) + lift * glideEase(t);
+    return center - item.offsetHeight / 2 + offsetWithin(anchor, item).y + anchor.offsetHeight / 2;
+  };
 
-  // Where the line's tip sits, as a share of the viewport: on desktop exactly where a
-  // gliding step's dot is at HIT; on phones (only the scene glides) a fixed 52%.
+  // Where the line's tip sits, in px: on desktop where the first gliding dot is at HIT; on
+  // phones (only the scene glides) a fixed 52% of the viewport.
+  let focusY = 0;
   const syncFocus = () => {
-    if (!section) return;
     const first = items[0];
     const anchor = first && anchorOf(first);
-    if (mobile || !first || !anchor) {
-      section.dataset.hiwFocus = '0.52';
-      return;
-    }
-    const vh = window.innerHeight;
-    const center = vh - HIT * span() + lift() * glideEase(HIT);
-    const dot =
-      center - first.offsetHeight / 2 + offsetWithin(anchor, first).y + anchor.offsetHeight / 2;
-    section.dataset.hiwFocus = String(Math.min(0.7, Math.max(0.25, dot / vh)));
+    focusY = mobile || !first || !anchor ? vh() * 0.52 : dotAt(first, anchor, HIT);
+    const share = Math.min(0.7, Math.max(0.25, focusY / vh()));
+    focusY = share * vh();
+    if (section) section.dataset.hiwFocus = String(share);
   };
-  ScrollTrigger.addEventListener('refresh', syncFocus);
+  // Glide progress at which a step's own dot reaches the focus (the dot falls monotonically).
+  const hitOf = (item: HTMLElement, anchor: HTMLElement) => {
+    let low = 0;
+    let high = 1;
+    for (let step = 0; step < 24; step += 1) {
+      const mid = (low + high) / 2;
+      if (dotAt(item, anchor, mid) > focusY) low = mid;
+      else high = mid;
+    }
+    return (low + high) / 2;
+  };
+  ScrollTrigger.addEventListener('refreshInit', syncFocus);
+  syncFocus();
   restore.push(() => {
-    ScrollTrigger.removeEventListener('refresh', syncFocus);
+    ScrollTrigger.removeEventListener('refreshInit', syncFocus);
     if (section) delete section.dataset.hiwFocus;
   });
 
   items.forEach((item) => {
     const stage = item.querySelector<HTMLElement>('.hiw-stage');
     const scene = stage?.querySelector<HTMLElement>('.hs-scene');
-    const kind = scene
-      ? [...scene.classList].find((name) => name.startsWith('hs-scene--'))
-      : undefined;
-    const builder = kind ? SCENES[kind.replace('hs-scene--', '')] : undefined;
+    const builder = SCENES[kindOf(item)];
     const copy = Array.from(item.querySelectorAll<HTMLElement>('[data-hiw="copy"]'));
     const anchor = anchorOf(item);
     if (!stage || !scene || !builder) return;
@@ -758,16 +801,16 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
       held,
       { y: 0 },
       {
-        y: () => lift(),
+        y: () => liftOf(item),
         ease: 'sine.inOut',
         scrollTrigger: {
           trigger: held,
           start: 'center bottom',
-          end: () => `+=${span()}`,
+          end: () => `+=${spanOf(item)}`,
           scrub: true,
           invalidateOnRefresh: true,
           onRefreshInit: () => {
-            held.style.marginBottom = `${lift()}px`;
+            held.style.marginBottom = `${liftOf(item)}px`;
           },
         },
       },
@@ -778,26 +821,50 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
       restore.push(
         maskRevealLines(copy, {
           trigger: anchor,
-          // Desktop: the moment the gliding dot meets the line's tip. Phones: the copy
-          // does not glide, so a plain viewport line works.
-          start: mobile ? 'center 52%' : () => glideStart() + span() * HIT,
+          // Desktop: the moment this step's gliding dot meets the line's tip. Phones: the
+          // copy does not glide, so a plain viewport line works.
+          start: mobile ? 'center 52%' : () => glideStart() + spanOf(item) * hitOf(item, anchor),
+          once: true,
         }),
       );
     }
 
-    // The scene builds across the slow middle of the glide.
-    const tl = gsap.timeline({
-      defaults: { overwrite: false },
-      scrollTrigger: {
-        trigger: held,
-        start: () => glideStart() + span() * 0.08,
-        end: () => glideStart() + span() * 0.74,
-        scrub: mobile ? 0.6 : 0.8,
-        invalidateOnRefresh: true,
-      },
-    });
+    /*
+     * The scene builds across the slow middle of the glide, forward only: scrolling back
+     * never rewinds it, and however fast the page is flung the scene plays at a readable
+     * pace (at most PACE timeline seconds per real second) until it catches up.
+     */
+    const PACE = 1.6;
+    const tl = gsap.timeline({ paused: true, defaults: { overwrite: false } });
     const live: gsap.core.Timeline[] = [];
     builder(scene, { tl, blur, restore, live });
+    let reached = 0;
+    let chase: gsap.core.Tween | null = null;
+    const advance = (progress: number) => {
+      if (progress <= reached + 0.002) return;
+      reached = progress;
+      const target = reached * tl.duration();
+      const gap = target - tl.time();
+      if (gap <= 0) return;
+      chase?.kill();
+      chase = gsap.to(tl, {
+        time: target,
+        duration: Math.max(0.5, gap / PACE),
+        ease: 'sine.out',
+      });
+    };
+    ScrollTrigger.create({
+      trigger: held,
+      start: () => glideStart() + spanOf(item) * 0.08,
+      end: () => glideStart() + spanOf(item) * 0.74,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => advance(self.progress),
+      onRefresh: (self) => advance(self.progress),
+    });
+    restore.push(() => {
+      chase?.kill();
+    });
+
     // Ambient loops (live dot, ring glow, caret, the round clock) only run on screen.
     ScrollTrigger.create({
       trigger: stage,

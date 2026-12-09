@@ -90,29 +90,56 @@ function ChevronIcon() {
   );
 }
 
-/* 9×9 code with three finder squares — deterministic so the QR never shifts between renders. */
-const QR_BITS = [
-  '111101111',
-  '101100101',
-  '111011111',
-  '000101000',
-  '110110011',
-  '001011010',
-  '111001011',
-  '101110100',
-  '111010111',
-];
+/*
+ * A 21×21 code laid out like a real version-1 QR: three finder squares, timing rows and
+ * deterministic data modules (fixed seed), so it reads as a QR and never shifts between
+ * renders. Illustration only: it encodes nothing.
+ */
+const QR_SIZE = 21;
+const QR_FINDERS = [
+  [0, 0],
+  [QR_SIZE - 7, 0],
+  [0, QR_SIZE - 7],
+] as const;
+const QR_MODULES = (() => {
+  const inFinder = (x: number, y: number) =>
+    QR_FINDERS.some(([fx, fy]) => x >= fx - 1 && x <= fx + 7 && y >= fy - 1 && y <= fy + 7);
+  let seed = 0x2f6b9d;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const modules: { x: number; y: number }[] = [];
+  for (let y = 0; y < QR_SIZE; y += 1) {
+    for (let x = 0; x < QR_SIZE; x += 1) {
+      if (inFinder(x, y)) continue;
+      const timing = (x === 6 || y === 6) && (x + y) % 2 === 0;
+      if (timing || (x !== 6 && y !== 6 && random() < 0.48)) modules.push({ x, y });
+    }
+  }
+  return modules;
+})();
 
 function QrCode() {
   return (
-    <svg className="hs-qr__code" viewBox="0 0 9 9" aria-hidden="true">
-      {QR_BITS.flatMap((row, y) =>
-        [...row].map((bit, x) =>
-          bit === '1' ? (
-            <rect key={`${x}-${y}`} data-hiw="qr-cell" x={x} y={y} width="1" height="1" />
-          ) : null,
-        ),
-      )}
+    <svg className="hs-qr__code" viewBox={`-1 -1 ${QR_SIZE + 2} ${QR_SIZE + 2}`} aria-hidden="true">
+      {QR_FINDERS.map(([x, y]) => (
+        <g key={`${x}-${y}`} data-hiw="qr-finder">
+          <path d={`M${x} ${y}h7v7h-7z M${x + 1} ${y + 1}v5h5v-5z`} fillRule="evenodd" />
+          <rect x={x + 2} y={y + 2} width="3" height="3" />
+        </g>
+      ))}
+      {QR_MODULES.map(({ x, y }) => (
+        <rect
+          key={`${x}-${y}`}
+          data-hiw="qr-cell"
+          data-d={x + y}
+          x={x}
+          y={y}
+          width="1.02"
+          height="1.02"
+        />
+      ))}
     </svg>
   );
 }
@@ -372,7 +399,7 @@ export function FundScene() {
       <div className="hs-card hs-overlay" data-hiw="card">
         <div className="hs-overlay__main">
           <div className="hs-overlay__top" data-hiw="bit">
-            <span className="hs-mono">Darve challenge:</span>
+            <span className="hs-overlay__label">Darve challenge:</span>
             <strong className="hs-overlay__time" data-hiw="clock" data-from="532" data-to="520">
               8:40
             </strong>
@@ -381,22 +408,39 @@ export function FundScene() {
             Draw a capybara running a coffee shop
           </strong>
           <div className="hs-overlay__amount" data-hiw="bit">
-            <b data-hiw="raised" data-steps={RAISED_STEPS.join(',')}>
-              {final.toFixed(2)}
-            </b>{' '}
-            EUR <span>of {GOAL.toFixed(2)} EUR</span>
+            <b>
+              <span data-hiw="raised" data-steps={RAISED_STEPS.join(',')}>
+                {final.toFixed(2)}
+              </span>{' '}
+              EUR
+            </b>
+            <small>of {GOAL.toFixed(2)} EUR</small>
           </div>
-          <div className="hs-bar" data-hiw="bit">
+          <div className="hs-bar hs-overlay__bar" data-hiw="bit">
             <span data-hiw="bar" data-goal={GOAL} />
           </div>
-          <div className="hs-overlay__meta hs-mono" data-hiw="bit">
-            IDEAS <b>mossandink</b> · LATEST <b>nova_tips</b> · TOP <b>kitebyte</b>
+          <div className="hs-overlay__meta" data-hiw="bit">
+            <span>
+              <i>Ideas</i> <b>mossandink</b>
+            </span>
+            <span>
+              <i>Latest</i> <b>nova_tips</b>
+            </span>
+            <span>
+              <i>Top</i> <b>kitebyte</b>
+            </span>
           </div>
         </div>
         <div className="hs-qr" data-hiw="qr">
-          <span className="hs-qr__brand">DARVE</span>
-          <QrCode />
-          <span className="hs-qr__label">SCAN TO FUND</span>
+          <span className="hs-qr__brand">
+            <i className="hs-qr__mark" />
+            DARVE
+          </span>
+          <span className="hs-qr__box">
+            <QrCode />
+            <i className="hs-qr__scan" data-hiw="qr-scan" />
+          </span>
+          <span className="hs-qr__label">Scan to fund</span>
         </div>
         <span className="hs-funded" data-hiw="funded">
           Funded

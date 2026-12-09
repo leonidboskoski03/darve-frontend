@@ -738,67 +738,89 @@
 
 /* ── Step 04 — funding ────────────────────────────────────────────────── */
 
+/* The Darve compact overlay, drawn like the real one: accent edge, label and timer,
+   uppercase title, amount, bar, credits line and a QR panel behind a divider. */
 .hs-overlay {
   --hs-glow: 1;
   left: 0;
-  top: 28%;
-  width: 68%;
+  top: 15%;
+  width: 92%;
   display: flex;
-  gap: 2.4cqw;
-  padding: 2.6cqw 2.6cqw 2.4cqw 3.2cqw;
-  border-color: rgb(208 38 155 / calc(30% + 40% * var(--hs-glow)));
-  border-left: 0.5cqw solid #d0269b;
+  align-items: stretch;
+  padding: 0;
+  border: 1px solid rgb(208 38 155 / calc(22% + 35% * var(--hs-glow)));
+  border-left: 0.55cqw solid #d0269b;
+  border-radius: 1.4cqw;
+  overflow: visible;
   background:
-    radial-gradient(120% 120% at 0% 0%, rgb(160 0 112 / 30%), transparent 60%),
-    linear-gradient(180deg, #24121e 0%, #170d15 100%);
+    radial-gradient(90% 140% at 0% 0%, rgb(160 0 112 / 26%), transparent 62%),
+    linear-gradient(180deg, #1f0f1a 0%, #140a12 100%);
   box-shadow:
-    0 0 calc(6cqw * var(--hs-glow)) rgb(210 74 160 / calc(50% * var(--hs-glow))),
-    0 4cqw 7cqw rgb(0 0 0 / 50%);
-  rotate: -1deg;
+    0 0 calc(5cqw * var(--hs-glow)) rgb(210 74 160 / calc(38% * var(--hs-glow))),
+    0 3cqw 6cqw rgb(0 0 0 / 55%);
+  rotate: -0.6deg;
 }
 
 .hs-overlay__main {
   display: grid;
   flex: 1;
-  gap: 1.1cqw;
+  align-content: center;
+  gap: 1.3cqw;
   min-width: 0;
+  padding: 2.4cqw 2.8cqw 2.3cqw 2.6cqw;
 }
 
 .hs-overlay__top {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  color: #c9a3bb;
-  font-size: 1.4cqw;
+}
+
+.hs-overlay__label {
+  color: #e7a3cf;
+  font-size: 1.45cqw;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .hs-overlay__time {
-  color: #f0a8d4;
-  font-family: var(--landing-mono);
-  font-size: 3cqw;
-  font-weight: 500;
+  padding-bottom: 0.3cqw;
+  border-bottom: 0.25cqw solid #d0269b;
+  color: #f6c2e2;
+  font-size: 3.2cqw;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .hs-overlay__title {
-  font-size: 2.6cqw;
-  font-weight: 600;
-  line-height: 1.25;
+  color: #fff;
+  font-size: 3.1cqw;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .hs-overlay__amount {
-  color: #d6d8de;
-  font-size: 1.6cqw;
+  display: flex;
+  align-items: baseline;
+  gap: 1cqw;
+  margin-top: 1cqw;
 }
 
 .hs-overlay__amount b {
   color: #fff;
-  font-size: 2.4cqw;
+  font-size: 2.5cqw;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.hs-overlay__amount span {
-  color: #9aa0aa;
+.hs-overlay__amount small {
+  color: #b5a9b2;
+  font-size: 1.5cqw;
+  font-weight: 600;
 }
 
 .hs-bar {
@@ -817,19 +839,42 @@
   transform-origin: 0 50%;
 }
 
+.hs-overlay__bar {
+  height: 0.7cqw;
+}
+
 .hs-bar--thin {
   grid-column: 1 / -1;
   height: 0.6cqw;
 }
 
 .hs-overlay__meta {
-  color: #a6909f;
-  font-size: 1.15cqw;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4cqw 0;
+  color: #9d8f99;
+  font-size: 1.2cqw;
+  white-space: nowrap;
+}
+
+.hs-overlay__meta > span + span::before {
+  content: '·';
+  margin: 0 1.1cqw;
+  color: #6f6470;
+}
+
+.hs-overlay__meta i {
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .hs-overlay__meta b {
-  color: #e6e0e4;
-  font-weight: 500;
+  margin-left: 0.5cqw;
+  color: #f1eaf0;
+  font-weight: 700;
 }
 
 .hs-qr {
@@ -837,31 +882,78 @@
   flex: none;
   justify-items: center;
   align-content: center;
-  gap: 0.8cqw;
-  width: 15cqw;
+  gap: 1cqw;
+  width: 21cqw;
+  padding: 1.8cqw 1.6cqw;
+  border-left: 1px solid rgb(255 255 255 / 8%);
+  background: rgb(0 0 0 / 18%);
+  border-radius: 0 1.3cqw 1.3cqw 0;
 }
 
-.hs-qr__brand,
-.hs-qr__label {
-  font-family: var(--landing-mono);
-  font-size: 1.2cqw;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.hs-qr__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7cqw;
+  color: #fff;
+  font-size: 1.6cqw;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hs-qr__mark {
+  width: 2.2cqw;
+  height: 2.2cqw;
+  background: url('@/design-system/assets/darve-mark.png') center / contain no-repeat;
+}
+
+.hs-qr__box {
+  position: relative;
+  display: block;
+  padding: 0.9cqw;
+  overflow: hidden;
+  border-radius: 1cqw;
+  background: #fff;
+  box-shadow: 0 0 0 0.25cqw rgb(255 255 255 / 10%);
 }
 
 .hs-qr__code {
-  width: 12cqw;
-  height: 12cqw;
-  padding: 1cqw;
-  border-radius: 0.8cqw;
-  background: #fff;
+  display: block;
+  width: 13cqw;
+  height: 13cqw;
   fill: #14151a;
   shape-rendering: crispEdges;
 }
 
-.hs-qr__code rect {
+.hs-qr__code rect,
+.hs-qr__code g {
   transform-box: fill-box;
   transform-origin: 50% 50%;
+}
+
+/* A soft magenta scan line that sweeps the code once it is drawn. */
+.hs-qr__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgb(240 92 181 / 38%) 70%,
+    rgb(240 92 181 / 85%)
+  );
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hs-qr__label {
+  color: #fff;
+  font-size: 1.3cqw;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .hs-funded {
@@ -976,9 +1068,12 @@
 
 .hs-phone {
   position: absolute;
-  left: 71%;
-  top: 2%;
+  left: 70%;
+  top: 47%;
   width: 28%;
+  /* Smaller beside the larger overlay card; contents keep their proportions. */
+  scale: 0.76;
+  transform-origin: 100% 0;
   aspect-ratio: 520 / 1080;
   box-sizing: border-box;
   display: flex;
