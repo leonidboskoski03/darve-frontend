@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { ActionLink } from '@/design-system/action-link';
 import { Button } from '@/design-system/button';
 import { LoadingState } from '@/design-system/loading-state';
 import { moneyDisplay } from '@/design-system/money-display';
-import { NavigationLink } from '@/design-system/navigation-link';
+import { ProviderMark } from '@/design-system/provider-mark';
 import {
   createReportingClient,
   canDeclare,
+  publicPaymentLink,
   reportTime,
   type ChallengeDto,
   type DeclarationAttempt,
@@ -19,15 +20,22 @@ import { ReportProblem } from './common';
 import { DeclarationDialog } from './declaration-dialog';
 import { FundingCloseTime } from './funding-close-time';
 import { timeToGoal } from './history-model';
-import { PublicChallengeActions } from './public-challenge-actions';
+import { challengeActions, challengeTone, toneLabel } from './challenge-model';
+import {
+  ChallengeQuickActions,
+  ChatOrigin,
+  FundingWindowBar,
+  GoalRing,
+  Journey,
+  MoneyBreakdown,
+} from './challenge-insights';
+import { fundedPercent } from './dashboard-model';
+import { localTime } from '@/shared/creator-time';
+import './challenge.css';
 import './reporting.css';
 import './history.css';
 
-function statusTone(funding: string, performance: string) {
-  if (performance === 'declared_complete') return 'complete';
-  if (funding === 'funded') return 'funded';
-  return 'pending';
-}
+const providerName = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick' } as const;
 
 function authorLine(authors: { displayName: string | null }[]): string | null {
   if (authors.length === 0) return null;
@@ -89,12 +97,18 @@ export function ChallengeDetail({
     ])
       void snapshot.scope.queryClient.invalidateQueries({ queryKey: snapshot.scope.key(prefix) });
   };
-  const tone = value ? statusTone(value.funding.state, value.performance.state) : 'pending';
+  const tone = value ? challengeTone(value) : 'pending';
+  const actions = value ? challengeActions(tone, publicPaymentLink(value) !== null) : [];
+  const percent = value
+    ? value.funding.state === 'funded'
+      ? 100
+      : fundedPercent(value.funding.eligibleGross, value.terms.goal.amountMinor)
+    : 0;
   const authors = value ? authorLine(value.authors) : null;
-  const refunded = value ? BigInt(value.funding.refundedGross) : 0n;
   const pendingCheckouts = value?.funding.pendingCheckoutCount ?? 0;
-  const goalReachedAt = value?.funding.goalReachedAt ?? null;
-  const reachedIn = value && goalReachedAt ? timeToGoal(value.acceptedAt, goalReachedAt) : null;
+  const reachedIn = value?.funding.goalReachedAt
+    ? timeToGoal(value.acceptedAt, value.funding.goalReachedAt)
+    : null;
   const currency = value?.terms.goal.currency ?? 'EUR';
 
   return (
@@ -115,98 +129,55 @@ export function ChallengeDetail({
       )}
 
       {value ? (
-        <article className={'challenge-detail__card challenge-detail__card--' + tone}>
-          <header className="challenge-detail__hero">
-            <h1 ref={heading} tabIndex={-1} className="challenge-detail__title">
-              {value.contentAvailability === 'available'
-                ? value.terms.text
-                : 'Challenge content unavailable'}
-            </h1>
-            {authors ? <p className="challenge-detail__authors">{authors}</p> : null}
+        <article className="cd" data-tone={tone}>
+          <header className="cd-hero">
+            <div className="cd-hero__main">
+              <div className="cd-hero__tags">
+                <span className="cd-status">{toneLabel[tone]}</span>
+                <span className="cd-platform">
+                  <ProviderMark provider={value.stream.provider} size={14} />
+                  {providerName[value.stream.provider]}
+                </span>
+              </div>
+              <h1 ref={heading} tabIndex={-1} className="cd-title">
+                {value.contentAvailability === 'available'
+                  ? value.terms.text
+                  : 'Challenge content unavailable'}
+              </h1>
+              <p className="cd-meta">
+                {authors ? <>Suggested by {authors} · </> : null}
+                Picked {localTime(value.acceptedAt)}
+              </p>
+              <ChallengeQuickActions challenge={value} actions={actions} />
+            </div>
+            <div className="cd-hero__goal">
+              <GoalRing percent={percent} tone={tone} />
+              <dl className="cd-goal">
+                <div>
+                  <dt>Raised</dt>
+                  <dd>{moneyDisplay(value.funding.eligibleGross, currency)}</dd>
+                </div>
+                <div>
+                  <dt>Goal</dt>
+                  <dd>{moneyDisplay(value.terms.goal.amountMinor, currency)}</dd>
+                </div>
+                {reachedIn ? (
+                  <div>
+                    <dt>Reached in</dt>
+                    <dd>{reachedIn}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
           </header>
 
-          <section className="challenge-detail__panel" aria-labelledby="challenge-funding-title">
-            <h2 id="challenge-funding-title">Funding</h2>
-            {value.funding.state === 'pending' &&
-              value.contentAvailability === 'available' &&
-              Date.parse(value.fundingWindow?.effectiveClosesAt ?? value.terms.fundingClosesAt) >
-                Date.parse(query.data!.serverTime) &&
-              BigInt(value.funding.unclassifiedGross) > 0n &&
-              BigInt(value.funding.eligibleGross) + BigInt(value.funding.unclassifiedGross) >=
-                BigInt(value.terms.goal.amountMinor) && (
-                <p role="status" className="challenge-detail__pause">
-                  Contributions are paused while Darve verifies payments that could already reach
-                  the goal.
-                </p>
-              )}
-            <PublicChallengeActions challenge={value} />
-            <dl className="report-details challenge-detail__facts">
-              <div>
-                <dt>Goal</dt>
-                <dd>{moneyDisplay(value.terms.goal.amountMinor, currency)}</dd>
-              </div>
-              <div>
-                <dt>Raised</dt>
-                <dd>{moneyDisplay(value.funding.eligibleGross, currency)}</dd>
-              </div>
-              {goalReachedAt ? (
-                <div>
-                  <dt>Goal reached</dt>
-                  <dd>{reportTime(goalReachedAt)}</dd>
-                </div>
-              ) : null}
-              {reachedIn ? (
-                <div>
-                  <dt>Reached in</dt>
-                  <dd>{reachedIn}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>Accepted</dt>
-                <dd>{reportTime(value.acceptedAt)}</dd>
-              </div>
-              <div>
-                <dt>Held for this challenge</dt>
-                <dd>{moneyDisplay(value.funding.remainingContributions, currency)}</dd>
-              </div>
-              <div>
-                <dt>{value.funding.state === 'pending' ? 'Funding closes' : 'Funding closed'}</dt>
-                <dd>
-                  <FundingCloseTime
-                    deadline={value.fundingWindow?.effectiveClosesAt ?? value.terms.fundingClosesAt}
-                    serverTime={query.data!.serverTime}
-                    open={value.funding.state === 'pending'}
-                  />
-                </dd>
-              </div>
-              {pendingCheckouts > 0 ? (
-                <div>
-                  <dt>Pending checkouts</dt>
-                  <dd>{pendingCheckouts}</dd>
-                </div>
-              ) : null}
-              {refunded > 0n ? (
-                <div>
-                  <dt>Refunded</dt>
-                  <dd>{moneyDisplay(value.funding.refundedGross, currency)}</dd>
-                </div>
-              ) : null}
-              {value.performance.declaredAt ? (
-                <div>
-                  <dt>Declared complete</dt>
-                  <dd>{reportTime(value.performance.declaredAt)}</dd>
-                </div>
-              ) : null}
-            </dl>
-            {(value.funding.financialReviewRequired || value.funding.adjustmentInconsistent) && (
-              <p role="status" className="challenge-detail__pause">
-                Financial information needs review.
+          {actions.includes('declare') && canDeclare(value) && !recorded ? (
+            <div className="cd-cta">
+              <PartyPopper size={22} aria-hidden="true" />
+              <p>
+                <strong>Your viewers funded this.</strong> Do it on stream, then mark it as
+                completed.
               </p>
-            )}
-          </section>
-
-          <footer className="challenge-detail__panel challenge-detail__actions">
-            {canDeclare(value) && !recorded ? (
               <Button
                 ref={trigger}
                 disabled={query.isFetching}
@@ -221,11 +192,74 @@ export function ChallengeDetail({
               >
                 Declare completion
               </Button>
-            ) : null}
-            <NavigationLink to={'/support?context=challenge&resource=' + id}>
-              Get help with this challenge
-            </NavigationLink>
-          </footer>
+            </div>
+          ) : null}
+
+          {value.funding.state === 'pending' &&
+            value.contentAvailability === 'available' &&
+            Date.parse(value.fundingWindow?.effectiveClosesAt ?? value.terms.fundingClosesAt) >
+              Date.parse(query.data!.serverTime) &&
+            BigInt(value.funding.unclassifiedGross) > 0n &&
+            BigInt(value.funding.eligibleGross) + BigInt(value.funding.unclassifiedGross) >=
+              BigInt(value.terms.goal.amountMinor) && (
+              <p role="status" className="challenge-detail__pause">
+                Contributions are paused while Darve verifies payments that could already reach the
+                goal.
+              </p>
+            )}
+          {(value.funding.financialReviewRequired || value.funding.adjustmentInconsistent) && (
+            <p role="status" className="challenge-detail__pause">
+              Financial information needs review.
+            </p>
+          )}
+
+          <section className="cd-panel" aria-labelledby="cd-journey-title">
+            <h2 id="cd-journey-title">Timeline</h2>
+            <Journey challenge={value} serverTime={query.data!.serverTime} />
+          </section>
+
+          <div className="cd-grid">
+            <section className="cd-panel" aria-labelledby="cd-window-title">
+              <h2 id="cd-window-title">Funding window</h2>
+              <FundingWindowBar challenge={value} serverTime={query.data!.serverTime} />
+              <dl className="cd-facts">
+                <div>
+                  <dt>{value.funding.state === 'pending' ? 'Closes' : 'Closed'}</dt>
+                  <dd>
+                    <FundingCloseTime
+                      deadline={
+                        value.fundingWindow?.effectiveClosesAt ?? value.terms.fundingClosesAt
+                      }
+                      serverTime={query.data!.serverTime}
+                      open={value.funding.state === 'pending'}
+                    />
+                  </dd>
+                </div>
+                {pendingCheckouts > 0 ? (
+                  <div>
+                    <dt>Payments in progress</dt>
+                    <dd>{pendingCheckouts}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+
+            <section className="cd-panel" aria-labelledby="cd-money-title">
+              <h2 id="cd-money-title">Where the money went</h2>
+              <MoneyBreakdown challenge={value} />
+              <dl className="cd-facts">
+                <div>
+                  <dt>Held for this challenge</dt>
+                  <dd>{moneyDisplay(value.funding.remainingContributions, currency)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="cd-panel" aria-labelledby="cd-origin-title">
+              <h2 id="cd-origin-title">From your chat</h2>
+              <ChatOrigin session={session} scope={snapshot.scope} roundId={value.roundId} />
+            </section>
+          </div>
         </article>
       ) : null}
 

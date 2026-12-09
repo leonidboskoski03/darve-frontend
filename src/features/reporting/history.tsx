@@ -121,7 +121,6 @@ export function History({
   useEffect(() => {
     if (waitingForMore && !isFetchingNextPage && !isError) void fetchNextPage();
   }, [waitingForMore, isFetchingNextPage, isError, fetchNextPage]);
-  const badge = query.isPending ? '…' : `${items.length}${query.hasNextPage ? '+' : ''}`;
 
   return (
     <div className="history-page">
@@ -133,9 +132,6 @@ export function History({
           >
             <h1 id="history-title">Past challenges</h1>
           </TitleRow>
-          <span className="challenges-board__badge" aria-label={`${badge} challenges`}>
-            {badge}
-          </span>
         </div>
       </div>
       <HistorySummary session={session} scope={snapshot.scope} />

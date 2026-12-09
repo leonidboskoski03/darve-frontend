@@ -595,7 +595,13 @@ export function designPreview(origin: string): Plugin {
           : (preview.completedChallenges.find((item) => item.id === reportingIds.challenge) ??
             (history ? { ...history, id: reportingIds.challenge } : null));
       if (!detail) return failure('NOT_FOUND', 404);
-      return reply(c.ChallengeResponseSchema, detail);
+      // Preview: give the challenge a public payment page so its share actions show.
+      const shared = {
+        ...detail,
+        allowedActions: ['view_public' as const],
+        contributionUrl: url.origin + '/contribute/' + detail.publicId,
+      };
+      return reply(c.ChallengeResponseSchema, shared);
     }
     if (path === '/api/challenges/' + queued.id && method === 'GET')
       return reply(c.ChallengeResponseSchema, queued);
