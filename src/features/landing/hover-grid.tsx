@@ -32,33 +32,24 @@ export function HoverGrid({ accent }: { accent: string }) {
     let last = 0;
 
     const columns = () => Math.ceil(width / CELL) + 1;
-    const draw = () => {
-      context.clearRect(0, 0, width, height);
-      // The grid itself: hairlines that fade out toward the section's edges.
-      context.beginPath();
-      for (let x = 0.5; x < width; x += CELL) {
-        context.moveTo(x, 0);
-        context.lineTo(x, height);
-      }
-      for (let y = 0.5; y < height; y += CELL) {
-        context.moveTo(0, y);
-        context.lineTo(width, y);
-      }
-      context.strokeStyle = 'rgba(255, 255, 255, 0.028)';
-      context.lineWidth = 1;
-      context.stroke();
-
+    const cellOf = (key: number) => ({
+      x: (key % columns()) * CELL,
+      y: Math.floor(key / columns()) * CELL,
+    });
+    // Only the cells that change are repainted; the grid lines are a CSS background.
+    const paint = (key: number, strength: number) => {
+      const { x, y } = cellOf(key);
+      // Each cell owns exactly its square, so repainting one never clips a neighbour.
+      context.clearRect(x, y, CELL, CELL);
+      if (strength <= 0) return;
       const colour = accentRef.current;
-      for (const [key, strength] of lit) {
-        const x = (key % columns()) * CELL;
-        const y = Math.floor(key / columns()) * CELL;
-        context.globalAlpha = strength * 0.13;
-        context.fillStyle = colour;
-        context.fillRect(x + 1, y + 1, CELL - 1, CELL - 1);
-        context.globalAlpha = strength * 0.5;
-        context.strokeStyle = colour;
-        context.strokeRect(x + 0.5, y + 0.5, CELL, CELL);
-      }
+      context.globalAlpha = strength * 0.13;
+      context.fillStyle = colour;
+      context.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+      context.globalAlpha = strength * 0.5;
+      context.strokeStyle = colour;
+      context.lineWidth = 1;
+      context.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
       context.globalAlpha = 1;
     };
 
@@ -69,10 +60,17 @@ export function HoverGrid({ accent }: { accent: string }) {
         const next = strength - delta * FADE;
         if (next <= 0) lit.delete(key);
         else lit.set(key, next);
+        paint(key, next);
       }
-      draw();
       frame = lit.size ? requestAnimationFrame(loop) : 0;
       if (!frame) last = 0;
+    };
+    const clearAll = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      lit.clear();
+      context.clearRect(0, 0, width, height);
     };
 
     const resize = () => {
@@ -82,8 +80,7 @@ export function HoverGrid({ accent }: { accent: string }) {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      lit.clear();
-      draw();
+      clearAll();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(area);
@@ -107,10 +104,16 @@ export function HoverGrid({ accent }: { accent: string }) {
       light(column, row - 1, 0.35);
       if (!frame) frame = requestAnimationFrame(loop);
     };
+    // A hidden tab freezes the fade; start clean when the page comes back.
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') clearAll();
+    };
     area.addEventListener('pointermove', onMove);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       observer.disconnect();
       area.removeEventListener('pointermove', onMove);
+      document.removeEventListener('visibilitychange', onVisibility);
       cancelAnimationFrame(frame);
     };
   }, [reduced]);

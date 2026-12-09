@@ -63,27 +63,59 @@ export function LandingOverlay({
     );
   }, [preview, visible, raised, seconds, funded]);
 
-  // The ink renderer is created on the first pick (no WebGL context before anyone picks)
-  // and released with the preview.
-  useEffect(
-    () => () => {
+  // The ink renderer is built and its shader compiled in idle time once the preview is
+  // first on screen, so the first pick never stalls; it is released with the preview.
+  useEffect(() => {
+    const element = host.current;
+    if (reduced || !element) return;
+    let idle = 0;
+    const build = () => {
+      if (ink.current || !canvas.current) return;
+      ink.current = createInkSpread(canvas.current);
+      ink.current?.warm();
+    };
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        seen.disconnect();
+        // Safari has no idle callback; a short timeout keeps it off the scroll frame.
+        const whenIdle = (window as Partial<Window>).requestIdleCallback;
+        idle = whenIdle
+          ? whenIdle.call(window, build, { timeout: 1500 })
+          : window.setTimeout(build, 200);
+      },
+      { rootMargin: '300px 0px' },
+    );
+    seen.observe(element);
+    return () => {
+      seen.disconnect();
+      (window as Partial<Window>).cancelIdleCallback?.call(window, idle);
+      window.clearTimeout(idle);
       ink.current?.dispose();
       ink.current = null;
-    },
-    [],
-  );
+    };
+  }, [reduced]);
 
-  // A new pick: spread its colour, swap the variant while the card is covered.
+  // A new pick: the liquid swallows the card in the pick's colour, the variant swaps while
+  // it is hidden, and it drains away. Quick re-picks retint the same run and the swap
+  // always lands on the latest pick, so colour and card can never disagree.
+  const latest = useRef(challenge);
+  const firstPick = useRef(true);
   useEffect(() => {
-    if (reduced || challenge.name === shown.name) return;
+    latest.current = challenge;
+    if (firstPick.current) {
+      firstPick.current = false;
+      return;
+    }
+    if (reduced) return;
     if (!ink.current && canvas.current) ink.current = createInkSpread(canvas.current);
     const spread = ink.current;
     if (!spread) {
-      const frame = requestAnimationFrame(() => setShown(challenge));
+      const frame = requestAnimationFrame(() => setShown(latest.current));
       return () => cancelAnimationFrame(frame);
     }
-    spread.play(challenge.accent, () => setShown(challenge));
-  }, [challenge, shown.name, reduced]);
+    spread.play(challenge.accent, () => setShown(latest.current));
+  }, [challenge, reduced]);
 
   // Each variant arrives with its lines rising out of a mask and its QR drawn in.
   useEffect(() => {

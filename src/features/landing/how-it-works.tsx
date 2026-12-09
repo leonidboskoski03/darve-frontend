@@ -150,7 +150,9 @@ export function HowItWorks() {
     syncDotsToMarkers();
     updateTimeline();
     const settle = window.setTimeout(onResize, 50);
-    window.addEventListener(LANDING_SCROLL_EVENT, scheduleTimeline);
+    // Same frame as the scroll (Lenis has already moved the page and the glides), so the
+    // line's tip never trails its dot by a frame.
+    window.addEventListener(LANDING_SCROLL_EVENT, updateTimeline);
     // Fallback when Lenis is off (reduced motion) — coalesced with the custom event.
     window.addEventListener('scroll', scheduleTimeline, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -159,7 +161,7 @@ export function HowItWorks() {
       section.classList.remove('is-flowing');
       window.clearTimeout(settle);
       cancelAnimationFrame(frame);
-      window.removeEventListener(LANDING_SCROLL_EVENT, scheduleTimeline);
+      window.removeEventListener(LANDING_SCROLL_EVENT, updateTimeline);
       window.removeEventListener('scroll', scheduleTimeline);
       window.removeEventListener('resize', onResize);
       fill.style.removeProperty('height');

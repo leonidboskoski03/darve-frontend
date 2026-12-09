@@ -48,15 +48,12 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       limitCallbacks: true,
     });
 
-    // Coalesce scroll fan-out to one frame — keeps HIW/timeline cheap under Lenis.
-    let scrollNotifyFrame = 0;
+    // Scroll-linked motion must update in the same frame Lenis moves the page: deferring
+    // it a frame made gliding steps (which counter-move against the scroll) jump back and
+    // forth on fast scrolls. Lenis emits at most once per ticker frame.
     const notifyScroll = () => {
-      if (scrollNotifyFrame) return;
-      scrollNotifyFrame = requestAnimationFrame(() => {
-        scrollNotifyFrame = 0;
-        window.dispatchEvent(new Event(LANDING_SCROLL_EVENT));
-        ScrollTrigger.update();
-      });
+      ScrollTrigger.update();
+      window.dispatchEvent(new Event(LANDING_SCROLL_EVENT));
     };
     lenis.on('scroll', notifyScroll);
 
@@ -354,7 +351,6 @@ export function useLandingScroll(rootRef: RefObject<HTMLElement | null>) {
       window.removeEventListener('orientationchange', onResize);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(bootRefresh);
-      cancelAnimationFrame(scrollNotifyFrame);
       ctx.revert();
       restoreHowItWorks();
       disposers.forEach((dispose) => dispose());

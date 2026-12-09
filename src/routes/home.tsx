@@ -30,7 +30,10 @@ function SignedInEntry() {
   useEffect(() => {
     if (willResume) rememberCreatorReturn(null);
   }, [willResume]);
-  if (snapshot.phase === 'loading') return <LoadingState label="Checking your session" />;
+  // The landing paints at once while the session is checked; a signed-in visitor is then
+  // sent on. Only an OAuth return waits on a status, since it must not show the landing.
+  if (snapshot.phase === 'loading')
+    return callback ? <LoadingState label="Checking your session" /> : <PublicHome />;
   if (snapshot.phase === 'authenticated')
     return (
       <Navigate

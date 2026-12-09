@@ -794,8 +794,12 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
 
     // Desktop glides the whole step (copy + scene); phones glide just the scene.
     const held = mobile ? stage : item;
+    // One stable compositor layer per gliding step: promoting and dropping it as the glide
+    // starts and ends changed the text rendering mid-scroll, which read as a flicker.
+    held.style.willChange = 'transform';
     restore.push(() => {
       held.style.removeProperty('margin-bottom');
+      held.style.removeProperty('will-change');
     });
     const glide = gsap.fromTo(
       held,
@@ -803,6 +807,7 @@ export function buildHowItWorks(root: HTMLElement, mobile: boolean) {
       {
         y: () => liftOf(item),
         ease: 'sine.inOut',
+        force3D: true,
         scrollTrigger: {
           trigger: held,
           start: 'center bottom',

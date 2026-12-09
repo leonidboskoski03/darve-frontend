@@ -11,11 +11,10 @@ import {
 } from 'three';
 
 /**
- * Colour that spreads over the landing's overlay card like ink in water when the demo
- * switches variant: it seeps out from one point along warped, uneven tendrils (thick in
- * places, a thin veil in others), covers the card, and dissolves in a different pattern
- * to leave the new look behind. Presentation only: the swap callback just changes which
- * demo variant is drawn underneath.
+ * A soft liquid in the new pick's colour that swallows the landing's overlay card from
+ * one point (the old card disappears under it), then drains away so the new card, already
+ * animating in, shows through. Presentation only: `onCovered` just swaps which demo
+ * variant is drawn underneath.
  */
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -52,13 +51,14 @@ const fragment = /* glsl */ `
     );
   }
 
+  // Three soft octaves: a slow, liquid edge rather than smoke.
   float fbm(vec2 p) {
     float value = 0.0;
-    float amplitude = 0.5;
-    for (int i = 0; i < 5; i++) {
+    float amplitude = 0.55;
+    for (int i = 0; i < 3; i++) {
       value += amplitude * noise(p);
-      p = p * 2.03 + vec2(1.7, 9.2);
-      amplitude *= 0.5;
+      p = p * 2.1 + vec2(3.1, 7.7);
+      amplitude *= 0.45;
     }
     return value;
   }
@@ -66,45 +66,36 @@ const fragment = /* glsl */ `
   void main() {
     vec2 p = vec2(vUv.x * uAspect, vUv.y);
     vec2 seed = vec2(uSeed.x * uAspect, uSeed.y);
+    float flow = fbm(p * 1.6 + vec2(uTime * 0.18, -uTime * 0.12));
 
-    // Domain-warped noise: the slow swirl that makes the edge fluid instead of a circle.
-    vec2 q = vec2(
-      fbm(p * 2.2 + uTime * 0.14),
-      fbm(p * 2.2 + vec2(5.2, 1.3) - uTime * 0.11)
-    );
-    float warp = fbm(p * 3.0 + q * 2.4 + uTime * 0.06);
+    // Distance from where the infection starts, bent by the flow into soft lobes.
+    float dist = length(p - seed) / uAspect;
+    float front = dist + (flow - 0.5) * 0.28;
+    float reach = uCover * 1.3 - 0.05;
+    float body = smoothstep(reach + 0.02, reach - 0.09, front);
 
-    float dist = length(p - seed) / (uAspect * 0.95);
-    float front = dist * 0.78 + (warp - 0.5) * 0.62;
-    float reach = uCover * 1.3 - 0.14;
-    float ink = smoothstep(reach + 0.035, reach - 0.06, front);
+    // Draining starts where it started and ebbs outward in the same soft lobes.
+    float ebb = uClear * 1.45 - 0.12;
+    body *= smoothstep(ebb - 0.1, ebb + 0.02, front + (flow - 0.5) * 0.18);
 
-    // Clearing uses a different field, so the ink retreats in new shapes.
-    float grain = fbm(p * 4.6 + q * 1.6 + 7.0) * 0.9 + dist * 0.22;
-    float clearAt = uClear * 1.35 - 0.16;
-    float keep = smoothstep(clearAt - 0.05, clearAt + 0.05, grain);
-    float body = ink * keep;
+    // Deep pick colour inside, a gentle lighter glow along the moving edge.
+    float edge = smoothstep(0.16, 0.0, abs(front - reach)) * (1.0 - uClear);
+    vec3 deep = uInk * 0.22 + vec3(0.03, 0.03, 0.04);
+    vec3 colour = mix(deep, uInk * 0.55, smoothstep(0.3, 0.8, flow));
+    colour = mix(colour, uInk, edge * 0.7);
 
-    // Uneven density: thick cores, thin veils the card shows through.
-    float density = mix(0.38, 0.97, smoothstep(0.28, 0.78, warp));
-
-    // Bright rims on the advancing front and on the dissolving edge.
-    float rimFront = exp(-abs(front - reach) * 46.0) * step(0.001, uCover) * (1.0 - uClear);
-    float rimClear = exp(-abs(grain - clearAt) * 46.0) * ink * step(0.001, uClear);
-    float rim = clamp(rimFront + rimClear, 0.0, 1.0);
-
-    vec3 deep = uInk * 0.42;
-    vec3 bright = mix(uInk, vec3(1.0), 0.35);
-    vec3 colour = mix(deep, uInk * 1.1, smoothstep(0.25, 0.8, warp));
-    colour = mix(colour, bright, rim * 0.85);
-
-    float alpha = clamp(body * density + rim * 0.55 * (1.0 - body * 0.5), 0.0, 1.0);
+    float alpha = clamp(body * 0.97 + edge * body * 0.03, 0.0, 1.0);
     gl_FragColor = vec4(colour * alpha, alpha);
   }
 `;
 
 export type InkSpread = {
-  /** Spreads `ink` over the canvas; `onCovered` fires once while the card is hidden. */
+  /** Warms the shader up so the first pick does not stall on compilation. */
+  warm: () => void;
+  /**
+   * Swallows the card in `ink`, calls `onCovered` once it is hidden, then drains. A pick
+   * during a run retints it and swaps to the latest pick instead of stacking runs.
+   */
   play: (ink: string, onCovered: () => void) => void;
   dispose: () => void;
 };
@@ -123,7 +114,7 @@ export function createInkSpread(canvas: HTMLCanvasElement): InkSpread | null {
     return null;
   }
   renderer.setClearColor(0x000000, 0);
-  // Only on screen while a spread runs: an idle WebGL canvas can composite as a blank box.
+  // Only on screen while a run is going: an idle WebGL canvas can composite as a blank box.
   canvas.style.visibility = 'hidden';
 
   const uniforms = {
@@ -158,7 +149,7 @@ export function createInkSpread(canvas: HTMLCanvasElement): InkSpread | null {
 
   let running = false;
   const draw = (_time: number, delta: number) => {
-    uniforms.uTime.value += delta / 1000;
+    uniforms.uTime.value += Math.min(delta, 50) / 1000;
     renderer.render(scene, camera);
   };
   const start = () => {
@@ -173,43 +164,80 @@ export function createInkSpread(canvas: HTMLCanvasElement): InkSpread | null {
     gsap.ticker.remove(draw);
     renderer.clear();
     canvas.style.visibility = 'hidden';
+    phase = 'idle';
   };
 
+  type Phase = 'idle' | 'covering' | 'clearing';
+  let phase: Phase = 'idle';
   let timeline: gsap.core.Timeline | null = null;
-  let pending: (() => void) | null = null;
+  let covered: (() => void) | null = null;
+  const tint = (ink: string, duration: number) => {
+    const target = new Color(ink);
+    gsap.to(uniforms.uInk.value, {
+      r: target.r,
+      g: target.g,
+      b: target.b,
+      duration,
+      ease: 'sine.inOut',
+      overwrite: true,
+    });
+  };
+  const drain = (tl: gsap.core.Timeline, at: number) => {
+    tl.call(
+      () => {
+        phase = 'clearing';
+        covered?.();
+        covered = null;
+      },
+      [],
+      at,
+    ).to(uniforms.uClear, { value: 1, duration: 1, ease: 'sine.inOut' }, at);
+  };
 
   return {
+    warm() {
+      fit();
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      renderer.clear();
+    },
     play(ink, onCovered) {
-      // A new pick mid-spread: hand over the card at once and start a fresh spread.
-      pending?.();
+      covered = onCovered;
+      if (phase === 'covering') {
+        // Still spreading: just take the new colour; the swap will use the latest pick.
+        tint(ink, 0.35);
+        return;
+      }
       timeline?.kill();
       fit();
+      start();
+      if (phase === 'clearing') {
+        // Already draining: flood back over the card in the new colour, then drain again.
+        phase = 'covering';
+        tint(ink, 0.3);
+        timeline = gsap.timeline({ onComplete: stop });
+        timeline.to(uniforms.uClear, { value: 0, duration: 0.35, ease: 'sine.out' }, 0);
+        drain(timeline, 0.35);
+        return;
+      }
+      phase = 'covering';
+      gsap.killTweensOf(uniforms.uInk.value);
       uniforms.uInk.value.set(ink);
-      uniforms.uSeed.value.set(0.08 + Math.random() * 0.3, 0.2 + Math.random() * 0.6);
+      uniforms.uSeed.value.set(0.06 + Math.random() * 0.22, 0.25 + Math.random() * 0.5);
       uniforms.uCover.value = 0;
       uniforms.uClear.value = 0;
-      let fired = false;
-      pending = () => {
-        if (fired) return;
-        fired = true;
-        pending = null;
-        onCovered();
-      };
-      start();
-      timeline = gsap
-        .timeline({ onComplete: stop })
-        .to(uniforms.uCover, { value: 1, duration: 0.95, ease: 'sine.in' }, 0)
-        .call(() => pending?.(), [], 0.78)
-        .to(uniforms.uClear, { value: 1, duration: 1.15, ease: 'sine.inOut' }, 1.02);
+      timeline = gsap.timeline({ onComplete: stop });
+      timeline.to(uniforms.uCover, { value: 1, duration: 0.7, ease: 'sine.inOut' }, 0);
+      drain(timeline, 0.7);
     },
     dispose() {
       timeline?.kill();
-      pending = null;
+      gsap.killTweensOf(uniforms.uInk.value);
+      covered = null;
       stop();
       geometry.dispose();
       material.dispose();
       renderer.dispose();
-      renderer.forceContextLoss();
       canvas.style.removeProperty('visibility');
     },
   };
