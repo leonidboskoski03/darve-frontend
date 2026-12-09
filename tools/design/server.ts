@@ -66,6 +66,20 @@ const payoutSchemas = {
   paypal: c.PayPalReceivingResponseSchema,
 };
 
+type PayoutStatus = ReturnType<
+  (typeof payoutSchemas)[keyof typeof payoutSchemas]['parse']
+>['data']['state'];
+type PreviewPayout = [state: PayoutStatus, version: number | null, country: string | null];
+const payoutScenarios: Partial<
+  Record<DesignState, Record<keyof typeof payoutSchemas, PreviewPayout>>
+> = {
+  payoutsConnect: { stripe: ['not_connected', null, null], paypal: ['revoked', 2, null] },
+  payoutsSetup: { stripe: ['restricted', 2, 'PL'], paypal: ['pending', 2, 'PL'] },
+  payoutsVerify: { stripe: ['reconciliation_required', 2, null], paypal: ['pending', 2, null] },
+  payoutsExpired: { stripe: ['unavailable', 2, 'PL'], paypal: ['unavailable', 2, 'PL'] },
+  payoutsOffline: { stripe: ['unconfigured', null, null], paypal: ['not_connected', null, null] },
+};
+
 async function readBody(request: IncomingMessage): Promise<unknown> {
   let raw = '';
   for await (const part of request) {
@@ -116,6 +130,7 @@ const compact = previewTemplates.find(({ id }) => id === 'darve_compact')!;
 function createScenario(mode: DesignState) {
   return {
     mode,
+    payouts: { ...payoutScenarios[mode] },
     termsAccepted: mode !== 'wizardWelcome' && mode !== 'wizardTerms',
     overlayLink: null as { id: string; presentationUrl: string } | null,
     overlayIssued: !['wizardWelcome', 'wizardTerms', 'wizardOverlay', 'overlayFirstSetup'].includes(
@@ -284,23 +299,42 @@ export function designPreview(origin: string): Plugin {
     if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET')
       return send(c.BroadcastsResponseSchema, discoveryFixture());
 
-    const payoutMatch = /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh))?$/.exec(path);
-    if (payoutMatch && (method === 'GET' || (method === 'POST' && payoutMatch[2]))) {
+    const payoutMatch =
+      /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh|reconcile|onboarding|oauth\/start))?$/.exec(
+        path,
+      );
+    if (payoutMatch) {
       const provider = payoutMatch[1] as keyof typeof payoutSchemas;
-      const ready = !mode.startsWith('wizard') || mode === 'wizardReady';
+      const action = payoutMatch[2];
+      if (mode === 'payoutsOffline' && provider === 'paypal')
+        return failure('SERVICE_UNAVAILABLE', 503);
+      if (mode === 'payoutsLoading') await new Promise((resolve) => setTimeout(resolve, 5000));
+      if (method === 'POST' && (action === 'onboarding' || action === 'oauth/start'))
+        return failure('SERVICE_UNAVAILABLE', 503); // Exercise the reviewed setup retry.
+      if (method === 'POST' && action === 'refresh') {
+        if (mode === 'payoutsExpired') return failure('RATE_LIMITED', 429);
+        if (mode.startsWith('payouts')) preview.payouts[provider] = ['ready', 3, 'PL'];
+      }
+      if (mode.startsWith('payouts') && (method === 'DELETE' || action === 'reconcile')) {
+        preview.payouts[provider] = ['revoked', 3, null];
+        if (provider === 'stripe') return empty();
+      }
+      const defaultReady = !mode.startsWith('wizard') || mode === 'wizardReady';
+      const [state, version, country] =
+        preview.payouts[provider] ??
+        (defaultReady ? ['ready', 2, 'PL'] : ['not_connected', null, null]);
+      const ready = state === 'ready';
+      const expired = mode === 'payoutsExpired' && provider === 'stripe';
       return reply(payoutSchemas[provider], {
         environment: 'test',
-        state: ready ? 'ready' : 'not_connected',
-        version: ready ? 2 : null,
-        country: ready ? 'PL' : null,
+        state,
+        version,
+        country,
         currencies: ready ? ['EUR', 'USD'] : [],
-        observedAt: ready ? time() : null,
-        validUntil: ready ? time(600_000) : null,
-        ...(ready
-          ? {
-              accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q',
-            }
-          : {}),
+        observedAt: ready ? time() : expired ? time(-120_000) : null,
+        validUntil: ready ? time(600_000) : expired ? time(-60_000) : null,
+        ...(country ? { accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q' } : {}),
+        ...(provider === 'stripe' && mode === 'payoutsSetup' ? { onboardingRequired: true } : {}),
         ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
       });
     }

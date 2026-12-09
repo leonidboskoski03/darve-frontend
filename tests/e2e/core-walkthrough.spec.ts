@@ -493,15 +493,30 @@ test('synthetic receiving loading remains read-only and becomes usable only afte
     await navigate(page, 'Payouts', 'Payout settings');
     const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
     await expect(paypal.getByText('Checking status', { exact: true })).toBeVisible();
-    await expect(paypal.getByRole('button', { name: 'Check PayPal status' })).toBeDisabled();
-    await expect(paypal.getByRole('button', { name: 'Verify PayPal receiving' })).toHaveCount(0);
-    await expect(paypal.getByRole('button', { name: 'Disconnect PayPal' })).toHaveCount(0);
+    await expect(paypal.getByRole('button', { name: 'Refresh status' })).toBeDisabled();
+    await expect(paypal.getByRole('button', { name: 'Verify', exact: true })).toHaveCount(0);
+    await expect(paypal.getByRole('button', { name: 'More actions' })).toHaveCount(0);
     await audit(page);
     await capture(page, 'payout-loading', info.project.name);
     state.receivingGate = null;
     resume();
     await expect(paypal.getByText('Receiving verified', { exact: true })).toBeVisible();
-    await expect(paypal.getByRole('button', { name: 'Verify PayPal receiving' })).toBeEnabled();
+    await expect(paypal.getByRole('button', { name: 'Verify again', exact: true })).toBeEnabled();
+    await expect(paypal.getByRole('list', { name: 'PayPal setup progress' })).toHaveCount(0);
+    const more = paypal.getByRole('button', { name: 'More actions' });
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(paypal.getByRole('button', { name: 'Disconnect', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const review = page.getByRole('dialog', { name: 'Disconnect PayPal' });
+    await expect(review.getByRole('button', { name: 'Confirm disconnect' })).toBeDisabled();
+    await review.getByRole('checkbox', { name: /I want to disconnect/ }).focus();
+    await page.keyboard.press('Space');
+    await expect(review.getByRole('button', { name: 'Confirm disconnect' })).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(review).toHaveCount(0);
+    await expect(more).toBeFocused();
     expect(state.mutations).toEqual([]);
     expect(state.unexpected).toEqual([]);
     expect(state.errors).toEqual([]);
@@ -552,7 +567,8 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Setup pending', { exact: true })).toBeVisible();
   await expect(paypal.getByText('Receiving verified', { exact: true })).toHaveCount(0);
-  await paypal.getByRole('button', { name: 'Verify PayPal receiving' }).click();
+  await paypal.getByRole('button', { name: 'More actions' }).click();
+  await paypal.getByRole('button', { name: 'Verify', exact: true }).click();
   await expect(paypal.getByText('Receiving verified', { exact: true })).toBeVisible();
   await navigate(page, 'Setup guide', 'Overlay (OBS / Streamlabs)');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -560,11 +576,11 @@ test('synthetic core navigation preserves pending, verified and revoked receivin
   state.paypal = 'revoked';
   await page.goto(fixture.replace('view=terms', 'view=payouts'));
   await expect(paypal.getByText('Disconnected', { exact: true })).toBeVisible();
-  await expect(paypal.getByRole('button', { name: 'Connect PayPal', exact: true })).toBeVisible();
+  await expect(paypal.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
   state.receivingUnavailable = true;
-  await paypal.getByRole('button', { name: 'Check PayPal status' }).click();
+  await paypal.getByRole('button', { name: 'Refresh status' }).click();
   await expect(paypal.getByText('Status unavailable', { exact: true })).toBeVisible();
-  await expect(paypal.getByRole('button', { name: 'Connect PayPal', exact: true })).toHaveCount(0);
+  await expect(paypal.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
   await expect(page.getByText('Synthetic private diagnostic must not render.')).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/payment-accounts/paypal/refresh']);
   expect(state.unexpected).toEqual([]);
@@ -583,16 +599,16 @@ test('payout shows connected accounts, checks expired verification and explains 
   const stripe = page.getByRole('region', { name: 'Stripe', exact: true });
   await expect(stripe.getByText('Connected', { exact: true })).toBeVisible();
   await expect(stripe.getByText('acct_…4F2a', { exact: true })).toBeVisible();
-  await expect(stripe.getByRole('button', { name: 'Continue Stripe onboarding' })).toBeVisible();
+  await expect(stripe.getByRole('button', { name: 'Continue setup' })).toBeVisible();
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Connected', { exact: true })).toBeVisible();
-  await expect(paypal.getByText(/Checked with PayPal/)).toBeVisible();
-  await expect(paypal.getByRole('link', { name: /Open PayPal/ })).toHaveAttribute(
+  await expect(paypal.getByText(/^Checked /)).toBeVisible();
+  await expect(paypal.getByRole('link', { name: 'Open provider dashboard' })).toHaveAttribute(
     'target',
     '_blank',
   );
   await expect.poll(() => state.mutations).toEqual(['POST /api/payment-accounts/paypal/refresh']);
-  await paypal.getByRole('button', { name: 'Verify PayPal again' }).click();
+  await paypal.getByRole('button', { name: 'Verify again' }).click();
   await expect(paypal.getByRole('alert')).toContainText('Too many attempts — wait a minute.');
   expect(state.unexpected).toEqual([]);
 });
@@ -609,7 +625,7 @@ test('payout keeps a verified account verified without re-checking the provider 
   // Well past the server's short verification window: no automatic provider calls, no flip.
   await page.clock.runFor(3 * 60_000);
   await expect(paypal.getByText('Receiving verified', { exact: true }).first()).toBeVisible();
-  await expect(paypal.getByText(/Confirmed by PayPal/)).toBeVisible();
+  await expect(paypal.getByText(/^Checked /)).toBeVisible();
   expect(state.mutations).toEqual([]);
   expect(state.unexpected).toEqual([]);
 });
@@ -637,13 +653,20 @@ test('pending PayPal setup conflict keeps the creator authenticated', async ({ p
   state.paypalConflict = true;
   await page.goto(fixture.replace('view=terms', 'view=dashboard'));
   await navigate(page, 'Payouts', 'Payout settings');
-  await page.getByRole('button', { name: 'Verify PayPal receiving' }).click();
+  const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
+  const more = paypal.getByRole('button', { name: 'More actions' });
+  await more.click();
+  await paypal.getByRole('button', { name: 'Verify', exact: true }).click();
   await expect(
     page.getByRole('alert').getByText(/This PayPal setup started in another sign-in session/),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start over PayPal' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue PayPal setup' }).click();
-  await page.getByRole('checkbox', { name: /I consent/ }).check();
+  await more.click();
+  await paypal.getByRole('button', { name: 'Start over', exact: true }).click();
+  const review = page.getByRole('dialog', { name: 'Start over with PayPal' });
+  await expect(review.getByRole('button', { name: 'Check setup' })).toBeDisabled();
+  await review.getByRole('button', { name: 'Cancel' }).click();
+  await paypal.getByRole('button', { name: 'Continue setup' }).click();
+  await page.getByRole('checkbox', { name: /I consent/ }).press('Space');
   await page.getByRole('button', { name: 'Confirm setup' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
     /This PayPal setup started in another sign-in session/,

@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import { Checkbox } from '@/design-system/checkbox';
+import { PayoutNotice } from './notice';
 import { SearchSelect } from '@/design-system/search-select';
 import { receivingUncertain, type ReceivingAttempt } from '@/services/receiving/index';
 import {
@@ -155,26 +157,22 @@ export function SetupReview({
           </div>
         ) : null}
         {asksConsent ? (
-          <label className="payout-check">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              disabled={busy || !!attempt}
-              onChange={(event) => setConfirmed(event.target.checked)}
-            />
-            <span>I consent to sharing the information required for PayPal seller setup.</span>
-          </label>
+          <Checkbox card checked={confirmed} disabled={busy || !!attempt} onChange={setConfirmed}>
+            I consent to sharing the information required for PayPal seller setup.
+          </Checkbox>
         ) : null}
-        {problem ? <p role="alert">{problem}</p> : null}
+        {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {!allowed && !attempt ? (
-          <p role="status">The account status changed. Close this review and check the account.</p>
+          <PayoutNotice>
+            The account status changed. Close this review and check the account.
+          </PayoutNotice>
         ) : null}
         {handoff ? (
           expired ? (
-            <p role="status">
+            <PayoutNotice>
               This provider link expired. Close this review and check current status.
-            </p>
+            </PayoutNotice>
           ) : (
             <p>
               Continue on {provider} to complete setup. When you return, Darve reads your current

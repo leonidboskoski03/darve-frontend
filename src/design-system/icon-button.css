@@ -1,0 +1,4 @@
+.ds-control.ds-icon-control {
+  inline-size: var(--control-height);
+  padding-inline: 0;
+}

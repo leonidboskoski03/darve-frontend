@@ -9,10 +9,14 @@ describe('receiving error copy', () => {
     expect(receivingMessage(limited, true)).toBe('Too many attempts — wait a minute.');
     expect(receivingMessage(limited)).toBe('Too many attempts — wait a minute.');
   });
+  it('points a PayPal setup session conflict to Start over in the card', () => {
+    const conflict = new ReceivingError(failure('http', 'SETUP_SESSION_MISMATCH', 409));
+    expect(receivingMessage(conflict, true)).toContain('open More actions and choose Start over');
+  });
   it('explains a PayPal account that already receives for another Darve account', () => {
     const owned = new ReceivingError(failure('http', 'ACCOUNT_IN_USE', 409));
     expect(receivingMessage(owned, true)).toBe(
-      'This PayPal account already receives payments for another Darve account. Use Start over PayPal and connect a different PayPal account.',
+      'This PayPal account already receives payments for another Darve account. In the PayPal card, choose Start over under More actions and connect a different account.',
     );
   });
 });

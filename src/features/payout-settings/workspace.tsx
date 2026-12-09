@@ -9,15 +9,18 @@ import {
   Lock,
   RefreshCw,
   ShieldCheck,
-  TriangleAlert,
 } from 'lucide-react';
+import { ActionMenu } from '@/design-system/action-menu';
 import { Badge, type BadgeTone } from '@/design-system/badge';
 import { Skeleton, SkeletonGroup } from '@/design-system/skeleton';
 import { Tooltip } from '@/design-system/tooltip';
-import { InfoTip, TitleRow } from '@/design-system/info-tip';
-import { controlStyles } from '@/design-system/control-styles';
+import { TitleRow } from '@/design-system/info-tip';
+import { IconButton, IconLink } from '@/design-system/icon-button';
 import { Button } from '@/design-system/button';
 import { Dialog } from '@/design-system/dialog';
+import { Checkbox } from '@/design-system/checkbox';
+import { showToast } from '@/design-system/toast-store';
+import { PayoutNotice } from './notice';
 import type { CreatorSession } from '@/services/creator-session/index';
 import { createReceivingClient } from '@/services/receiving/index';
 import {
@@ -70,7 +73,6 @@ function ProviderLogo({ provider }: { provider: Provider }) {
   );
 }
 
-/** A small "i" button that explains a term on hover or keyboard focus. */
 /** "2 min ago", kept current; the exact time shows on hover or focus. */
 function CheckedAgo({ at }: { at: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -100,22 +102,21 @@ function ProviderCard({
   setupHeld: boolean;
   onSetup: (setup: Setup) => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'verify' | 'revoke' | null>(null);
   const [problem, setProblem] = useState('');
-  const [notice, setNotice] = useState('');
   const [target, setTarget] = useState<Target | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const reviewTrigger = useRef<HTMLButtonElement>(null);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const expired = !!query.data && staleReading(query.data.status);
   const name = providerName[provider];
-  const account = query.isError || query.isFetching || busy ? null : query.data?.status;
+  const shown = query.isError ? null : (query.data?.status ?? null);
+  const account = query.isFetching || busy ? null : shown;
   const verificationExpired =
-    expired && (account?.state === 'ready' || account?.state === 'unavailable');
+    expired && (shown?.state === 'ready' || shown?.state === 'unavailable');
   const onboardingRequired =
-    provider === 'stripe' &&
-    account &&
-    'onboardingRequired' in account &&
-    account.onboardingRequired;
-  const state = verificationExpired || onboardingRequired ? 'connected' : account?.state;
+    provider === 'stripe' && shown && 'onboardingRequired' in shown && shown.onboardingRequired;
+  const state = verificationExpired || onboardingRequired ? 'connected' : shown?.state;
   const [label, details] =
     state === 'connected'
       ? [
@@ -129,29 +130,32 @@ function ProviderCard({
         : query.isError
           ? ['Status unavailable', 'Check current status to reconnect to the account service.']
           : ['Checking status', 'Reading current account information from Darve.'];
-  const startable = account && ['not_connected', 'revoked'].includes(account.state);
+  const startable = shown && ['not_connected', 'revoked'].includes(shown.state);
   const resumable =
-    account &&
-    ['pending', 'restricted', 'unavailable'].includes(account.state) &&
-    !!account.country;
-  const canVerify =
-    account && !['unconfigured', 'not_connected', 'revoked'].includes(account.state);
-  const canDisconnect = canVerify && account.version !== null;
+    shown && ['pending', 'restricted', 'unavailable'].includes(shown.state) && !!shown.country;
+  const canVerify = shown && !['unconfigured', 'not_connected', 'revoked'].includes(shown.state);
+  const canDisconnect = canVerify && shown.version !== null;
   const canStartOver =
-    provider === 'stripe'
-      ? account?.state === 'reconciliation_required'
-      : account?.state === 'pending';
+    provider === 'stripe' ? shown?.state === 'reconciliation_required' : shown?.state === 'pending';
   const reviewed =
     !!target &&
     !!canDisconnect &&
-    account.version === target.version &&
+    account?.version === target.version &&
     account.country === target.country;
 
+  function closeReview() {
+    setTarget(null);
+    requestAnimationFrame(() => {
+      if (client.scope.signal.aborted) return;
+      (reviewTrigger.current ?? refreshButton.current)?.focus();
+    });
+  }
+
   async function command(kind: 'verify' | 'revoke') {
-    if (busy || (kind === 'verify' ? !canVerify : !target || !reviewed || !confirmed)) return;
-    setBusy(true);
-    setNotice('');
+    if (!account || (kind === 'verify' ? !canVerify : !target || !reviewed || !confirmed)) return;
+    setBusy(kind);
     setProblem('');
+    let succeeded = false;
     try {
       if (kind === 'verify') {
         if (provider === 'stripe') await client.refreshStripe();
@@ -160,21 +164,32 @@ function ProviderCard({
         if (provider === 'stripe') await client.revokeStripe(target.version, target.reconcile);
         else await client.revokePayPal(target.version, target.reconcile);
       }
-      if (!client.scope.signal.aborted)
-        setNotice(
-          kind === 'verify'
-            ? 'Provider verification completed. Check the status above.'
-            : target?.reconcile
-              ? 'Setup check completed. Check the status above before starting a new setup.'
-              : 'Disconnect request completed. Check the status above.',
-        );
+      succeeded = true;
     } catch (error) {
       if (!client.scope.signal.aborted) setProblem(receivingMessage(error));
     } finally {
       if (!client.scope.signal.aborted) {
-        await query.refetch();
-        setTarget(null);
-        setBusy(false);
+        const result = await query.refetch();
+        if (!client.scope.signal.aborted) {
+          if (target) closeReview();
+          setBusy(null);
+          if (succeeded && result.isSuccess) {
+            const verified = providerSteps({
+              provider,
+              status: result.data.status,
+              expired: staleReading(result.data.status),
+            }).every((step) => step.state === 'done');
+            const title =
+              kind === 'verify'
+                ? verified
+                  ? 'Verified'
+                  : 'Verification checked'
+                : target?.reconcile
+                  ? 'Setup checked'
+                  : 'Disconnect completed';
+            showToast({ title });
+          }
+        }
       }
     }
   }
@@ -188,7 +203,6 @@ function ProviderCard({
     });
   }
 
-  const shown = account ?? (query.isError ? null : (query.data?.status ?? null));
   const steps = providerSteps({ provider, status: shown, expired });
   const tone: BadgeTone = !state
     ? 'neutral'
@@ -199,29 +213,103 @@ function ProviderCard({
         : state === 'unconfigured'
           ? 'danger'
           : 'warning';
-  const receivingOk = !!shown && receivingReady({ provider, status: shown, expired });
-  const walletOk = !!shown && 'walletActive' in shown && !expired && shown.walletActive;
-  const cardsOk = !!shown && 'cardsActive' in shown && !expired && shown.cardsActive === true;
+  const setupComplete = steps.every((step) => step.state === 'done');
+  const linkedAccount = shown && linked(shown.state) ? shown : null;
+  const setupFlow =
+    provider === 'paypal'
+      ? 'paypal'
+      : startable && !onboardingRequired
+        ? 'stripeExisting'
+        : 'stripe';
+  const canSetUp = !setupHeld && !!(startable || resumable);
+  const setupPrimary =
+    canSetUp && (onboardingRequired || (!verificationExpired && state !== 'unavailable'));
+  const setupLabel = startable ? 'Connect' : 'Continue setup';
+  const verifyLabel =
+    verificationExpired || state === 'ready' || state === 'unavailable' ? 'Verify again' : 'Verify';
+
+  function reviewConnection() {
+    if (!account || account.version === null) return;
+    setConfirmed(false);
+    setTarget({ version: account.version, country: account.country, reconcile: canStartOver });
+  }
+
+  async function checkStatus() {
+    setProblem('');
+    const result = await query.refetch();
+    if (!client.scope.signal.aborted && result.isSuccess) showToast({ title: 'Status checked' });
+  }
+
+  const moreActions = [];
+  if (canSetUp && provider === 'stripe' && !onboardingRequired) {
+    moreActions.push(
+      startable
+        ? { label: 'Set up a test account', onSelect: () => openSetup('stripe') }
+        : { label: 'Connect existing account', onSelect: () => openSetup('stripeExisting') },
+    );
+  }
+  if (canSetUp && !setupPrimary) {
+    moreActions.push({ label: setupLabel, onSelect: () => openSetup(setupFlow) });
+  }
+  if (setupPrimary && canVerify) {
+    moreActions.push({ label: verifyLabel, onSelect: () => void command('verify') });
+  }
+  if (canDisconnect) {
+    moreActions.push({
+      label: canStartOver ? 'Start over' : 'Disconnect',
+      onSelect: reviewConnection,
+    });
+  }
 
   return (
     <section
       className="payout-provider"
-      data-tone={tone}
       aria-labelledby={'payout-' + provider}
-      aria-busy={!account && !query.isError ? true : undefined}
+      aria-busy={query.isFetching || !!busy}
     >
       <header className="payout-provider__head">
         <ProviderLogo provider={provider} />
-        <div className="payout-provider__name">
-          <h2 id={'payout-' + provider}>{name}</h2>
-          <p>{provider === 'stripe' ? 'Stripe Connect' : 'PayPal seller account'}</p>
-        </div>
+        <h2 id={'payout-' + provider}>{name}</h2>
         <Badge tone={tone} dot={tone === 'warning'} className="payout-provider__state">
           {label}
         </Badge>
       </header>
 
-      {shown ? (
+      {linkedAccount ? (
+        <div className="payout-linked" role="group" aria-label="Linked account">
+          <div className="payout-linked__heading">
+            <strong className="payout-linked__id">
+              {linkedAccount.accountLabel ?? 'Linked account'}
+            </strong>
+            {setupComplete ? <span>Test environment</span> : null}
+          </div>
+          <p className="payout-linked__meta">
+            <span>
+              {[
+                countryName(linkedAccount.country) ?? 'Country not reported',
+                ...(!expired ? linkedAccount.currencies : []),
+              ].join(' · ')}
+            </span>
+            {linkedAccount.observedAt ? (
+              <span>
+                Checked <CheckedAgo at={linkedAccount.observedAt} />
+              </span>
+            ) : null}
+            {'walletActive' in linkedAccount ? (
+              <>
+                <span>
+                  Wallet {linkedAccount.walletActive && !expired ? 'confirmed' : 'unconfirmed'}
+                </span>
+                <span>
+                  Cards {linkedAccount.cardsActive && !expired ? 'confirmed' : 'unconfirmed'}
+                </span>
+              </>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
+
+      {shown && !setupComplete ? (
         <ol className="payout-steps" aria-label={`${name} setup progress`}>
           {steps.map((step) => (
             <li key={step.key} className="payout-step" data-state={step.state}>
@@ -247,156 +335,70 @@ function ProviderCard({
             </li>
           ))}
         </ol>
-      ) : (
+      ) : !shown && !query.isError ? (
         <SkeletonGroup label={`Checking ${name} status`} className="payout-skeleton">
           <Skeleton shape="pill" height="1.9rem" />
           <Skeleton width="72%" />
           <Skeleton width="54%" />
         </SkeletonGroup>
-      )}
-
-      <p className="payout-summary" role="status">
-        {details}
-      </p>
-
-      {shown && linked(shown.state) ? (
-        <div className="payout-linked">
-          <div className="payout-linked__main">
-            <span className="payout-linked__label">Linked account</span>
-            <strong className="payout-linked__id">{shown.accountLabel ?? `${name} account`}</strong>
-            <span className="payout-linked__meta">
-              {countryName(shown.country) ?? 'Country not reported'}
-              {!expired && shown.currencies.length ? (
-                <span className="payout-chips" aria-label="Currencies">
-                  {shown.currencies.map((currency) => (
-                    <span key={currency} className="payout-chip">
-                      {currency}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </span>
-            {shown.observedAt ? (
-              <span className="payout-linked__confirm" data-ok={receivingOk ? 'true' : undefined}>
-                {receivingOk ? <CircleCheck size={14} aria-hidden="true" /> : null}
-                {receivingOk ? `Confirmed by ${name}` : `Checked with ${name}`} ·{' '}
-                <CheckedAgo at={shown.observedAt} />
-              </span>
-            ) : null}
-          </div>
-          <a
-            className={controlStyles('secondary', 'payout-linked__open')}
-            href={providerDashboard[provider]}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open {name}
-            <ExternalLink size={15} aria-hidden="true" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </div>
       ) : null}
 
-      {shown && 'walletActive' in shown && linked(shown.state) ? (
-        <dl className="payout-facts">
-          <div>
-            <dt>PayPal wallet</dt>
-            <dd>
-              <Badge size="sm" tone={walletOk ? 'success' : 'neutral'}>
-                {walletOk ? 'Confirmed' : 'Unconfirmed'}
-              </Badge>
-            </dd>
-          </div>
-          <div>
-            <dt>
-              Card payments
-              <InfoTip
-                topic="card payments"
-                label="Whether viewers can pay by card through your PayPal account, not only from a PayPal balance."
-              />
-            </dt>
-            <dd>
-              <Badge size="sm" tone={cardsOk ? 'success' : 'neutral'}>
-                {cardsOk ? 'Confirmed' : 'Unconfirmed'}
-              </Badge>
-            </dd>
-          </div>
-        </dl>
+      {problem ? <PayoutNotice alert>{problem}</PayoutNotice> : null}
+      {query.isError ||
+      verificationExpired ||
+      state === 'unavailable' ||
+      state === 'unconfigured' ||
+      state === 'restricted' ||
+      state === 'reconciliation_required' ? (
+        <PayoutNotice>{details}</PayoutNotice>
+      ) : shown && !setupComplete ? (
+        <p className="payout-summary">{details}</p>
       ) : null}
-      {problem ? (
-        <p className="payout-feedback payout-feedback--problem" role="alert">
-          <CircleAlert size={16} aria-hidden="true" />
-          <span>{problem}</span>
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="payout-feedback" role="status">
-          <CircleCheck size={16} aria-hidden="true" />
-          <span>{notice}</span>
-        </p>
-      ) : null}
-      <div className="payout-actions">
-        {(startable || resumable) &&
-          !setupHeld &&
-          (provider === 'stripe' ? (
-            <>
-              {!onboardingRequired && (
-                <Button onClick={() => openSetup('stripeExisting')}>Connect existing Stripe</Button>
-              )}
-              <Button
-                tone={onboardingRequired ? 'primary' : 'secondary'}
-                onClick={() => openSetup('stripe')}
-              >
-                {startable ? 'Set up a Stripe test account' : 'Continue Stripe onboarding'}
-              </Button>
-            </>
-          ) : (
-            <Button onClick={() => openSetup('paypal')}>
-              {startable ? 'Connect PayPal' : 'Continue PayPal setup'}
-            </Button>
-          ))}
-        {canVerify ? (
+
+      <footer className="payout-provider__footer">
+        {setupPrimary ? (
+          <Button disabled={!account} onClick={() => openSetup(setupFlow)}>
+            {setupLabel}
+          </Button>
+        ) : canVerify ? (
           <Button
-            tone={verificationExpired || state === 'unavailable' ? 'primary' : 'secondary'}
+            busy={busy === 'verify'}
+            disabled={!account}
             onClick={() => void command('verify')}
           >
-            <ShieldCheck size={16} aria-hidden="true" />
-            {verificationExpired ? `Verify ${name} again` : `Verify ${name} receiving`}
+            {verifyLabel}
           </Button>
         ) : null}
-        <Button
-          tone="secondary"
-          disabled={busy || query.isFetching}
-          onClick={() => {
-            setNotice('');
-            setProblem('');
-            void query.refetch();
-          }}
-        >
-          <RefreshCw
-            size={16}
-            aria-hidden="true"
-            className={query.isFetching ? 'payout-refresh-icon is-spinning' : 'payout-refresh-icon'}
-          />
-          Check {name} status
-        </Button>
-        {canDisconnect ? (
-          <Button
-            tone="quiet"
-            className="payout-disconnect"
-            onClick={() => {
-              setConfirmed(false);
-              setTarget({
-                version: account.version!,
-                country: account.country,
-                reconcile: canStartOver,
-              });
-            }}
+        <div className="payout-provider__tools">
+          <IconButton
+            ref={refreshButton}
+            label="Refresh status"
+            busy={(query.isFetching && !busy) || (setupPrimary && busy === 'verify')}
+            disabled={!!busy}
+            onClick={() => void checkStatus()}
           >
-            {canStartOver ? 'Start over' : 'Disconnect'} {name}
-          </Button>
-        ) : null}
-      </div>
+            <RefreshCw size={16} aria-hidden="true" />
+          </IconButton>
+          {linkedAccount ? (
+            <IconLink
+              label="Open provider dashboard"
+              href={providerDashboard[provider]}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={16} aria-hidden="true" />
+            </IconLink>
+          ) : null}
+          {moreActions.length ? (
+            <ActionMenu
+              triggerRef={reviewTrigger}
+              label="More actions"
+              actions={moreActions}
+              disabled={!account}
+            />
+          ) : null}
+        </div>
+      </footer>
       {target ? (
         <Dialog
           open
@@ -407,17 +409,14 @@ function ProviderCard({
               : 'Darve will stop using this connection for receiving. Review the connection before you confirm.'
           }
           onDismiss={() => {
-            if (!busy) setTarget(null);
+            if (!busy) closeReview();
           }}
         >
           <div className="payout-review">
             {!target.reconcile ? (
-              <p className="payout-warning">
-                <TriangleAlert size={16} aria-hidden="true" />
-                <span>
-                  Viewers can only contribute while a verified payout account is connected.
-                </span>
-              </p>
+              <PayoutNotice>
+                Viewers can only contribute while a verified payout account is connected.
+              </PayoutNotice>
             ) : null}
             <dl className="payout-facts payout-facts--review">
               {account?.accountLabel ? (
@@ -432,31 +431,30 @@ function ProviderCard({
               </div>
             </dl>
             {!reviewed && !busy ? (
-              <p role="status">The account changed. Close this review and check current status.</p>
+              <PayoutNotice>
+                The account changed. Close this review and check current status.
+              </PayoutNotice>
             ) : null}
-            <label className="payout-check">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                disabled={busy || !reviewed}
-                onChange={(event) => setConfirmed(event.target.checked)}
-              />{' '}
-              <span>
-                {target.reconcile
-                  ? 'I want Darve to check this setup before starting over.'
-                  : 'I want to disconnect this receiving account.'}
-              </span>
-            </label>
+            <Checkbox
+              card
+              checked={confirmed}
+              disabled={!!busy || !reviewed}
+              onChange={setConfirmed}
+            >
+              {target.reconcile
+                ? 'I want Darve to check this setup before starting over.'
+                : 'I want to disconnect this receiving account.'}
+            </Checkbox>
             <div className="payout-actions">
               <Button
                 tone="danger"
-                busy={busy}
+                busy={busy === 'revoke'}
                 disabled={!reviewed || !confirmed}
                 onClick={() => void command('revoke')}
               >
                 {target.reconcile ? 'Check setup' : 'Confirm disconnect'}
               </Button>
-              <Button tone="quiet" disabled={busy} onClick={() => setTarget(null)}>
+              <Button tone="quiet" disabled={!!busy} onClick={closeReview}>
                 {target.reconcile ? 'Cancel' : 'Keep account'}
               </Button>
             </div>
@@ -588,12 +586,7 @@ export function PayoutSettings({
           </TitleRow>
         </header>
       )}
-      {linkNotice && !setup && (
-        <p className="payout-feedback payout-feedback--problem" role="status">
-          <CircleAlert size={16} aria-hidden="true" />
-          <span>{linkNotice}</span>
-        </p>
-      )}
+      {linkNotice && !setup && <PayoutNotice>{linkNotice}</PayoutNotice>}
       {!compact ? (
         <section
           className="payout-overview"

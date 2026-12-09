@@ -162,6 +162,10 @@ The retired payouts launcher ran a production-build Chromium and disposable API 
 
 F06-06 still owns configured seller acceptance and the collection and guest handoff. F04-G02 remains open for that combined readiness proof. The regular connected local profile shows setup unavailable until server-side receiving configuration is supplied.
 
+The payout card redesign on `design/port-1-dashboard` builds on `64691ec`. Verified providers show a badge and compact account details. Setup states keep the progress steps, and the card footer offers the primary action, status refresh, provider dashboard and secondary commands as applicable. Disconnect and start-over still require account-version review. The standalone wizard uses its own controls.
+
+The local design switcher includes verified, connect and reconnect, pending and onboarding, reconciliation, expired and unavailable, unconfigured and offline, and loading scenarios. The connect scenario returns an uncertain setup result so the held review and same-request retry can be exercised without a provider handoff. The cards were checked at 1440px and 375px. TypeScript, lint, focused unit tests, and the desktop and mobile core walkthrough and suggestions specifications passed locally.
+
 ### F06-06 receiving and guest handoff
 
 Challenge details links to the product's public contribution route when the owner projection advertises public access and the source is available. Navigation uses the validated public UUID and same-origin route. A failed or restricted challenge read removes the action.
