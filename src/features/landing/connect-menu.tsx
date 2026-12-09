@@ -23,7 +23,17 @@ const CONNECT_OPTIONS = [
 ] as const;
 
 /** Each option opens the sign-in page with its provider chosen, so that provider's sign-in starts at once. */
-export function ConnectMenu({ connectHref }: { connectHref: string }) {
+export function ConnectMenu({
+  connectHref,
+  label = 'Connect',
+  variant = 'accent',
+  className,
+}: {
+  connectHref: string;
+  label?: string;
+  variant?: 'accent' | 'ghost';
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -54,8 +64,17 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
     };
   }, [open]);
 
+  const rootClass = [
+    'landing-connect',
+    variant === 'ghost' ? 'landing-connect--ghost' : 'landing-connect--accent',
+    open ? 'is-open' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div className={`landing-connect${open ? ' is-open' : ''}`} ref={wrapRef}>
+    <div className={rootClass} ref={wrapRef}>
       <button
         type="button"
         className="landing-connect__toggle"
@@ -63,23 +82,25 @@ export function ConnectMenu({ connectHref }: { connectHref: string }) {
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span>Connect</span>
-        <svg
-          aria-hidden="true"
-          className="landing-connect__chevron"
-          width="14"
-          height="14"
-          viewBox="0 0 16 16"
-          fill="none"
-        >
-          <path
-            d="m3.5 6 4.5 4 4.5-4"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.5"
-          />
-        </svg>
+        <span>{label}</span>
+        {variant === 'accent' ? (
+          <svg
+            aria-hidden="true"
+            className="landing-connect__chevron"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="m3.5 6 4.5 4 4.5-4"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.5"
+            />
+          </svg>
+        ) : null}
       </button>
       {open ? (
         <button

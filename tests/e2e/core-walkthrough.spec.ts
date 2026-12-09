@@ -330,7 +330,6 @@ async function scenario(page: Page, accepted = false) {
 // Phones show three tabs under their own names; the other pages sit in More.
 const mobileTabs: Record<string, string> = {
   Dashboard: 'Live',
-  Collection: 'Challenges',
   History: 'History',
 };
 
@@ -415,7 +414,6 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
     ['Connections', 'Your streaming accounts'],
     ['Payouts', 'Payout settings'],
     ['Overlay', 'Design & position'],
-    ['Collection', 'Start collection'],
     ['History', 'Challenge history'],
   ]) {
     await navigate(page, label, heading);
@@ -429,7 +427,7 @@ test('synthetic core walkthrough joins reviewed terms, setup, account and empty 
   }
   await signOut(page);
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: /LEGENDARY/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /PAID/ })).toBeVisible();
   await expect(page.getByText('Synthetic reporting creator', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Challenge history' })).toHaveCount(0);
   expect(state.mutations).toEqual(['POST /api/terms/acceptance', 'POST /api/session/logout']);

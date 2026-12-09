@@ -92,7 +92,7 @@ export function Experience({
         })}
       </div>
 
-      <div className="dv64-experience-demo dv-reveal">
+      <div className="dv64-experience-demo">
         <div className="dv64-demo-stage">
           <div className="dv64-stream-top">
             <span>

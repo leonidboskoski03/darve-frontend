@@ -13,7 +13,7 @@ import { creatorEntry } from './creator-entry';
 
 export function PublicHome() {
   useEffect(() => {
-    document.title = 'Darve · Make Your Stream Legendary';
+    document.title = 'Darve - The Engagement Engine';
   }, []);
   return <Landing connectHref="/authorize" OverlayDemo={LandingOverlay} />;
 }

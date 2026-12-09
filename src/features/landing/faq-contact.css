@@ -1,11 +1,26 @@
 /* Concept 70 FAQ + Let’s Talk + footer — match localhost:3000 cascade */
 
 .faq-section {
+  position: relative;
   display: block;
-  background: #111013;
-  padding: 120px 5vw 145px;
-  border-top: 1px solid #29252a;
+  background: #12151a;
+  padding: 120px 5vw 0;
+  border-top: 0;
   color: #fff;
+  overflow: clip;
+}
+
+/* Draws left → right as FAQ enters (driven by GSAP). */
+.faq-enter-line {
+  position: absolute;
+  left: 5vw;
+  right: 5vw;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #a00070 0%, #d44a9a 55%, transparent 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
 }
 
 .faq-heading {
@@ -54,6 +69,7 @@
   min-height: 85px;
   padding: 26px 2px;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -131,15 +147,31 @@
   }
 }
 
+/* Magenta band between last FAQ row and Let’s Talk content — keep tight. */
+.faq-contact-bridge {
+  height: clamp(28px, 3.5vw, 44px);
+  background: #85005e;
+  margin-top: -1px;
+}
+
+/* Solid magenta shell — clip only the inner curtain so no dark gap shows through. */
 .contact-section {
   background: #85005e;
   color: #fff;
   border: 0;
-  padding: 80px 5vw 110px;
+  padding: 0;
   min-height: 410px;
+  position: relative;
+  z-index: 1;
 }
 
-.contact-section > .landing-micro {
+.contact-curtain {
+  padding: 40px 5vw 110px;
+  min-height: 410px;
+  box-sizing: border-box;
+}
+
+.contact-section .landing-micro {
   font: 12px/normal var(--landing-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -174,18 +206,38 @@
   line-height: 1.6;
 }
 
+.contact-aside {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: 22px;
+  min-width: min(100%, 420px);
+}
+
 .contact-email {
   position: relative;
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
   gap: 15px;
-  min-width: min(100%, 420px);
   padding: 24px 40px 25px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.55);
   border-bottom: 1px solid rgba(255, 255, 255, 0.55);
   color: #fff;
   text-decoration: none;
+}
+
+.contact-aside .landing-socials {
+  justify-content: flex-start;
+  gap: 20px;
+}
+
+.contact-aside .landing-socials a {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.contact-aside .landing-socials a:hover {
+  color: #fff;
 }
 
 .contact-email > span:first-child {
@@ -222,26 +274,11 @@
 }
 
 .landing-footer {
-  background: #0f0f11;
-  padding: 34px 5vw 22px;
+  background: #0f1114;
+  padding: 22px 5vw 22px;
   /* Concept 70 removes the divider between contact and footer */
   border-top: 0;
   color: #fff;
-}
-
-.landing-footer .footer-upper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 32px;
-}
-
-.landing-footer .footer-identity {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
 }
 
 .landing-footer .footer-brand {
@@ -260,18 +297,16 @@
   height: 28px;
 }
 
-.landing-footer .footer-identity .landing-legal {
-  justify-content: flex-start;
-}
-
 .landing-footer .footer-copy {
   color: #b4b4be;
+  flex-shrink: 0;
 }
 
 .landing-socials {
   display: flex;
   gap: 24px;
   align-items: center;
+  justify-content: flex-start;
 }
 
 .landing-socials a {
@@ -292,17 +327,21 @@
 }
 
 .landing-footer .footer-lower {
-  border-top: 1px solid #27272b;
-  padding-top: 22px;
+  border-top: 0;
+  padding-top: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
   color: #b4b4be;
   font: 12px/normal var(--landing-mono);
   letter-spacing: 0.07em;
-  text-align: center;
+  text-align: left;
+}
+
+.landing-footer .footer-lower .landing-legal {
+  justify-content: flex-end;
 }
 
 .landing-legal {
@@ -341,7 +380,7 @@
 
 @media (max-width: 850px) {
   .faq-section {
-    padding: 85px var(--page-gutter) 95px;
+    padding: 85px var(--page-gutter) 0;
   }
 
   .faq-heading {
@@ -362,8 +401,12 @@
     padding-left: 2px;
   }
 
-  .contact-section {
-    padding: 75px var(--page-gutter) 90px;
+  .faq-contact-bridge {
+    height: 36px;
+  }
+
+  .contact-curtain {
+    padding: 32px var(--page-gutter) 90px;
   }
 
   .contact-main {
@@ -374,10 +417,13 @@
     font-size: clamp(56px, 14vw, 120px);
   }
 
-  .contact-email {
+  .contact-aside {
     margin-top: 55px;
     min-width: 0;
     width: 100%;
+  }
+
+  .contact-email {
     padding-right: 36px;
   }
 }
@@ -387,26 +433,32 @@
     padding: 28px var(--page-gutter) 22px;
   }
 
-  .landing-footer .footer-upper {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
+  .contact-aside {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .contact-aside .landing-socials {
+    justify-content: flex-start;
   }
 
   .landing-footer .footer-lower {
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 14px;
+    text-align: center;
   }
 
+  .landing-footer .footer-lower .landing-legal,
   .landing-legal {
-    justify-content: flex-start;
+    justify-content: center;
   }
 }
 
 @media (max-width: 550px) {
   .faq-section {
-    padding: 28px var(--page-gutter) 32px;
+    padding: 28px var(--page-gutter) 0;
   }
 
   .faq-heading {
@@ -443,10 +495,18 @@
     line-height: 1.5;
   }
 
+  .faq-contact-bridge {
+    height: 28px;
+  }
+
   .contact-section {
-    padding: 28px var(--page-gutter) 28px;
     min-height: 0;
-    background: radial-gradient(120% 80% at 50% 0%, rgb(160 0 112 / 16%), transparent 55%), #111013;
+    background: #85005e;
+  }
+
+  .contact-curtain {
+    padding: 20px var(--page-gutter) 28px;
+    min-height: 0;
   }
 
   .contact-main {
@@ -503,44 +563,34 @@
   .landing-footer {
     padding: 28px var(--page-gutter) calc(22px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid #232328;
-    background: #0a0a0c;
-  }
-
-  .landing-footer .footer-upper {
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 1.25rem;
-  }
-
-  .landing-footer .footer-identity {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 0.75rem;
+    background: #050505;
   }
 
   .landing-footer .footer-brand {
     display: inline-flex;
+    margin: 0 auto 1.25rem;
   }
 
-  .landing-socials {
+  .contact-aside .landing-socials {
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0.65rem;
   }
 
-  .landing-socials a {
+  .contact-aside .landing-socials a {
     width: 2.75rem;
     height: 2.75rem;
-    border: 1px solid #2f2f36;
+    border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 999px;
-    background: #141416;
+    background: rgba(0, 0, 0, 0.16);
   }
 
   .landing-footer .footer-lower {
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 0.85rem;
-    padding-top: 1.1rem;
+    padding-top: 0;
     text-align: center;
     letter-spacing: 0.04em;
   }

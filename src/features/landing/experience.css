@@ -2,9 +2,10 @@
 
 .experience {
   position: relative;
+  z-index: 1;
   min-height: auto;
-  padding: 10vh var(--page-gutter);
-  background: #0f0f11;
+  padding: 10vh var(--page-gutter) clamp(4rem, 7vh, 5.5rem);
+  background: #0f1114;
   color: #fff;
 }
 
@@ -26,7 +27,8 @@
 
 .experience > h2 em {
   font-style: normal;
-  color: #a00070;
+  /* Readable magenta on the landing canvas (#a00070 is 2.4:1). */
+  color: #d24aa0;
 }
 
 .experience-challenges {
@@ -54,7 +56,7 @@
 .experience .challenge:hover,
 .experience .challenge.active {
   padding-left: 18px;
-  background: #191519;
+  background: #171a1f;
 }
 
 .experience .challenge:focus-visible {
@@ -63,7 +65,7 @@
 }
 
 .experience .challenge .num {
-  color: #a00070;
+  color: #d655a6;
 }
 
 .experience .challenge .name {
@@ -133,7 +135,7 @@
   border: 1px solid #39303b;
   border-radius: 12px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 65% 45%, #342036 0%, #15121b 46%, #0d0c10 90%);
+  background: radial-gradient(ellipse at 65% 45%, #2a1a28 0%, #171a1f 46%, #0c0e12 90%);
 }
 
 .dv64-stream-top {
@@ -199,7 +201,7 @@
   padding: clamp(0.95rem, 2vw, 1.4rem);
   border: 1px solid color-mix(in srgb, #a00070 45%, #2a2a32);
   border-radius: 14px;
-  background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%), #0f0f11;
+  background: radial-gradient(120% 80% at 0% 0%, rgb(160 0 112 / 18%), transparent 55%), #0f1114;
   box-shadow:
     0 0 22px rgb(160 0 112 / 18%),
     0 14px 28px rgb(0 0 0 / 35%);
@@ -416,7 +418,7 @@
     border: 1px solid #2a2a30;
     border-radius: 14px;
     overflow: hidden;
-    background: #141416;
+    background: #171a1f;
   }
 
   .experience .challenge {
@@ -437,7 +439,7 @@
   .experience .challenge:hover,
   .experience .challenge.active {
     padding-left: 14px;
-    background: color-mix(in srgb, #a00070 12%, #141416);
+    background: color-mix(in srgb, #a00070 12%, #171a1f);
   }
 
   .experience .challenge .num {
@@ -465,7 +467,7 @@
     padding: 0 0.85rem;
     border: 1px solid #2f2f36;
     border-radius: 999px;
-    background: #101012;
+    background: #12151a;
     color: #cfcfd4;
     font-size: 0.75rem;
     font-weight: 700;
@@ -475,7 +477,7 @@
 
   .experience .challenge.active .challenge__action {
     border-color: #a00070;
-    background: color-mix(in srgb, #a00070 18%, #141416);
+    background: color-mix(in srgb, #a00070 18%, #171a1f);
     color: #fff;
   }
 
@@ -486,7 +488,7 @@
     margin-top: 0;
     background:
       radial-gradient(ellipse at 50% 18%, rgb(160 0 112 / 18%), transparent 42%),
-      linear-gradient(180deg, #1a141c 0%, #100e14 55%, #0b0a0e 100%);
+      linear-gradient(180deg, #1f232a 0%, #12151a 55%, #050505 100%);
   }
 
   .dv64-demo-stage::before {

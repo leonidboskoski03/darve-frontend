@@ -7,7 +7,7 @@ test('standalone landing is keyboard reachable, responsive and exposes the real 
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('PAID');
   await expect(page.getByText('Frontend foundation', { exact: true })).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
@@ -55,8 +55,8 @@ test('unknown deep links render a real not-found page and navigate back', async 
   await page.goto('/missing-route');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await page.getByRole('link', { name: 'Return to Darve' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('LEGENDARY.');
-  await expect(page).toHaveTitle('Darve · Make Your Stream Legendary');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('PAID');
+  await expect(page).toHaveTitle('Darve - The Engagement Engine');
   await expect(page.getByRole('main')).toBeFocused();
 });
 

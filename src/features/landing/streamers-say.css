@@ -1,12 +1,23 @@
 /* Concept 70 — What streamers say carousel (illustrative only) */
 
+/* Flush join with Unwritten — same canvas, no scoop / seam / overlapping sheet. */
 .dv62-voices {
   position: relative;
-  padding: 110px var(--page-gutter) 100px;
-  overflow: hidden;
-  background: #171319;
-  border-top: 1px solid #332632;
+  z-index: 2;
+  margin: 0;
+  padding: 96px var(--page-gutter) 100px;
+  overflow: visible;
+  background: #0f1114;
+  border: 0;
+  border-radius: 0;
   color: #fff;
+}
+
+@media (max-width: 720px) {
+  .dv62-voices {
+    padding-top: 64px;
+    padding-bottom: 72px;
+  }
 }
 
 .dv62-voices-head {
@@ -14,7 +25,7 @@
   justify-content: space-between;
   align-items: end;
   gap: 25px;
-  margin: 48px 0 55px;
+  margin: 0 0 55px;
 }
 
 .dv62-voices-head h2 {
@@ -54,14 +65,16 @@
   font-size: 23px;
   cursor: pointer;
   transition:
-    background 0.2s,
-    border-color 0.2s;
+    background 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+    border-color 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+    transform 0.28s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .dv62-voice-controls button:hover,
 .dv62-voice-controls button:focus-visible {
   background: #a00070;
   border-color: #a00070;
+  transform: translateY(-1px);
 }
 
 .dv62-voice-controls button:focus-visible {
@@ -82,7 +95,7 @@
 .dv62-voice-track {
   display: flex;
   gap: 18px;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.62s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .dv62-voice-card {
@@ -96,7 +109,8 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 25px;
-  background: #281d29;
+  background: #1f232a;
+  backface-visibility: hidden;
 }
 
 .dv62-voice-quote {
@@ -136,7 +150,7 @@
 }
 
 .dv62-voice-quote .dv62-voice-person small {
-  color: #7e6878;
+  color: #6f5a69;
 }
 
 .dv62-voice-photo {
@@ -181,7 +195,7 @@
 
 .dv62-voice-photo > .dv62-voice-person {
   padding: 20px 25px;
-  background: #21151f;
+  background: #1f232a;
 }
 
 .dv62-voice-photo-alt {
