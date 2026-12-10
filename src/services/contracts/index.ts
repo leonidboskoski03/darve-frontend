@@ -43,6 +43,7 @@ export {
   coinPage,
   ErrorResponseSchema,
   SessionResponseSchema,
+  // Detailed creator receiving reads can include accountLabel and accountName.
   StripeReceivingResponseSchema,
   StripeOnboardingInputSchema,
   StripeExistingAccountInputSchema,

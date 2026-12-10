@@ -89,6 +89,21 @@ it('keeps provider statuses distinct and parses the exact revocation responses',
   }
 });
 
+it('preserves the account name returned by a detailed receiving status read', async () => {
+  const { client, send } = await setup();
+  const details = {
+    ...paypal,
+    state: 'ready',
+    version: 2,
+    country: 'US',
+    walletActive: true,
+    accountLabel: '…H5HW',
+    accountName: 'Avery Draws',
+  };
+  send.mockResolvedValueOnce(json(envelope(details)));
+  expect((await client.paypalStatus()).data).toEqual(details);
+});
+
 it('holds the exact reviewed body and key on failure until explicitly retried', async () => {
   const { client, send } = await setup();
   const attempt = client.preparePayPal('US', true);

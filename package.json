@@ -49,7 +49,7 @@
     "dev:design": "vite --config vite.design.config.ts --mode design --configLoader bundle"
   },
   "dependencies": {
-    "@darve/contracts": "file:vendor/contracts/darve-contracts-8246865d74c61d721b812dbd4ffaf7c971e0a227.tgz",
+    "@darve/contracts": "file:vendor/contracts/darve-contracts-cf34cd0d47293332795c3e9c94ad3c71cf00aa1d.tgz",
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
     "@fontsource/geist": "5.3.0",

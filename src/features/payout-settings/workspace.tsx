@@ -417,7 +417,22 @@ function ProviderCard({
           <dl className="payout-facts">
             <div>
               <dt>Account</dt>
-              <dd>{bound ? (shown.accountLabel ?? `${name} account`) : 'Not linked yet'}</dd>
+              <dd>
+                {bound && shown.accountName ? (
+                  <>
+                    <span className="payout-account-name" title={shown.accountName}>
+                      {shown.accountName}
+                    </span>
+                    {shown.accountLabel ? (
+                      <span className="payout-account-label">{shown.accountLabel}</span>
+                    ) : null}
+                  </>
+                ) : bound ? (
+                  (shown.accountLabel ?? `${name} account`)
+                ) : (
+                  'Not linked yet'
+                )}
+              </dd>
             </div>
             <div>
               <dt>Country</dt>
@@ -511,9 +526,20 @@ function ProviderCard({
           }}
         >
           <div className="payout-review">
-            {account?.accountLabel ? (
+            {account && (account.accountName || account.accountLabel) ? (
               <div className="payout-linked">
-                <strong className="payout-linked__id">{account.accountLabel}</strong>
+                {account.accountName ? (
+                  <strong className="payout-account-name" title={account.accountName}>
+                    {account.accountName}
+                  </strong>
+                ) : null}
+                {account.accountLabel ? (
+                  <strong
+                    className={account.accountName ? 'payout-account-label' : 'payout-linked__id'}
+                  >
+                    {account.accountLabel}
+                  </strong>
+                ) : null}
                 {countryName(target.country) ? (
                   <p className="payout-linked__meta">{countryName(target.country)}</p>
                 ) : null}

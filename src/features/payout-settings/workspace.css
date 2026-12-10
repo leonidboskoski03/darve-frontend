@@ -252,6 +252,7 @@
 /* Linked account: the details a creator recognises from their own provider account. */
 .payout-linked {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   min-inline-size: 0;
   padding: 0.75rem 0.9rem;
@@ -271,6 +272,18 @@
   color: var(--color-text);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+.payout-account-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.payout-account-label {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
 }
 .payout-linked__meta {
   display: flex;
