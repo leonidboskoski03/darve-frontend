@@ -68,8 +68,7 @@ export function reportingMessage(error: unknown) {
     STALE_VERSION: 'The challenge authority changed. Refresh and review it again.',
     TERMS_CHANGED: 'The challenge terms changed. Refresh and confirm the current terms.',
     ALREADY_DECLARED: 'This challenge already has a completion declaration. Refresh its status.',
-    CONTEXT_CHANGED:
-      'The original or authorized stream could not be confirmed. Check that stream before declaring.',
+    CONTEXT_CHANGED: 'Go live on the stream this challenge was picked on, then try again.',
     INPUT_RESTRICTED: 'The source is restricted. Completion cannot be declared.',
     IDEMPOTENCY_CONFLICT: 'This request identity does not match its original declaration.',
     TERMS_REQUIRED: 'Review the current account terms before continuing.',

@@ -15,24 +15,19 @@ export type Client = ReturnType<typeof createReceivingClient>;
 export type Reading = { status: Receiving['data']; deadline: number | null };
 export const providerName = { stripe: 'Stripe', paypal: 'PayPal' } as const;
 export const flowProvider = (flow: Flow): Provider => (flow === 'paypal' ? 'paypal' : 'stripe');
+/** Badge label and a one-line explanation for each state, worded for the creator. */
 export const statusText: Record<Receiving['data']['state'], [string, string]> = {
-  unconfigured: [
-    'Setup unavailable',
-    'This environment needs provider configuration before you can connect an account.',
-  ],
-  not_connected: ['Not connected', 'Choose a setup option to connect a receiving account.'],
-  pending: ['Setup pending', 'Finish the provider steps, then verify receiving here.'],
+  unconfigured: ['Unavailable', 'Payouts aren’t switched on for Darve yet.'],
+  not_connected: ['Not connected', 'Link your account so viewers can fund your challenges.'],
+  pending: ['In progress', 'Finish the steps on the provider’s page.'],
   reconciliation_required: [
-    'Needs reconciliation',
-    'The provider result needs to be reconciled. Check current status before taking another setup action.',
+    'Needs a check',
+    'Darve couldn’t tell how the last setup ended. Start over to check it.',
   ],
-  restricted: ['Restricted', 'The provider has not confirmed all requirements for receiving.'],
-  ready: ['Receiving verified', 'The provider confirmed receiving in the test environment.'],
-  unavailable: [
-    'Verification unavailable',
-    'Current receiving capability could not be confirmed. Verify again before relying on it.',
-  ],
-  revoked: ['Disconnected', 'Darve no longer uses this receiving connection.'],
+  restricted: ['Details needed', 'A few details are still missing before you can receive.'],
+  ready: ['Ready', 'Viewers can fund your challenges through this account.'],
+  unavailable: ['Not confirmed', 'The provider didn’t confirm receiving just now.'],
+  revoked: ['Disconnected', 'Link an account again to receive payments.'],
 };
 
 export function receivingMessage(error: unknown, setup = false) {
@@ -43,18 +38,30 @@ export function receivingMessage(error: unknown, setup = false) {
     if (error.problem.code === 'RECONCILIATION_REQUIRED')
       return 'The provider result needs reconciliation. Check current status before proceeding.';
     if (error.problem.code === 'SETUP_SESSION_MISMATCH')
-      return 'This PayPal setup started in another sign-in session. Use Start over PayPal to check and restart setup.';
+      return 'This PayPal setup started in another sign-in session. Press Start again on the PayPal card.';
     if (error.problem.code === 'ACCOUNT_IN_USE')
-      return 'This PayPal account already receives payments for another Darve account. Use Start over PayPal and connect a different PayPal account.';
+      return 'This PayPal account is already linked to a different Darve account. Sign out of PayPal, then connect another PayPal account.';
     if (error.problem.status === 401 || error.problem.status === 403)
       return 'Darve could not authorize this receiving action. Check current status and try again.';
   }
   if (receivingUncertain(error))
     return setup
-      ? 'Setup could not be confirmed. Check current status or retry this same reviewed request.'
-      : 'The result could not be confirmed. Check current status before repeating the action.';
-  return 'Receiving information could not be confirmed. Check current status and try again.';
+      ? 'Darve couldn’t confirm the setup started. Try again — it won’t start twice.'
+      : 'Darve couldn’t confirm the result. Check the status before trying again.';
+  return 'Darve couldn’t reach the provider. Try again in a moment.';
 }
+
+/**
+ * The provider confirmed receiving, but longer ago than the server's freshness window (about 30
+ * seconds). The server then reports "unavailable" with that old validUntil; payments still verify
+ * live with the provider on their own, so this is not a problem to show as one.
+ */
+export function staleReading(status: Reading['status']) {
+  return status.state === 'unavailable' && status.validUntil !== null;
+}
+
+/** Re-verify on return to the page only when the last automatic check is older than this. */
+export const RECHECK_MS = 10 * 60_000;
 
 export function useExpired(deadline: number | null) {
   const [elapsed, setElapsed] = useState<number | null>(null);
@@ -85,6 +92,8 @@ export function useReceivingStatus(client: Client, provider: Provider, enabled =
         };
       },
       retry: false,
+      // A focus re-read only returns the lapsed 30-second window; the page re-verifies itself.
+      refetchOnWindowFocus: false,
       enabled,
     },
     scope.queryClient,

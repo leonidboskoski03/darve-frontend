@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { Badge } from '@/design-system/badge';
 import { ContentState } from '@/design-system/content-state';
 import { subscribeSupportList } from '@/services/support-live-list/index';
@@ -94,8 +95,12 @@ export function TicketList({
     <div className="support-page">
       <header className="support-heading">
         <div>
-          <h1>Support</h1>
-          <p>A private conversation with Darve about your account or stream.</p>
+          <TitleRow
+            topic="support"
+            info="A private conversation with the Darve team about your account or stream."
+          >
+            <h1>Support</h1>
+          </TitleRow>
         </div>
         <Button disabled={creating || command.blocked || denied} onClick={() => setCreating(true)}>
           <Plus size={18} aria-hidden="true" />

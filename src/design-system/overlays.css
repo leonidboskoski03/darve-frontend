@@ -105,7 +105,7 @@ html:has(.ds-drawer[open]) {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, 4px);
+  transform: translate(calc(-50% + var(--ds-tooltip-shift, 0px)), 4px);
   transition:
     opacity var(--motion-fast, 120ms) var(--ease-out),
     transform var(--motion-fast, 120ms) var(--ease-out),
@@ -120,7 +120,7 @@ html:has(.ds-drawer[open]) {
 .ds-tooltip__bubble[data-open='true'] {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--ds-tooltip-shift, 0px)), 0);
   transition-delay: 0s;
 }
 
@@ -172,4 +172,62 @@ html:has(.ds-drawer[open]) {
     animation: none;
     transition: none;
   }
+}
+
+/* ── Info tip ───────────────────────────────────────────────────────────── */
+.ds-info-tip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: help;
+  transition: color var(--motion-fast, 120ms) var(--ease-out);
+}
+.ds-info-tip--sm {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.ds-info-tip--sm svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+.ds-info-tip--lg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.ds-info-tip--lg svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+.ds-info-tip:hover,
+.ds-info-tip:focus-visible {
+  color: var(--color-text);
+}
+.ds-info-tip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ds-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ds-title-row {
+  margin-block-end: var(--space-2);
+}
+/* Every screen title looks the same, whatever the screen's own heading styles say. */
+.ds-title-row.ds-title-row > :is(h1, h2) {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-brand);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-transform: none;
 }

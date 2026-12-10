@@ -258,10 +258,10 @@ async function capture(page: Page, name: string) {
 async function openDeclaration(page: Page) {
   await page.getByRole('button', { name: 'Declare completion', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Declare challenge completion', exact: true }),
+    page.getByRole('heading', { name: 'Mark as completed?', exact: true }),
   ).toBeVisible();
 }
-const consent = 'I confirm I completed this challenge on its original or authorized stream.';
+const consent = 'I did this challenge live, on the stream it was picked on.';
 test('creator challenge updates to Goal reached and labels the amount held', async ({ page }) => {
   const state = await scenario(page);
   const funded = structuredClone(state.challenge.funding);
@@ -271,17 +271,17 @@ test('creator challenge updates to Goal reached and labels the amount held', asy
   state.challenge.funding.unclassifiedGross = '500';
   state.challenge.terms.fundingClosesAt = new Date(Date.parse(stamp) + 60_000).toISOString();
   await page.goto(fixture('challenge'));
-  await expect(page.getByRole('heading', { name: 'Challenge details' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Funding', exact: true })).toBeVisible();
   await expect(page.getByText(/Contributions are paused while Darve verifies/)).toBeVisible();
-  await expect(page.getByText('Goal reached ✓', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Goal reached', { exact: true })).toHaveCount(0);
   state.challenge.funding = funded;
-  await expect(page.getByText('Goal reached ✓', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Goal reached', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Held for this challenge', { exact: true })).toBeVisible();
 });
 test.describe('creator’s local clock and sharing', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
-  test('challenge history shares the exact public address and renders local deadlines', async ({
+  test('challenge details share the exact public address and render local deadlines', async ({
     page,
     context,
   }) => {
@@ -296,21 +296,19 @@ test.describe('creator’s local clock and sharing', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
       origin: new URL(base).origin,
     });
-    await page.goto(fixture('history'));
-    const card = page
-      .getByRole('article')
-      .filter({ has: page.getByRole('button', { name: 'Copy payment link' }) });
+    await page.goto(fixture('challenge'));
+    const card = page.getByRole('article');
     await expect(card.getByRole('link', { name: 'Open public page' })).toHaveAttribute(
       'href',
       '/contribute/' + challenge.publicId,
     );
-    await expect(card.locator('time')).toContainText(/P[DS]T/);
+    await expect(card.locator('time')).toContainText(/\d{1,2}:\d{2}\s[AP]M/);
     await expect(card.getByText('· Closes in 18 min')).toBeVisible();
     await card.getByRole('button', { name: 'Copy payment link' }).click();
-    await expect(card.getByRole('status')).toHaveText('Payment link copied.');
+    await expect(page.getByText('Payment link copied', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
     await card.getByRole('button', { name: 'Copy chat message with link' }).click();
-    await expect(card.getByRole('status')).toHaveText('Chat message copied.');
+    await expect(page.getByText('Chat message copied', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       'Support the challenge: ' + shareUrl,
     );
@@ -327,7 +325,7 @@ test('synthetic owner public handoff stays on the product route and is withdrawn
   const link = page.getByRole('link', { name: 'Open public page' });
   await expect(link).toHaveAttribute('href', '/contribute/' + state.challenge.publicId);
   state.challenge.contentAvailability = 'unavailable';
-  await page.getByRole('button', { name: 'Refresh challenge details' }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Challenge content unavailable' })).toBeVisible();
   await expect(link).toHaveCount(0);
 });
@@ -341,18 +339,20 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   state.second.terms.text = 'Hidden source text';
   state.second.terms.goal.currency = 'USD';
   await page.goto(fixture('dashboard', '&displayId=' + ids.other));
+  // The running round opens in place on the dashboard and is pinned to the URL.
   const collection = page.getByRole('region', { name: 'Collection', exact: true });
-  const windows = page.getByRole('region', { name: 'Current funding windows' });
+  const live = page.getByRole('region', { name: /^Live challenge/ });
   const obs = page.getByRole('region', { name: 'OBS display' });
-  await expect(collection.getByText('Preparing', { exact: true })).toBeVisible();
-  await expect(collection.getByRole('link', { name: 'Resume collection' })).toHaveAttribute(
-    'href',
-    '/collection/' + ids.round,
-  );
-  await expect(windows.getByRole('heading', { level: 3 })).toHaveCount(2);
-  await expect(windows.getByText('Challenge content unavailable')).toBeVisible();
+  await expect(
+    collection.getByRole('heading', { name: 'Preparing your collection' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('round=' + ids.round));
+  await expect(page.getByRole('list', { name: 'Where you are in the stream loop' })).toBeVisible();
+  // Every open window keeps its own card, currency and restriction.
+  await expect(live.getByRole('article')).toHaveCount(2);
+  await expect(live.getByText('Challenge content unavailable')).toBeVisible();
   await expect(page.getByText('Hidden source text')).toHaveCount(0);
-  await expect(windows.getByText(/USD eligible/)).toBeVisible();
+  await expect(live.getByText(/^Goal \$/)).toBeVisible();
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toHaveAttribute(
     'href',
     '/challenges/' + ids.other,
@@ -361,18 +361,19 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   await expect(page.getByText('Setup unavailable', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Apply reporting filters' }).click();
   await expect(page).not.toHaveURL(/displayId=/);
+  await expect(page).toHaveURL(new RegExp('round=' + ids.round));
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toBeVisible();
   state.windowsClosed = true;
   state.displayUnavailable = true;
-  await windows.getByRole('button', { name: 'Check funding windows' }).click();
-  await expect(windows.getByText('No open funding windows were returned.')).toBeVisible();
+  await live.getByRole('button', { name: 'Check funding' }).click();
+  await expect(live).toHaveCount(0);
   await obs.getByRole('button', { name: 'Check OBS settings' }).click();
   await expect(obs.getByText('This display’s selection is unavailable.')).toBeVisible();
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toHaveCount(0);
+  // A failed round check keeps the problem in place instead of showing stale status.
   state.readFailure = true;
-  await collection.getByRole('button', { name: 'Check collection status' }).click();
-  await expect(collection.getByText(/Active collection could not be checked/)).toBeVisible();
-  await expect(collection.getByRole('link', { name: 'Resume collection' })).toHaveCount(0);
+  await collection.getByRole('button', { name: 'Check status' }).click();
+  await expect(collection.getByRole('alert')).toBeVisible();
   expect(state.writes).toEqual([]);
 });
 test('synthetic dashboard keeps exact currency rows, unknown adjustments and audience separate', async ({
@@ -429,30 +430,25 @@ test('synthetic owned stream selection is deliberate and unavailable samples are
   ).toBeVisible();
   await expect(page.getByText('Broadcast totals are unavailable.', { exact: true })).toBeVisible();
 });
-test('synthetic history preserves overlapping pages, status filters and server funding-window scope', async ({
+test('synthetic history fills a page from several server pages and links to each challenge', async ({
   page,
 }) => {
   await scenario(page, { partial: true });
   await page.goto(fixture('history'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('1 retained challenges loaded;', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Load more challenges', exact: true }).click();
-  await expect(page.getByText('2 retained challenges loaded;', { exact: false })).toBeVisible();
-  await page.getByRole('combobox', { name: /Filter loaded challenges/ }).selectOption('declared');
-  await expect(page).toHaveURL(/status=declared/);
-  await expect(
-    page.getByRole('heading', { name: 'No matching challenges', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('combobox', { name: /Filter loaded challenges/ }).selectOption('all');
-  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Past challenges', exact: true })).toBeVisible();
+  // The server returns one challenge per page; History keeps loading until its page is full.
+  const rows = page.locator('.challenges-board__past-row');
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole('navigation', { name: 'Past challenge pages' })).toHaveCount(0);
+  await expect(rows.first().locator('.challenges-board__past-link')).toHaveAttribute(
+    'href',
+    /^\/challenges\/[0-9a-f-]{36}$/,
+  );
   await capture(page, 'history');
-  await page.getByRole('button', { name: 'Open funding windows', exact: true }).click();
-  await expect(page).toHaveURL(/scope=current/);
-  await expect(page.getByRole('article')).toHaveCount(1);
 });
 test('synthetic goal recognition never declares completion automatically', async ({ page }) => {
   const state = await scenario(page);
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Awaiting your declaration', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toBeEnabled();
   expect(state.declarations).toHaveLength(0);
   await capture(page, 'challenge');
@@ -467,7 +463,7 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
     await openDeclaration(page);
     await expect(page.getByRole('checkbox', { name: consent, exact: true })).not.toBeChecked();
     await expect(
-      page.getByRole('button', { name: 'Confirm completion declaration', exact: true }),
+      page.getByRole('button', { name: 'Mark as completed', exact: true }),
     ).toBeDisabled();
     expect(state.declarations).toHaveLength(0);
     await page.getByRole('checkbox', { name: consent, exact: true }).check();
@@ -476,7 +472,8 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
         path: `${process.env.F05_CAPTURE_DIR}/declaration-${test.info().project.name}.png`,
         fullPage: true,
       });
-    await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+    await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(
       page.getByText('Your completion declaration was recorded', { exact: false }),
     ).toBeVisible();
@@ -500,9 +497,14 @@ test('synthetic continuation uses authority revision while keeping expected perf
   };
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
-  await expect(page.getByRole('dialog')).toContainText('Authorized stream reference');
-  await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+  await page
+    .getByRole('checkbox', {
+      name: 'I did this challenge live, on the stream it continued to.',
+      exact: true,
+    })
+    .check();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(
     page.getByText('Your completion declaration was recorded', { exact: false }),
   ).toBeVisible();
@@ -525,14 +527,12 @@ test('synthetic uncertain declaration keeps the same body and key for deliberate
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Retry same declaration', exact: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(state.declarations).toHaveLength(1);
-  await page.getByRole('button', { name: 'Retry same declaration', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(
     page.getByText('Your completion declaration was recorded', { exact: false }),
   ).toBeVisible();
@@ -550,12 +550,10 @@ test('synthetic stale terms require a refreshed confirmation instead of automati
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await openDeclaration(page);
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
-  await page.getByRole('button', { name: 'Confirm completion declaration', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark as completed', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('The challenge terms changed.');
-  await expect(
-    page.getByRole('button', { name: 'Confirm completion declaration', exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to challenge', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mark as completed', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await openDeclaration(page);
   await expect(page.getByRole('checkbox', { name: consent, exact: true })).not.toBeChecked();
   expect(state.declarations).toHaveLength(1);
@@ -565,14 +563,14 @@ test('synthetic unfunded and restricted challenges never offer a declaration', a
   state.challenge.funding.state = 'pending';
   state.challenge.performance.state = 'awaiting_funding';
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Challenge details', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Funding', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toHaveCount(
     0,
   );
   state.challenge.contentAvailability = 'unavailable';
   state.challenge.terms.text = null;
   state.challenge.authors = [];
-  await page.getByRole('button', { name: 'Refresh challenge details', exact: true }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(
     page.getByRole('heading', { name: 'Challenge content unavailable', exact: true }),
   ).toBeVisible();
@@ -601,7 +599,7 @@ test('synthetic reporting expiry hides private content and invalid paths never b
   await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: 'Declare completion', exact: true })).toBeVisible();
   state.expired = true;
-  await page.getByRole('button', { name: 'Refresh challenge details', exact: true }).click();
+  await page.goto(fixture('challenge'), { waitUntil: 'domcontentloaded' });
   await expect(
     page.getByRole('heading', { name: 'Connect your stream to Darve', exact: true }),
   ).toBeVisible();

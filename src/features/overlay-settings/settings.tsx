@@ -57,7 +57,16 @@ export function OverlaySettings({
       <aside className="obs-mobile-banner" role="note">
         Overlay setup works best on desktop. You&apos;ll paste this URL into OBS.
       </aside>
-      <PageIntro level={1} titleId="obs-look-title" title="Design & position" />
+      <PageIntro
+        level={1}
+        titleId="obs-look-title"
+        title="Design & position"
+        info={{
+          topic: 'the overlay',
+          label:
+            'Choose how Darve looks on stream and where it sits. Add the overlay URL to OBS or Streamlabs as a Browser Source.',
+        }}
+      />
       <section className="obs-panel" aria-labelledby="obs-look-title">
         {preferences.isFetching && !preferences.data && (
           <p role="status">Checking display appearance…</p>

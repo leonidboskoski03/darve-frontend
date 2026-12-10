@@ -4,6 +4,15 @@ import { RouteError } from './route-error';
 import { environment } from '@/services/config/index';
 import { CreatorRuntime } from './creator-runtime';
 
+const quietStatus = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
+
 export const createAppRouter = ({
   apiOrigin = environment.apiOrigin,
 }: { apiOrigin?: string } = {}) =>
@@ -32,8 +41,9 @@ export const createAppRouter = ({
           <CreatorRuntime origin={apiOrigin} />
         </ClientNavigation>
       ),
+      // Announced, not drawn: a flash of text before the page would only flicker.
       hydrateFallbackElement: (
-        <p role="status" className="message-page">
+        <p role="status" className="message-page" style={quietStatus}>
           Opening Darve…
         </p>
       ),

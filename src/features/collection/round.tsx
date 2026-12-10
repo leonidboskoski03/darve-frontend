@@ -49,12 +49,16 @@ export function CollectionRound({
   snapshot,
   roundId,
   origin,
+  embedded = false,
 }: {
   client: CollectionClient;
   snapshot: CreatorSnapshot;
   roundId: string;
   origin?: string | undefined;
+  /** Rendered inside the dashboard stage: the page heading is the dashboard's. */
+  embedded?: boolean;
 }) {
+  const Title = embedded ? 'h2' : 'h1';
   const key = snapshot.scope.key(['collection-round', roundId]);
   const cache = snapshot.scope.queryClient;
   const [confirmation, setConfirmation] = useState<{
@@ -129,7 +133,7 @@ export function CollectionRound({
   if (!round)
     return (
       <section className="collection-panel">
-        <h1>Collection unavailable</h1>
+        <Title>Collection unavailable</Title>
         <CollectionProblem error={query.error} />
         <Button
           tone="secondary"
@@ -140,14 +144,14 @@ export function CollectionRound({
         >
           Check collection
         </Button>
-        <a href="/collection">Back to collection setup</a>
+        {embedded ? null : <a href="/collection">Back to collection setup</a>}
       </section>
     );
   return (
     <>
       <div className="collection-page-heading">
         <span className="collection-eyebrow">{round.provider} · Collection</span>
-        <h1>{title(round)}</h1>
+        <Title>{title(round)}</Title>
         <NavigationLink to={'/support?context=round&resource=' + round.id}>
           Get help with this collection round
         </NavigationLink>

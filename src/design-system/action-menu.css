@@ -1,0 +1,47 @@
+.ds-action-menu {
+  position: relative;
+  flex: none;
+}
+
+.ds-action-menu__actions {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 12rem;
+  padding: 0.35rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+
+.ds-action-menu__actions > .ds-control {
+  display: flex;
+  width: 100%;
+  min-block-size: 2.25rem;
+  justify-content: flex-start;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.55rem;
+  color: #d9d9de;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: start;
+}
+
+.ds-action-menu__actions > .ds-control:hover {
+  background: var(--color-raised);
+  color: #fff;
+}
+
+.ds-action-menu__actions > .ds-action-menu__danger {
+  color: var(--color-danger);
+}
+
+.ds-action-menu__actions > .ds-action-menu__danger:hover {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+}

@@ -6,6 +6,7 @@ import {
   oauthReturnNotice,
   oauthReturnSearch,
   rememberCreatorReturn,
+  rememberLandingSignIn,
   safeCreatorReturn,
 } from '@/services/identity-navigation/index';
 import { creatorEntry } from './creator-entry';
@@ -53,7 +54,11 @@ function Configured({ mode, origin }: { mode: 'connect' | 'terms'; origin: strin
           ? oauthReturnNotice(search, snapshot.phase === 'authenticated')
           : null
       }
-      beforeSignIn={() => rememberCreatorReturn(returnTo)}
+      beforeSignIn={() => {
+        rememberCreatorReturn(returnTo);
+        // Chosen in the landing's menu: a cancel at the provider goes back to the landing.
+        rememberLandingSignIn(startProvider !== null);
+      }}
       startProvider={startProvider}
       onStartProvider={clearProvider}
       mode={mode}

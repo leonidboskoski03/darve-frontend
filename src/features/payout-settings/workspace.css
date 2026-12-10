@@ -1,153 +1,439 @@
+/* Payout settings: status overview, provider cards with setup steps, verification meter. */
+
 .payout-page {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   max-width: var(--content-width);
   margin-inline: auto;
 }
-.payout-title,
-.payout-provider-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
+
+/* Header */
 .payout-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  padding-block-end: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-3) var(--space-4);
 }
 .payout-title h1 {
   margin: 0;
   font-size: var(--font-size-page);
+  letter-spacing: -0.03em;
 }
-.payout-title p,
-.payout-provider-heading p,
-.payout-guide p,
-.payout-hint {
-  color: var(--color-muted);
+/* Overview: one answer to "can I receive money right now?" */
+/* Receiving status: one quiet strip, same card language as the rest of the app. */
+.payout-overview {
+  --tone: var(--color-brand);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: var(--color-surface);
 }
-.payout-title p,
-.payout-provider-heading p,
-.payout-guide p {
-  margin: var(--space-2) 0 0;
+.payout-overview[data-tone='success'] {
+  --tone: var(--color-success);
 }
-.payout-title .workspace-eyebrow,
-.payout-environment {
+.payout-overview[data-tone='warning'] {
+  --tone: var(--color-warning);
+}
+.payout-overview[data-tone='danger'] {
+  --tone: var(--color-danger);
+}
+.payout-overview__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  color: var(--tone);
+}
+.payout-overview h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.payout-overview__copy > p {
+  margin: 0.15rem 0 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.payout-overview__providers {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.payout-overview__providers li {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-}
-.payout-environment,
-.payout-state {
-  padding: var(--space-2) var(--space-3);
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
-  font-size: var(--font-size-small);
-  color: var(--color-text);
+  border-radius: 999px;
+  color: #8f8f98;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
-.payout-state[data-state='ready'] {
-  border-color: #478873;
-  color: #a7edd5;
+.payout-overview__providers li > span[aria-hidden] {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #5c5c66;
 }
+.payout-overview__providers li[data-ready] {
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+  color: var(--color-success);
+}
+
+/* Provider cards: two upright cards, side by side, never stretched across a wide screen. */
 .payout-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: var(--space-4);
 }
 .payout-provider {
-  padding: clamp(1rem, 3vw, 1.75rem);
-  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--space-4);
+  padding: 1.5rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
+  border-radius: 1.1rem;
+  background: var(--color-surface);
 }
-.payout-provider-heading h2,
-.payout-guide h2 {
+.payout-provider[data-ready] {
+  border-color: color-mix(in srgb, var(--color-success) 28%, var(--color-border));
+}
+.payout-provider__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+}
+.payout-provider__title h2 {
   margin: 0;
-  font-size: var(--font-size-title);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: normal;
 }
-.payout-provider-heading p {
-  font-size: var(--font-size-small);
+.payout-provider__title p {
+  margin: 0.1rem 0 0;
+  color: #8f8f98;
+  font-size: 0.8125rem;
 }
-.payout-state {
-  margin-inline-start: auto;
+.payout-provider__state {
+  align-self: start;
 }
-.payout-mark {
+.payout-provider__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+.payout-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: 0.9rem;
+}
+.payout-logo--stripe {
+  background: #635bff;
+  color: #fff;
+}
+.payout-logo--paypal {
+  background: #fff;
+  color: #003087;
+}
+
+/* Setup steps: a short vertical checklist. */
+.payout-steps {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.payout-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0;
+  color: #8f8f98;
+  font-size: 0.875rem;
+}
+/* The thin line joining one step to the next. */
+.payout-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(0.6rem - 1px);
+  inset-block: calc(50% + 0.7rem) calc(-50% + 0.7rem);
+  width: 2px;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+.payout-step[data-state='done']:not(:last-child)::after {
+  background: color-mix(in srgb, var(--color-success) 55%, var(--color-border));
+}
+.payout-step[data-state='done'] {
+  color: #d9d9de;
+}
+.payout-step[data-state='current'] {
+  color: #fff;
+  font-weight: 600;
+}
+.payout-step__mark {
   display: grid;
   place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: var(--radius-large);
-  color: #f4f3ff;
-  background: #393286;
-  font-weight: var(--font-weight-strong);
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
 }
-.payout-mark--paypal {
-  color: #e1f5ff;
-  background: #17395e;
+.payout-step[data-state='done'] .payout-step__mark {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #0d1a12;
 }
-.payout-summary,
-.payout-feedback {
-  margin-block: var(--space-4);
+.payout-step[data-state='current'] .payout-step__mark {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent);
 }
+.payout-skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.payout-summary {
+  margin: 0;
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Provider handoff: the dialog while the provider is open in another tab. */
+.payout-handoff {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
+}
+.payout-handoff p {
+  margin: 0;
+  color: #d9d9de;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.payout-handoff__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-brand) 24%, transparent);
+  color: var(--color-brand);
+}
+
+/* Linked account: the details a creator recognises from their own provider account. */
+.payout-linked {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-raised);
+}
+.payout-linked__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.payout-linked__id {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.payout-linked__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.payout-linked__time {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
 .payout-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-4);
-  padding-block: var(--space-4);
-  border-block: 1px solid var(--color-border);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: var(--color-raised);
 }
 .payout-facts dt,
 .payout-hint {
-  font-size: var(--font-size-small);
-  color: var(--color-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #8f8f98;
+  font-size: 0.75rem;
 }
 .payout-facts dd {
-  margin: var(--space-2) 0 0;
+  margin: 0.3rem 0 0;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+.payout-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.payout-chip {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+}
+/* What is going on with this account, in one line, coloured by state. */
+.payout-state {
+  --tone: var(--color-muted);
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-inline-start: 3px solid var(--tone);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+}
+.payout-state[data-tone='success'] {
+  --tone: var(--color-success);
+}
+.payout-state[data-tone='warning'] {
+  --tone: var(--color-warning);
+}
+.payout-state[data-tone='danger'] {
+  --tone: var(--color-danger);
+}
+.payout-state[data-tone='neutral'] {
+  --tone: var(--color-brand-text);
+}
+.payout-state strong {
+  color: #fff;
+  font-size: 0.9375rem;
+}
+.payout-state span {
+  color: #b4b4be;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.payout-facts--review {
+  padding-top: 0;
+  border-top: 0;
+}
+.payout-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--color-border));
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-warning) 7%, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+}
+.payout-notice__icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: var(--color-warning);
+}
+.payout-provider__footer,
+.payout-provider__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.payout-provider__footer {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.payout-provider__tools {
+  margin-inline-start: auto;
+  flex: none;
+}
+.payout-provider__footer > .ds-control {
+  padding-inline: var(--space-3);
+  overflow-wrap: normal;
 }
 .payout-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-block-start: var(--space-4);
+  gap: var(--space-2) var(--space-3);
 }
-.payout-guide {
-  padding-inline-start: var(--space-4);
-  border-inline-start: 2px solid var(--color-focus);
-}
-.payout-review {
-  display: grid;
-  gap: var(--space-4);
-}
-.payout-review label:not(.payout-check),
+.payout-review,
 .payout-country {
   display: grid;
+}
+.payout-review {
+  gap: var(--space-4);
+}
+.payout-country {
   gap: var(--space-2);
-}
-.payout-review label:not(.payout-check) input:not([type='checkbox']) {
-  inline-size: 6rem;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-large);
-  background: var(--color-raised);
-  color: var(--color-text);
-}
-.payout-check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.payout-check input {
-  margin-block-start: 0.25rem;
 }
 @media (max-width: 36rem) {
-  .payout-state {
-    margin-inline-start: 0;
+  .payout-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .payout-actions > .ds-control {
-    flex: 1 1 100%;
-    white-space: normal;
-    text-align: center;
+  .payout-provider {
+    min-block-size: 0;
+  }
+  .payout-overview {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .payout-overview__providers {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payout-step::after {
+    transition: none;
   }
 }

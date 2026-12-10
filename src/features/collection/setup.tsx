@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ProviderMark } from '@/design-system/provider-mark';
@@ -20,12 +21,15 @@ export function CollectionSetup({
   onStarted,
   startAllowed,
   onActiveConflict,
+  embedded = false,
 }: {
   client: CollectionClient;
   snapshot: CreatorSnapshot;
   onStarted: (roundId: string) => void;
   startAllowed: boolean;
   onActiveConflict: () => void;
+  /** Rendered inside the dashboard stage, which owns the heading and help. */
+  embedded?: boolean;
 }) {
   const [provider, setProvider] = useState<Connection['provider']>('twitch');
   const [connectionId, setConnectionId] = useState('');
@@ -49,15 +53,17 @@ export function CollectionSetup({
     (accounts.length === 1 ? accounts[0] : undefined);
   return (
     <>
-      <div className="collection-page-heading">
-        <span className="collection-eyebrow">Your stream · Your choice</span>
-        <h1>Start collection</h1>
-        <p>
-          Give viewers a moment to share their next challenge. Collect ideas with{' '}
-          <strong>#darve</strong>, then review them before choosing.
-        </p>
-      </div>
-      <div className="collection-setup-grid">
+      {embedded ? null : (
+        <div className="collection-page-heading">
+          <TitleRow
+            topic="collections"
+            info="Give viewers a moment to share their next challenge. They post ideas in chat with #darve, then you review them and pick one."
+          >
+            <h1>Start collection</h1>
+          </TitleRow>
+        </div>
+      )}
+      <div className={embedded ? 'collection-setup-grid is-embedded' : 'collection-setup-grid'}>
         <div>
           <section className="collection-panel" aria-labelledby="platform-title">
             <span className="collection-eyebrow">01 · Source</span>
@@ -157,29 +163,31 @@ export function CollectionSetup({
             />
           ) : null}
         </div>
-        <aside className="collection-help">
-          <p className="collection-eyebrow">How it works</p>
-          <ol>
-            <li>
-              <strong>Pick your live stream</strong>
-              <span>One platform per collection, with its own permissions.</span>
-            </li>
-            <li>
-              <strong>Invite viewer ideas</strong>
-              <span>Viewers send #darve followed by their challenge.</span>
-            </li>
-            <li>
-              <strong>Review after collection</strong>
-              <span>The server keeps the round and its deadline if you disconnect.</span>
-            </li>
-          </ol>
-          <p>
-            Return here to resume an active collection. Previous rounds and accepted challenges are
-            available from <a href="/challenges">Challenge history</a> when a challenge was
-            accepted.
-          </p>
-          <a href="/terms">Review account terms</a>
-        </aside>
+        {embedded ? null : (
+          <aside className="collection-help">
+            <p className="collection-eyebrow">How it works</p>
+            <ol>
+              <li>
+                <strong>Pick your live stream</strong>
+                <span>One platform per collection, with its own permissions.</span>
+              </li>
+              <li>
+                <strong>Invite viewer ideas</strong>
+                <span>Viewers send #darve followed by their challenge.</span>
+              </li>
+              <li>
+                <strong>Review after collection</strong>
+                <span>The server keeps the round and its deadline if you disconnect.</span>
+              </li>
+            </ol>
+            <p>
+              Return here to resume an active collection. Previous rounds and accepted challenges
+              are available from <a href="/challenges">Challenge history</a> when a challenge was
+              accepted.
+            </p>
+            <a href="/terms">Review account terms</a>
+          </aside>
+        )}
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import type { ReactNode } from 'react';
 import { Panel } from '@/design-system/panel';
 import type { SessionProfile } from '@/services/contracts/index';
@@ -19,8 +20,12 @@ export function AccountSettings({
   return (
     <div className="creator-account">
       <header className="creator-account__header">
-        <h1>Account settings</h1>
-        <p>Review your Darve profile and manage how your account connects to other services.</p>
+        <TitleRow
+          topic="account settings"
+          info="Your Darve profile, the account terms you accepted and your connected services."
+        >
+          <h1>Account settings</h1>
+        </TitleRow>
       </header>
       <div className="creator-account__grid">
         <Panel title="Profile">

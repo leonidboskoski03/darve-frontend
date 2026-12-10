@@ -203,7 +203,7 @@
   min-height: 1.55rem;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-brand) 22%, #161618);
+  background: color-mix(in srgb, var(--color-brand) 22%, var(--color-surface));
   color: #f0a8d4;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -213,7 +213,7 @@
 }
 
 .workspace-status-pill--live {
-  background: color-mix(in srgb, #249664 28%, #161618);
+  background: color-mix(in srgb, #249664 28%, var(--color-surface));
   color: #8fd4b0;
 }
 
@@ -393,7 +393,7 @@
     bottom: 0;
     z-index: calc(var(--layer-workspace-header) + 1);
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.15rem;
     margin: 0;
     padding: 0.35rem max(0.35rem, env(safe-area-inset-right, 0px))

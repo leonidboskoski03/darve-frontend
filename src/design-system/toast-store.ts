@@ -1,4 +1,4 @@
-export type ToastTone = 'success' | 'info' | 'error';
+export type ToastTone = 'success' | 'info' | 'warning' | 'error';
 export type ToastInput = {
   title: string;
   body?: string;

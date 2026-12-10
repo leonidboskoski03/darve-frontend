@@ -152,3 +152,7 @@
     font-size: var(--font-size-title);
   }
 }
+
+.templates-heading {
+  align-items: flex-start;
+}

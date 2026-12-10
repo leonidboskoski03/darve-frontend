@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ConnectionLoading } from '@/design-system/connection-loading';
 import { LoadingState } from '@/design-system/loading-state';
 import { ChatReadingNotice, WizardTerms } from '@/features/creator-access/index';
 import { useOverlaySelection } from '@/features/overlay-settings/index';
@@ -65,7 +66,13 @@ function ConfiguredWizard() {
   }
 
   const returnTo = safeCreatorReturn(search.get('returnTo'));
-  if (pending) return <LoadingState label="Checking setup progress" />;
+  // Straight after a sign-in the return's cover stays up until setup is known.
+  if (pending)
+    return search.has('oauth_result') ? (
+      <ConnectionLoading cover label="Signing you in…" />
+    ) : (
+      <LoadingState label="Checking setup progress" />
+    );
 
   return (
     <Wizard

@@ -15,7 +15,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 15px var(--page-gutter);
-  background: #18181b;
+  background: #171a1f;
 }
 
 .landing-rail strong {
@@ -44,11 +44,17 @@
 }
 
 .dv63-how {
-  background: #111013;
-  border-top: 1px solid #332b32;
-  padding: 110px var(--page-gutter);
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(-28px, -3vw, -44px);
+  margin-bottom: clamp(12px, 1.4vw, 22px);
+  border-radius: clamp(28px, 3.4vw, 44px);
+  background: #12151a;
+  border-top: none;
+  padding: 110px var(--page-gutter) 96px;
   color: #fff;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .dv63-top {
@@ -85,45 +91,111 @@
   position: relative;
 }
 
+/* A quiet hairline; the travelled part carries light that keeps flowing down it. */
 .dv63-track {
   position: absolute;
   left: 41px;
   top: 13px;
-  bottom: 10%;
-  width: 2px;
-  background: #41323e;
+  bottom: 96px;
+  width: 1px;
+  background: linear-gradient(180deg, #2e2630, #2e2630 85%, transparent);
 }
 
 .dv63-track-fill {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: 50%;
+  width: 2px;
   height: 0;
-  background: #a00070;
-  background-image: none;
-  box-shadow: none;
+  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgb(160 0 112 / 35%), #a00070 18%, #c8248f);
+  box-shadow: 0 0 6px rgb(208 38 155 / 30%);
   transition: none;
+}
+
+/* Soft pulses of light travelling down the filled line. */
+.dv63-track-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(255 196 232 / 0%) 30%,
+    rgb(255 214 240 / 95%) 50%,
+    rgb(255 196 232 / 0%) 70%,
+    transparent 100%
+  );
+  background-size: 100% 220px;
+  background-repeat: repeat-y;
+  animation: dv63-flow 2.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.dv63-how.is-flowing .dv63-track-fill::after {
+  animation-play-state: running;
+}
+
+@keyframes dv63-flow {
+  from {
+    background-position: 0 -220px;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 .dv63-item {
   position: relative;
-  min-height: 570px;
-  padding: 38px 0 90px;
-  border-top: 1px solid #382d38;
-  opacity: 0.75;
-  transition:
-    opacity 0.45s ease,
-    filter 0.45s ease;
+  min-height: 0;
+  padding-block: 96px;
+  padding-inline: 0;
 }
 
-.dv63-item.is-past {
+/* Not a divider: a thread of light that grows out of the line, both ways, when the step's
+   dot lights up, tying the step to the timeline instead of cutting the page. */
+.dv63-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(208 38 155 / 12%) 20%,
+    rgb(240 92 181 / 55%) 50%,
+    rgb(208 38 155 / 12%) 80%,
+    transparent
+  );
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 1.2s var(--ease-quad-out),
+    opacity 1.2s var(--ease-quad-out);
+}
+
+.dv63-item.dv64-dot-lit::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Dim the content, never the item — a translucent item let the line show through its dot. */
+.dv63-side,
+.hiw-stage {
+  opacity: 0.75;
+  transition: opacity 0.45s ease;
+}
+
+.dv63-item.is-past :is(.dv63-side, .hiw-stage) {
   opacity: 0.78;
 }
 
-.dv63-item.is-active {
+.dv63-item.is-active :is(.dv63-side, .hiw-stage) {
   opacity: 1;
-  filter: none;
 }
 
 .dv63-item.is-active .dv63-copy h3 {
@@ -137,31 +209,112 @@
 .dv63-dot {
   position: absolute;
   left: -86px;
-  top: 36px;
-  width: 16px;
-  height: 16px;
-  background: #111013;
-  border: 2px solid #675163;
+  /* top is synced in JS to the STEP 0X marker center */
+  top: 0;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  /* Solid (opaque) so the line stops at its edge instead of running through it. */
+  background: #12151a;
+  border: 1.5px solid #4a3d48;
   border-radius: 50%;
   z-index: 2;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   transition:
-    background 0.3s ease,
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    background 0.45s var(--ease-quad-out),
+    border-color 0.45s var(--ease-quad-out),
+    scale 0.45s var(--ease-quad-out);
 }
 
-.dv63-item.is-active .dv63-dot,
+/* Blurred magenta halo behind the dot — fades up when the fill reaches it. */
+.dv63-dot::before,
+.dv63-dot::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dv63-dot::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(240 92 181 / 85%),
+    rgb(160 0 112 / 35%) 55%,
+    transparent
+  );
+  filter: blur(6px);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.5s var(--ease-quad-out),
+    scale 0.5s var(--ease-quad-out);
+}
+
+.dv63-dot::after {
+  inset: -2px;
+  border: 2px solid #f05cb5;
+  opacity: 0;
+}
+
 .dv63-item.dv64-dot-lit .dv63-dot {
-  background: #a00070;
-  border-color: #e652b7;
-  box-shadow:
-    0 0 0 7px #a0007020,
-    0 0 18px #a0007066;
+  background: radial-gradient(circle at 40% 35%, #ff9fd6, #e0359f 55%, #b0127c);
+  border-color: #e0359f;
+}
+
+.dv63-item.dv64-dot-lit .dv63-dot::before {
+  opacity: 0.55;
+  scale: 1;
+}
+
+.dv63-item.is-active .dv63-dot {
+  scale: 1.15;
+}
+
+.dv63-item.is-active .dv63-dot::before {
+  opacity: 1;
+  scale: 1.25;
+}
+
+/* The moment the fill hits: one ring pulse out of the dot. */
+.dv63-item.dv64-dot-hit .dv63-dot::after {
+  animation: dv63-dot-hit 0.9s var(--ease-quad-out);
+}
+
+@keyframes dv63-dot-hit {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3.2;
+  }
 }
 
 .dv63-side {
   max-width: 570px;
+}
+
+/* Layered / tilted step visuals — no card chrome around the stage */
+.hiw-stage {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin-top: 24px;
+  aspect-ratio: 640 / 560;
+  isolation: isolate;
+  overflow: visible;
+}
+
+.hiw-stage::before {
+  content: '';
+  position: absolute;
+  inset: 10% 5%;
+  background: radial-gradient(closest-side, rgb(192 26 134 / 16%), transparent);
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(20px);
 }
 
 .dv63-marker {
@@ -225,29 +378,62 @@
     left: 50%;
     right: auto;
     top: 13px;
-    bottom: 8%;
+    bottom: 96px;
     transform: translateX(-50%);
   }
 
   .dv63-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: clamp(48px, 6vw, 96px);
-    align-items: start;
-    min-height: 400px;
-    padding: 44px 0 100px;
+    /* ≥48px clear of the center timeline on each side */
+    column-gap: clamp(96px, 7vw, 128px);
+    align-items: center;
+    min-height: 0;
+    height: auto;
+    padding-block: 96px;
+    padding-inline: 0;
+    /* Explicit areas — avoids sparse auto-placement stacking stage under text */
+    grid-template-areas: 'stage text';
+  }
+
+  .dv63-item--flip {
+    grid-template-areas: 'text stage';
   }
 
   .dv63-dot {
     left: 50%;
     right: auto;
-    top: 36px;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
   }
 
   .dv63-side {
+    grid-area: text;
     width: 100%;
     max-width: 570px;
+    align-self: center;
+    justify-self: start;
+    position: static;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .hiw-stage {
+    grid-area: stage;
+    margin-top: 0;
+    width: 100%;
+    max-width: min(640px, 100%);
+    align-self: center;
+    justify-self: end;
+    position: relative;
+  }
+
+  /* 3D tilt: left stages lean toward text, right stages mirror */
+  .hiw-stage--left {
+    transform: perspective(1600px) rotateY(10deg) rotateX(3deg);
+  }
+
+  .hiw-stage--right {
+    transform: perspective(1600px) rotateY(-10deg) rotateX(3deg);
   }
 
   .dv63-marker {
@@ -258,11 +444,14 @@
     font-size: clamp(48px, 5.6vw, 82px);
   }
 
-  /* Steps 01 / 03 / 05 — right of the spine (same side as before) */
+  /* Steps 01 / 03 — text right, stage left */
   .dv63-item:not(.dv63-item--flip) .dv63-side {
-    grid-column: 2;
     justify-self: start;
     text-align: left;
+  }
+
+  .dv63-item:not(.dv63-item--flip) .hiw-stage {
+    justify-self: end;
   }
 
   .dv63-item:not(.dv63-item--flip) .dv63-copy p {
@@ -270,11 +459,14 @@
     margin-right: auto;
   }
 
-  /* Steps 02 / 04 — left of the spine */
+  /* Steps 02 / 04 — text left, stage right */
   .dv63-item--flip .dv63-side {
-    grid-column: 1;
     justify-self: end;
     text-align: right;
+  }
+
+  .dv63-item--flip .hiw-stage {
+    justify-self: start;
   }
 
   .dv63-item--flip .dv63-marker span {
@@ -296,7 +488,17 @@
   }
 
   .dv63-how {
-    padding: 80px var(--page-gutter);
+    margin-top: -20px;
+    margin-bottom: 12px;
+    border-radius: 24px;
+    padding: 80px var(--page-gutter) 56px;
+    overflow-x: clip;
+  }
+
+  .hiw-stage,
+  .hiw-stage--left,
+  .hiw-stage--right {
+    transform: none;
   }
 
   .dv63-heading {
@@ -322,7 +524,7 @@
 
   .dv63-item {
     min-height: 0;
-    padding-bottom: 85px;
+    padding-block: 56px;
   }
 
   .dv63-item--flip .dv63-side {
@@ -370,7 +572,7 @@
   }
 
   .dv63-how {
-    padding: 32px var(--page-gutter) 40px;
+    padding: 32px var(--page-gutter) 36px;
   }
 
   .dv63-top {
@@ -399,11 +601,10 @@
     left: -26px;
     width: 12px;
     height: 12px;
-    top: 22px;
   }
 
   .dv63-item {
-    padding: 18px 0 28px;
+    padding-block: 36px;
   }
 
   .dv63-copy h3 {
@@ -422,12 +623,20 @@
     animation: none;
   }
 
-  .dv63-item,
-  .dv63-dot {
+  .dv63-dot,
+  .dv63-dot::before,
+  .dv63-item::before {
     transition: none;
   }
 
-  .dv63-item {
+  .dv63-item.dv64-dot-hit .dv63-dot::after,
+  .dv63-track-fill::after {
+    animation: none;
+  }
+
+  .dv63-side,
+  .hiw-stage {
     opacity: 1;
+    transition: none;
   }
 }

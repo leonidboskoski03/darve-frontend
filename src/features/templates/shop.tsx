@@ -809,7 +809,16 @@ export function Shop({
   if (!data)
     return (
       <div className="shop-page">
-        <PageIntro level={1} title="Catalogue" actions={balance} />
+        <PageIntro
+          level={1}
+          title="Catalogue"
+          actions={balance}
+          info={{
+            topic: 'the shop',
+            label:
+              'Browse overlay templates and unlock them with coins. Templates you own can be chosen in Overlay.',
+          }}
+        />
         {query.isPending ? (
           <ShopSkeleton />
         ) : (
@@ -856,7 +865,16 @@ export function Shop({
         />
       ) : (
         <>
-          <PageIntro level={1} title="Catalogue" actions={balance} />
+          <PageIntro
+            level={1}
+            title="Catalogue"
+            actions={balance}
+            info={{
+              topic: 'the shop',
+              label:
+                'Browse overlay templates and unlock them with coins. Templates you own can be chosen in Overlay.',
+            }}
+          />
           {!data.account.data.redemptionAllowed && (
             <p className="shop-page__notice" role="status">
               New unlocks are currently unavailable for this account. Recorded ownership stays.

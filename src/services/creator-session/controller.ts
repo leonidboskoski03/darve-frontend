@@ -67,26 +67,39 @@ export function createCreatorSession(options: {
   const readSession = (scope: AuthorityScope) =>
     client(scope)({ path: '/api/session', schema: SessionResponseSchema, success: [200] });
   const expired = () => snapshot.expiresAt !== null && Date.parse(snapshot.expiresAt) <= now();
-  async function inspect(quiet = false) {
+  async function inspect(quiet = false, supersede = false) {
     if (!options.origin || !running || logoutUncertain || snapshot.phase === 'signing_out') return;
     if (inspection) return inspection;
     const previous = snapshot.phase;
     const hadSession = previous === 'authenticated' || previous === 'expired';
-    if (!quiet) rotate('loading');
+    // A check with nobody signed in (first load, signed out, or the API was unreachable)
+    // has no identity to isolate: it keeps the anonymous scope, so the page under it is
+    // not remounted. Leaving a session always rotates, so these scopes never held one.
+    const anonymous = ['loading', 'signed_out', 'unavailable'].includes(previous);
+    if (!quiet && (supersede || !anonymous || snapshot.scope.signal.aborted)) rotate('loading');
+    else if (!quiet && previous !== 'loading')
+      publish({ ...snapshot, phase: 'loading', error: null });
     const scope = snapshot.scope;
     const task = (async () => {
       const result = await readSession(scope);
       if (scope.signal.aborted || !running) return;
       if (result.kind !== 'data') {
         if (quiet && !expired()) return;
-        rotate(
-          'unavailable',
-          result.kind === 'error' ? result : failure('protocol', 'INVALID_SESSION_RESPONSE'),
-        );
+        const error =
+          result.kind === 'error' ? result : failure('protocol', 'INVALID_SESSION_RESPONSE');
+        // Never signed in: the anonymous scope stays, as for a plain signed-out answer.
+        if (!hadSession && snapshot.scope === scope)
+          publish({ ...snapshot, phase: 'unavailable', error });
+        else rotate('unavailable', error);
         return;
       }
       if (!result.data.authenticated) {
-        rotate(hadSession ? 'expired' : 'signed_out');
+        // Still nobody signed in (first load, or a focus recheck while signed out): same
+        // anonymous scope, nothing to throw away and nothing to remount.
+        if (!hadSession && snapshot.scope === scope) {
+          if (snapshot.phase !== 'signed_out')
+            publish({ ...snapshot, phase: 'signed_out', error: null });
+        } else rotate(hadSession ? 'expired' : 'signed_out');
         return;
       }
       const remaining = Date.parse(result.data.expiresAt) - now();
@@ -152,7 +165,7 @@ export function createCreatorSession(options: {
             if (event.data !== 'invalidate') return;
             // A peer's confirmed authority change supersedes an in-flight inspection.
             inspection = null;
-            void inspect();
+            void inspect(false, true);
           };
         }
       }

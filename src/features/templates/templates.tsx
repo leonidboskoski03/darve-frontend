@@ -1,3 +1,4 @@
+import { TitleRow } from '@/design-system/info-tip';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/button';
@@ -69,8 +70,12 @@ export function Templates({
     <div className="templates-page">
       <header className="templates-heading">
         <div>
-          <h1>Templates</h1>
-          <p>Review ownership, availability and the current coin cost.</p>
+          <TitleRow
+            topic="templates"
+            info="Overlay templates, which ones you own and what each costs in coins."
+          >
+            <h1>Templates</h1>
+          </TitleRow>
         </div>
         <Button
           tone="secondary"

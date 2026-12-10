@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { reportTime } from '@/services/reporting/index';
+import { localTime } from '@/shared/creator-time';
 
 export function FundingCloseTime({
   deadline,
@@ -12,7 +12,7 @@ export function FundingCloseTime({
 }) {
   return (
     <>
-      <time dateTime={deadline}>{reportTime(deadline)}</time>
+      <time dateTime={deadline}>{localTime(deadline)}</time>
       {open && (
         <ServerCountdown key={deadline + serverTime} deadline={deadline} serverTime={serverTime} />
       )}
