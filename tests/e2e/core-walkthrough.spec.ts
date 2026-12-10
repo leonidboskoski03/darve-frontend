@@ -81,7 +81,8 @@ async function scenario(page: Page, accepted = false) {
   });
   await page.route(api + '/**', async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (method !== 'GET') state.mutations.push(method + ' ' + path);
@@ -316,6 +317,11 @@ async function scenario(page: Page, accepted = false) {
           ...(stripe && state.stripeOnboarding
             ? { onboardingRequired: true, accountLabel: 'acct_…4F2a' }
             : {}),
+          ...(ready &&
+          path === '/api/payment-accounts/paypal' &&
+          url.searchParams.get('details') === '1'
+            ? { accountName: 'Avery Draws', accountLabel: '…H5HW' }
+            : {}),
           currencies: ready ? ['USD'] : [],
           observedAt: ready ? new Date().toISOString() : null,
           validUntil: ready
@@ -502,6 +508,7 @@ test('synthetic receiving loading remains read-only and becomes usable only afte
     state.receivingGate = null;
     resume();
     await expect(paypal.getByText('Ready', { exact: true })).toBeVisible();
+    await expect(paypal.locator('dd').getByText('Avery Draws', { exact: true })).toBeVisible();
     await expect(paypal.getByRole('button', { name: 'Check with PayPal' })).toBeEnabled();
     await expect(paypal.getByText('Receiving confirmed by PayPal')).toBeVisible();
     const more = paypal.getByRole('button', { name: 'More actions' });
@@ -598,7 +605,7 @@ test('payout shows connected accounts, checks expired verification and explains 
   await navigate(page, 'Payouts', 'Payout settings');
   const stripe = page.getByRole('region', { name: 'Stripe', exact: true });
   await expect(stripe.getByText('Details needed', { exact: true })).toBeVisible();
-  await expect(stripe.getByText('acct_…4F2a', { exact: true })).toBeVisible();
+  await expect(stripe.locator('dd').getByText('acct_…4F2a', { exact: true })).toBeVisible();
   await expect(stripe.getByRole('button', { name: 'Finish setup on Stripe' })).toBeVisible();
   const paypal = page.getByRole('region', { name: 'PayPal', exact: true });
   await expect(paypal.getByText('Ready', { exact: true })).toBeVisible();

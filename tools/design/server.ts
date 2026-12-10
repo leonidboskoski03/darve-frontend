@@ -210,13 +210,21 @@ export function designPreview(origin: string): Plugin {
       response.writeHead(204);
       response.end();
     };
-    const payoutStatus = (provider: keyof typeof payoutSchemas) => {
+    const payoutStatus = (provider: keyof typeof payoutSchemas, details = false) => {
       const defaultReady = !mode.startsWith('wizard') || mode === 'wizardReady';
       const [state, version, country] =
         preview.payouts[provider] ??
         (defaultReady ? ['ready', 2, 'PL'] : ['not_connected', null, null]);
       const ready = state === 'ready';
       const expired = mode === 'payoutsExpired' && provider === 'stripe';
+      const linked = country !== null && state !== 'pending';
+      // The linked Stripe card in Continue setup demonstrates a provider response without a name.
+      const accountName =
+        linked && details && !(mode === 'payoutsSetup' && provider === 'stripe')
+          ? provider === 'stripe'
+            ? 'Avery Draws Studio'
+            : 'Avery Draws'
+          : undefined;
       return {
         environment: 'test',
         state,
@@ -225,10 +233,8 @@ export function designPreview(origin: string): Plugin {
         currencies: ready ? ['EUR', 'USD'] : [],
         observedAt: ready ? time() : expired ? time(-120_000) : null,
         validUntil: ready ? time(600_000) : expired ? time(-60_000) : null,
-        // A started setup has no account yet; only a linked one shows its label.
-        ...(country && state !== 'pending'
-          ? { accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q' }
-          : {}),
+        ...(linked ? { accountLabel: provider === 'stripe' ? 'acct_…4F2a' : '…9k2Q' } : {}),
+        ...(accountName ? { accountName } : {}),
         ...(provider === 'stripe' && state === 'restricted' ? { onboardingRequired: true } : {}),
         ...(provider === 'paypal' ? { walletActive: ready, cardsActive: false } : {}),
       };
@@ -384,7 +390,8 @@ export function designPreview(origin: string): Plugin {
         preview.payouts[provider] = ['revoked', 3, null];
         if (provider === 'stripe') return empty();
       }
-      return reply(payoutSchemas[provider], payoutStatus(provider));
+      const details = method === 'GET' && !action && url.searchParams.get('details') === '1';
+      return reply(payoutSchemas[provider], payoutStatus(provider, details));
     }
 
     const roundPath = '/api/rounds/' + ids.round;

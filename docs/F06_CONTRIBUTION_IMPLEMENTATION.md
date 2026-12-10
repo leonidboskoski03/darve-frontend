@@ -166,6 +166,8 @@ The payout card redesign on `design/port-1-dashboard` builds on `64691ec`. Verif
 
 The local design switcher includes verified, connect and reconnect, pending and onboarding, reconciliation, expired and unavailable, unconfigured and offline, and loading scenarios. The connect scenario returns an uncertain setup result so the held review and same-request retry can be exercised without a provider handoff. The cards were checked at 1440px and 375px. TypeScript, lint, focused unit tests, and the desktop and mobile core walkthrough and suggestions specifications passed locally.
 
+B07-NAME-01 adds the provider-reported holder name from the detailed owner status read to the Account fact and Disconnect review. When available, the name appears above the masked account ID and truncates to one line with the full name in a tooltip. The **Payout settings** design state shows names for both providers. The linked Stripe card in **Payouts · Continue setup** shows the masked ID alone.
+
 ### F06-06 receiving and guest handoff
 
 Challenge details links to the product's public contribution route when the owner projection advertises public access and the source is available. Navigation uses the validated public UUID and same-origin route. A failed or restricted challenge read removes the action.
