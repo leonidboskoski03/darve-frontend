@@ -1,7 +1,8 @@
 import { ContentState } from '@/design-system/content-state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { Pin, X, RotateCcw, Lightbulb } from 'lucide-react';
+import { Pin, X, RotateCcw, Lightbulb, Sparkles, UserRound, RefreshCw } from 'lucide-react';
+import { IconButton } from '@/design-system/icon-button';
 import { Button } from '@/design-system/button';
 import { SegmentedControl } from '@/design-system/segmented-control';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
@@ -57,6 +58,8 @@ export function SuggestionReview({
   onAccepted?: () => void;
 }) {
   const Title = embedded ? 'h2' : 'h1';
+  const Section = embedded ? 'h3' : 'h2';
+  const Item = embedded ? 'h4' : 'h3';
   const client = useMemo(() => createSuggestionClient(session), [session]);
   const key = snapshot.scope.key(['suggestions', roundId]);
   const cache = snapshot.scope.queryClient;
@@ -186,6 +189,92 @@ export function SuggestionReview({
     void uncertain.refetch();
   };
   const chatItem = [...items, ...privateItems].find((item) => item.selectedChallengeId !== null);
+  // Up to four recommended ideas get cards; everything else is a compact list.
+  const featured =
+    filter === 'all' || filter === 'recommended'
+      ? shown.filter((item) => item.isRecommended && !item.dismissed).slice(0, 4)
+      : [];
+  const rest = shown.filter((item) => !featured.includes(item));
+  const authorLine = (item: Suggestion) => {
+    const name = item.authors[0]?.displayName ?? 'Unnamed viewer';
+    return item.authors.length > 1 ? `${name} +${item.authors.length - 1} more` : name;
+  };
+  const renderReason = (item: Suggestion) =>
+    item.reasonDetails ? (
+      <div
+        className={
+          'review-summary review-reason' +
+          (item.reasonDetails.reasonSource === 'fallback' ? ' review-muted' : '')
+        }
+      >
+        <p>{item.reasonDetails.interpretation}</p>
+        <p>
+          <span className="review-summary-label">
+            {item.reasonDetails.reasonSource === 'fallback' ? 'Auto summary' : 'Why this idea'}
+          </span>
+          {' · '}
+          {item.reasonDetails.reason}
+        </p>
+      </div>
+    ) : item.creativityExplanation ? (
+      <p className="review-reason review-muted">Why recommended: {item.creativityExplanation}</p>
+    ) : item.description ? (
+      <p className="review-reason review-muted">{item.description}</p>
+    ) : null;
+  const renderAccept = (item: Suggestion, wide: boolean) =>
+    item.selectedChallengeId ? (
+      <Button
+        tone="secondary"
+        className={wide ? 'review-accept' : undefined}
+        onClick={() =>
+          setAccepted((previous) =>
+            previous?.id === item.selectedChallengeId
+              ? previous
+              : { id: item.selectedChallengeId!, roundId, suggestionId: item.id },
+          )
+        }
+      >
+        View accepted challenge
+      </Button>
+    ) : (
+      <Button
+        ref={(node) => {
+          if (node) triggers.current.set(item.id, node);
+          else triggers.current.delete(item.id);
+        }}
+        tone={wide ? 'primary' : 'secondary'}
+        className={wide ? 'review-accept' : undefined}
+        disabled={!canAct || roundAccepted || item.dismissed}
+        onClick={() => {
+          if (page) setSelected({ item, page });
+        }}
+      >
+        Accept idea {item.rank}
+      </Button>
+    );
+  const renderTools = (item: Suggestion) => (
+    <span className="review-tools">
+      <IconButton
+        label={`${item.pinned ? 'Unpin' : 'Pin'} idea ${item.rank}`}
+        aria-pressed={item.pinned}
+        disabled={!canAct || selected !== null}
+        onClick={() => disposition.mutate({ item, pinned: !item.pinned, dismissed: false })}
+      >
+        <Pin size={15} aria-hidden="true" />
+      </IconButton>
+      <IconButton
+        label={`${item.dismissed ? 'Restore' : 'Dismiss'} idea ${item.rank}`}
+        disabled={!canAct || selected !== null}
+        onClick={() => disposition.mutate({ item, pinned: false, dismissed: !item.dismissed })}
+      >
+        {item.dismissed ? (
+          <RotateCcw size={15} aria-hidden="true" />
+        ) : (
+          <X size={15} aria-hidden="true" />
+        )}
+      </IconButton>
+    </span>
+  );
   return (
     <>
       <div className="review-heading">
@@ -201,8 +290,8 @@ export function SuggestionReview({
         {embedded ? null : (
           <a href={`/collection/${encodeURIComponent(roundId)}`}>Back to collection status</a>
         )}
-        <Button
-          tone="secondary"
+        <IconButton
+          label="Refresh results"
           busy={query.isFetching}
           disabled={disposition.isPending || selected !== null}
           onClick={() => {
@@ -210,8 +299,8 @@ export function SuggestionReview({
             void refresh();
           }}
         >
-          Refresh results
-        </Button>
+          <RefreshCw size={16} aria-hidden="true" />
+        </IconButton>
       </div>
       {query.isPending ? (
         <p role="status">Loading review…</p>
@@ -238,11 +327,14 @@ export function SuggestionReview({
         </section>
       ) : (
         <>
-          <p className="review-muted">
-            {first.totalSafeCount} safe ideas · {first.recommendedCount} recommended ·{' '}
-            {first.uncertainCount} uncertain · {first.excludedCount} excluded. Uncertain ideas are
-            listed privately below.
-          </p>
+          <div className="review-results-head">
+            <Section>Collection results</Section>
+            <p>
+              {first.totalSafeCount} challenge ideas · {first.recommendedCount} recommended
+              {first.uncertainCount ? ` · ${first.uncertainCount} need your call below` : ''}
+              {first.excludedCount ? ` · ${first.excludedCount} filtered out` : ''}
+            </p>
+          </div>
           {first.analysis?.contextTruncated && (
             <p role="status">Some stream context was truncated during analysis.</p>
           )}
@@ -257,137 +349,115 @@ export function SuggestionReview({
               review.
             </p>
           )}
-          <nav className="review-filters" aria-label="Idea filters">
-            <SegmentedControl
-              label="Show ideas"
-              options={ideaFilterOptions}
-              value={filter}
-              onChange={onFilter}
-            />
-          </nav>
           {listNotice && !disposition.error && <p role="status">{listNotice}</p>}
           {disposition.error && (
             <p role="alert">
               {reviewMessage(disposition.error)} Review the refreshed state before another action.
             </p>
           )}
-          <section className="review-panel review-list" aria-label="Viewer ideas">
-            {shown.length === 0 ? (
-              <ContentState kind="empty" title="No matching ideas" icon={Lightbulb} compact>
-                Try another filter, or load more ideas.
-              </ContentState>
-            ) : (
-              shown.map((item) => (
-                <article className="review-row" key={item.id} aria-label={`Idea ${item.rank}`}>
-                  <div>
-                    <span className="review-eyebrow">
-                      Idea {item.rank}
-                      {item.isRecommended ? ' · Recommended' : ''}
-                      {item.pinned ? ' · Pinned' : ''}
-                      {item.dismissed ? ' · Dismissed' : ''}
-                    </span>
-                    <h2>{item.text}</h2>
-                    {item.reasonDetails ? (
-                      <div
-                        className={
-                          item.reasonDetails.reasonSource === 'fallback'
-                            ? 'review-summary review-muted'
-                            : 'review-summary'
-                        }
-                      >
-                        <p>{item.reasonDetails.interpretation}</p>
-                        <p>
-                          <span className="review-summary-label">
-                            {item.reasonDetails.reasonSource === 'fallback'
-                              ? 'Auto summary'
-                              : 'Why this idea'}
-                          </span>
-                          {' · '}
-                          {item.reasonDetails.reason}
-                        </p>
+          <section className="review-ideas" aria-label="Viewer ideas">
+            {featured.length ? (
+              <section className="review-featured" aria-labelledby="review-featured-title">
+                <Section id="review-featured-title">
+                  <Sparkles size={16} aria-hidden="true" />
+                  Recommended by Darve
+                </Section>
+                <div className="review-cards">
+                  {featured.map((item, index) => (
+                    <article
+                      className={'review-card' + (index === 0 ? ' review-card--top' : '')}
+                      key={item.id}
+                      aria-label={`Idea ${item.rank}`}
+                    >
+                      <div className="review-card__top">
+                        <span className="review-eyebrow">
+                          {index === 0 ? 'Top recommendation' : 'Recommended'}
+                          {item.pinned ? ' · Pinned' : ''}
+                        </span>
+                        {renderTools(item)}
                       </div>
-                    ) : (
-                      item.description && <p>{item.description}</p>
-                    )}
-                    {!item.reasonDetails && item.creativityExplanation && (
-                      <p className="review-muted">Why recommended: {item.creativityExplanation}</p>
-                    )}
-                    <Credits item={item} />
-                  </div>
-                  <div className="review-actions">
-                    {item.selectedChallengeId ? (
-                      <Button
-                        tone="secondary"
-                        onClick={() =>
-                          setAccepted((previous) =>
-                            previous?.id === item.selectedChallengeId
-                              ? previous
-                              : { id: item.selectedChallengeId!, roundId, suggestionId: item.id },
-                          )
-                        }
-                      >
-                        View accepted challenge
-                      </Button>
-                    ) : (
-                      <Button
-                        ref={(node) => {
-                          if (node) triggers.current.set(item.id, node);
-                          else triggers.current.delete(item.id);
-                        }}
-                        disabled={!canAct || roundAccepted || item.dismissed}
-                        onClick={() => {
-                          if (page) setSelected({ item, page });
-                        }}
-                      >
-                        Accept idea {item.rank}
-                      </Button>
-                    )}
-                    <Button
-                      tone="secondary"
-                      aria-label={`${item.pinned ? 'Unpin' : 'Pin'} idea ${item.rank}`}
-                      disabled={!canAct || selected !== null}
-                      onClick={() =>
-                        disposition.mutate({ item, pinned: !item.pinned, dismissed: false })
-                      }
+                      <Item>{item.text}</Item>
+                      {renderReason(item)}
+                      <p className="review-author">
+                        <UserRound size={14} aria-hidden="true" />
+                        {authorLine(item)}
+                      </p>
+                      <Credits item={item} />
+                      {renderAccept(item, true)}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            <section className="review-all" aria-labelledby="review-all-title">
+              <div className="review-all__head">
+                <Section id="review-all-title">
+                  {filter === 'all' && featured.length ? 'More ideas' : 'Ideas'} ({rest.length})
+                </Section>
+                <nav className="review-filters" aria-label="Idea filters">
+                  <SegmentedControl
+                    label="Show ideas"
+                    options={ideaFilterOptions}
+                    value={filter}
+                    onChange={onFilter}
+                  />
+                </nav>
+              </div>
+              <div className="review-list">
+                {rest.length === 0 && !featured.length ? (
+                  <ContentState kind="empty" title="No matching ideas" icon={Lightbulb} compact>
+                    Try another filter, or load more ideas.
+                  </ContentState>
+                ) : (
+                  rest.map((item) => (
+                    <article
+                      className={'review-row' + (item.dismissed ? ' is-dismissed' : '')}
+                      key={item.id}
+                      aria-label={`Idea ${item.rank}`}
                     >
-                      <Pin size={16} aria-hidden="true" />
-                      {item.pinned ? 'Unpin' : 'Pin'}
-                    </Button>
-                    <Button
-                      tone="quiet"
-                      aria-label={`${item.dismissed ? 'Restore' : 'Dismiss'} idea ${item.rank}`}
-                      disabled={!canAct || selected !== null}
-                      onClick={() =>
-                        disposition.mutate({ item, pinned: false, dismissed: !item.dismissed })
-                      }
-                    >
-                      {item.dismissed ? (
-                        <RotateCcw size={16} aria-hidden="true" />
-                      ) : (
-                        <X size={16} aria-hidden="true" />
-                      )}
-                      {item.dismissed ? 'Restore' : 'Dismiss'}
-                    </Button>
-                  </div>
-                </article>
-              ))
-            )}
-            <p className="review-muted">
-              {items.length} of {first.totalSafeCount} safe ideas loaded. {shown.length} match this
-              filter in these pages.
-            </p>
-            {query.hasNextPage && (
-              <Button
-                tone="secondary"
-                busy={query.isFetchingNextPage}
-                disabled={selected !== null || disposition.isPending}
-                onClick={() => {
-                  void query.fetchNextPage();
-                }}
-              >
-                Load more ideas
-              </Button>
-            )}
+                      <span className="review-row__rank" aria-hidden="true">
+                        {item.rank}.
+                      </span>
+                      <div className="review-row__body">
+                        <span className="review-eyebrow">
+                          Idea {item.rank}
+                          {item.isRecommended ? ' · Recommended' : ''}
+                          {item.pinned ? ' · Pinned' : ''}
+                          {item.dismissed ? ' · Dismissed' : ''}
+                        </span>
+                        <Item>{item.text}</Item>
+                        {renderReason(item)}
+                        <p className="review-author">
+                          <UserRound size={14} aria-hidden="true" />
+                          {authorLine(item)}
+                        </p>
+                        <Credits item={item} />
+                      </div>
+                      <div className="review-actions">
+                        {renderAccept(item, false)}
+                        {renderTools(item)}
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+              <p className="review-muted">
+                {items.length} of {first.totalSafeCount} safe ideas loaded. {shown.length} match
+                this filter in these pages.
+              </p>
+              {query.hasNextPage && (
+                <Button
+                  tone="secondary"
+                  busy={query.isFetchingNextPage}
+                  disabled={selected !== null || disposition.isPending}
+                  onClick={() => {
+                    void query.fetchNextPage();
+                  }}
+                >
+                  Load more ideas
+                </Button>
+              )}
+            </section>
           </section>
           {uncertain.isPending ? (
             <p role="status">Loading your private review…</p>

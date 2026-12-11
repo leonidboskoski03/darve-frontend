@@ -283,6 +283,10 @@
 .workspace-body > main:has(.obs-settings, .collection-page, .history-page) {
   padding-top: 6px;
 }
+/* Dashboard and Analytics start right under the top bar. */
+.workspace-body > main:has(.dash-home, .dash-page) {
+  padding-top: 0.75rem;
+}
 
 /* Shared page rhythm for Shop / OBS (and later siblings). */
 .workspace-body > main .shop-page,

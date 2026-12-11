@@ -1,6 +1,6 @@
 const key = 'darve-creator-return';
 const privatePath =
-  /^\/(?:dashboard|account(?:\/payments)?|obs|coins|templates|onboarding|wizard|integrations|terms|support(?:\/[\w-]+)?|challenges(?:\/[\w-]+)?|collection(?:\/[\w-]+(?:\/(?:suggestions|analytics))?)?)\/?$/i;
+  /^\/(?:dashboard|account(?:\/(?:payments|connections))?|obs|coins|templates|onboarding|wizard|integrations|terms|support(?:\/[\w-]+)?|challenges(?:\/[\w-]+)?|collection(?:\/[\w-]+(?:\/(?:suggestions|analytics))?)?)\/?$/i;
 const privateParameter =
   /^(?:token|access_token|id_token|refresh_token|code|state|grant|grantId|error_description)$/i;
 const base = 'https://darve.invalid';

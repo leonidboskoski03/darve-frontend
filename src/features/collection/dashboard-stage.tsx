@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, MessageSquareText, Play, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Play, Settings, X } from 'lucide-react';
+import { IconButton } from '@/design-system/icon-button';
 import { Button } from '@/design-system/button';
-import { Tooltip } from '@/design-system/tooltip';
 import {
   createCollectionClient,
   retainNewerRound,
@@ -11,6 +11,8 @@ import {
 } from '@/services/collection/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
 import { CollectionSetup } from './setup';
+import { initialStreamDefaults } from './stream-defaults';
+import { StreamSettingsDialog } from './stream-settings';
 import { CollectionRound } from './round';
 import { useCurrentCollection } from './current-query';
 import { reviewable } from './round-stage';
@@ -24,55 +26,39 @@ function StartCard({
   failed,
   onStart,
   onCheck,
+  onSettings,
 }: {
   checking: boolean;
   failed: boolean;
   onStart: () => void;
   onCheck: () => void;
+  onSettings: () => void;
 }) {
   return (
     <section className="dash-stage dash-start" aria-labelledby="dash-start-title">
-      <header className="dash-stage__head">
-        <div>
-          <h2 id="dash-start-title">Start collection</h2>
-          <p>Open chat for ideas. Viewers type #darve followed by what you should do next.</p>
-        </div>
-        <Tooltip label="Ask the server whether a collection is already running">
-          <Button tone="quiet" busy={checking} onClick={onCheck} className="dash-stage__check">
-            <RefreshCw size={15} aria-hidden="true" />
-            Check collection status
-          </Button>
-        </Tooltip>
-      </header>
+      <div className="dash-start__copy">
+        <h2 id="dash-start-title">Your next challenge starts here</h2>
+        <p>
+          Chat pitches ideas with <strong>#darve</strong>, Darve ranks them, you pick one.
+        </p>
+      </div>
+      <div className="dash-start__actions">
+        <IconButton label="Stream settings" onClick={onSettings}>
+          <Settings size={18} aria-hidden="true" />
+        </IconButton>
+        <Button className="dash-start__button" disabled={checking || failed} onClick={onStart}>
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+          {checking ? 'Checking for an active collection…' : 'Start collection'}
+        </Button>
+      </div>
       {failed ? (
-        <p className="dash-stage__problem" role="alert">
-          Active collection could not be checked. Check again before starting another round.
+        <p className="dash-stage__problem dash-start__problem" role="alert">
+          Active collection could not be checked.{' '}
+          <button type="button" className="dash-start__retry" onClick={onCheck}>
+            Check again
+          </button>
         </p>
       ) : null}
-      <button
-        type="button"
-        className="dash-start__button"
-        disabled={checking || failed}
-        onClick={onStart}
-      >
-        <span className="dash-start__icon" aria-hidden="true">
-          <Play size={26} fill="currentColor" />
-        </span>
-        <span className="dash-start__label">
-          {checking ? 'Checking for an active collection…' : 'Start collection'}
-        </span>
-        <span className="dash-start__sub">Pick your stream, set a timer and go</span>
-      </button>
-      <ul className="dash-start__tips">
-        <li>
-          <MessageSquareText size={16} aria-hidden="true" />
-          Chat example: <code>#darve draw a cat as a knight</code>
-        </li>
-        <li>
-          <Sparkles size={16} aria-hidden="true" />
-          Darve ranks the ideas when collection ends, so you can pick fast.
-        </li>
-      </ul>
     </section>
   );
 }
@@ -165,6 +151,8 @@ export function DashboardStage({
   const client = useMemo(() => createCollectionClient(session), [session]);
   const current = useCurrentCollection(client, snapshot.scope);
   const [setup, setSetup] = useState(false);
+  const [defaults, setDefaults] = useState(initialStreamDefaults);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const checking = current.isPending || current.isFetching;
   const active = !checking && current.isSuccess ? current.data : null;
 
@@ -199,21 +187,17 @@ export function DashboardStage({
   if (setup)
     return (
       <section className="dash-stage dash-setup-stage" aria-labelledby="dash-setup-title">
-        <header className="dash-stage__head">
-          <div>
-            <span className="dash-stage__eyebrow">New collection</span>
-            <h2 id="dash-setup-title">Start collection</h2>
-            <p>Choose where you are live and how long chat can send ideas.</p>
-          </div>
-          <Button tone="quiet" onClick={() => setSetup(false)}>
+        <header className="dash-stage__head dash-setup-stage__head">
+          <h2 id="dash-setup-title">New collection</h2>
+          <IconButton label="Cancel" onClick={() => setSetup(false)}>
             <X size={16} aria-hidden="true" />
-            Cancel
-          </Button>
+          </IconButton>
         </header>
         <CollectionSetup
           client={client}
           snapshot={snapshot}
           embedded
+          defaults={defaults}
           startAllowed={current.isSuccess && !current.isFetching && current.data === null}
           onActiveConflict={() => {
             void current.refetch();
@@ -227,13 +211,25 @@ export function DashboardStage({
     );
 
   return (
-    <StartCard
-      checking={checking}
-      failed={current.isError}
-      onStart={() => setSetup(true)}
-      onCheck={() => {
-        void current.refetch();
-      }}
-    />
+    <>
+      <StartCard
+        checking={checking}
+        failed={current.isError}
+        onStart={() => setSetup(true)}
+        onCheck={() => {
+          void current.refetch();
+        }}
+        onSettings={() => setSettingsOpen(true)}
+      />
+      <StreamSettingsDialog
+        open={settingsOpen}
+        value={defaults}
+        onDismiss={() => setSettingsOpen(false)}
+        onSave={(next) => {
+          setDefaults(next);
+          setSettingsOpen(false);
+        }}
+      />
+    </>
   );
 }

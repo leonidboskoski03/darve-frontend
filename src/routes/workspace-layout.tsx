@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
+  ChartColumn,
   History,
   Monitor,
   ShoppingBag,
@@ -17,6 +18,7 @@ import './workspace-layout.css';
 
 const mainNavigation = [
   { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { href: '/dashboard/analytics', label: 'Analytics', Icon: ChartColumn },
   { href: '/obs', label: 'Overlay', Icon: Monitor },
   { href: '/shop', label: 'Shop', Icon: ShoppingBag },
   { href: '/challenges', label: 'History', Icon: History },
@@ -37,6 +39,7 @@ const mobileTabs = [
 
 // Overlay and Shop have no tab of their own on phones, so More carries them.
 const moreLinks = [
+  { href: '/dashboard/analytics', label: 'Analytics', Icon: ChartColumn },
   { href: '/obs', label: 'Overlay', Icon: Monitor },
   { href: '/shop', label: 'Shop', Icon: ShoppingBag },
   { href: '/account/payments', label: 'Payouts', Icon: Wallet },
@@ -45,6 +48,7 @@ const moreLinks = [
 ] as const;
 
 function pageTitle(pathname: string) {
+  if (pathname === '/dashboard/analytics') return 'Analytics';
   const match = navigation.find(
     (item) => pathname === item.href || pathname.startsWith(item.href + '/'),
   );
@@ -55,8 +59,9 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith('/templates')) return 'Templates';
   if (pathname === '/account/payments' || pathname.startsWith('/account/payments/'))
     return 'Payout settings';
+  if (pathname === '/account/connections' || pathname.startsWith('/integrations'))
+    return 'Connections';
   if (pathname.startsWith('/account')) return 'Account';
-  if (pathname.startsWith('/integrations')) return 'Connections';
   if (pathname.startsWith('/support')) return 'Support';
   if (pathname.startsWith('/onboarding')) return 'Setup';
   if (pathname.startsWith('/terms')) return 'Terms';
@@ -64,7 +69,10 @@ function pageTitle(pathname: string) {
 }
 
 function moreTabActive(pathname: string) {
-  return moreLinks.some((item) => pathname === item.href || pathname.startsWith(item.href + '/'));
+  return (
+    pathname === '/account/connections' ||
+    moreLinks.some((item) => pathname === item.href || pathname.startsWith(item.href + '/'))
+  );
 }
 
 function DesktopNavigation() {
@@ -72,7 +80,7 @@ function DesktopNavigation() {
     <nav className="workspace-navigation" aria-label="Workspace">
       <div className="workspace-navigation__group" role="group" aria-label="Main">
         {mainNavigation.map(({ href, label, Icon }) => (
-          <NavLink key={href} to={href}>
+          <NavLink key={href} to={href} end={href === '/dashboard'}>
             <Icon size={19} aria-hidden="true" />
             {label}
           </NavLink>
@@ -151,7 +159,12 @@ export function Workspace({ children, session }: { children: ReactNode; session:
       </div>
       <nav className="workspace-tabs" aria-label="Primary">
         {mobileTabs.map(({ href, label, Icon }) => (
-          <NavLink key={href} to={href} className="workspace-tabs__item">
+          <NavLink
+            key={href}
+            to={href}
+            end={href === '/dashboard'}
+            className="workspace-tabs__item"
+          >
             <Icon size={22} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>

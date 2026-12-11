@@ -1,5 +1,6 @@
 /* The transparent browser-source rules also load with the inline renderer. */
-body.darve-app {
+body.darve-app,
+body:has(.workspace-shell) {
   background: var(--color-background);
   overflow: visible;
   overflow-x: clip;

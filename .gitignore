@@ -12,3 +12,6 @@ test-results/
 .DS_Store
 *.local
 .husky/_/
+
+# Understand-Anything knowledge graph (local analysis output)
+.ua/

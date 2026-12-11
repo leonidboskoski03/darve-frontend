@@ -2,6 +2,7 @@ import { TitleRow } from '@/design-system/info-tip';
 import { useEffect, useMemo } from 'react';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { Pager } from '@/design-system/pager';
 import { moneyDisplay } from '@/design-system/money-display';
 import { createReportingClient, publicPaymentLink } from '@/services/reporting/index';
 import { challengeActions, challengeTone } from './challenge-model';
@@ -14,53 +15,6 @@ import { HistorySummary } from './history-summary';
 import { fundedPercent } from './dashboard-model';
 import './reporting.css';
 import './history.css';
-
-function HistoryPager({
-  page,
-  pageCount,
-  onPage,
-}: {
-  page: number;
-  pageCount: number;
-  onPage: (next: number) => void;
-}) {
-  if (pageCount <= 1) return null;
-  return (
-    <nav className="challenges-board__pager" aria-label="Past challenge pages">
-      <button
-        type="button"
-        className="challenges-board__pager-btn"
-        disabled={page <= 0}
-        onClick={() => onPage(page - 1)}
-      >
-        Prev
-      </button>
-      <ol className="challenges-board__pager-pages">
-        {Array.from({ length: pageCount }, (_, index) => (
-          <li key={index}>
-            <button
-              type="button"
-              className={'challenges-board__pager-page' + (index === page ? ' is-active' : '')}
-              aria-current={index === page ? 'page' : undefined}
-              aria-label={`Page ${index + 1}`}
-              onClick={() => onPage(index)}
-            >
-              {index + 1}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <button
-        type="button"
-        className="challenges-board__pager-btn"
-        disabled={page >= pageCount - 1}
-        onClick={() => onPage(page + 1)}
-      >
-        Next
-      </button>
-    </nav>
-  );
-}
 
 function EmptyIcon() {
   return (
@@ -255,7 +209,13 @@ export function History({
                   </Button>
                 </p>
               ) : null}
-              <HistoryPager page={current} pageCount={pageCount} onPage={onPage} />
+              <Pager
+                className="challenges-board__pager"
+                label="Past challenge pages"
+                page={current}
+                pageCount={pageCount}
+                onPage={onPage}
+              />
             </>
           )}
         </div>

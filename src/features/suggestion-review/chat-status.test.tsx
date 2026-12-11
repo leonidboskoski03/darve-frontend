@@ -96,5 +96,5 @@ it.each([
   'unavailable',
   'automatic_pin_unsupported',
 ])('gives a concrete next action for %s', (reason) =>
-  expect(chatReason(reason)).toMatch(/owner|Allow DarveBot|provider|platform/),
+  expect(chatReason(reason)).toMatch(/owner|Let DarveBot post in chat|provider|platform/),
 );

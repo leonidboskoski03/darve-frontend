@@ -67,3 +67,32 @@ describe('dashboard model', () => {
     expect(challengeActivity([...items], id).map((item) => item.id)).toEqual(['3', '1']);
   });
 });
+
+describe('recently completed challenge', () => {
+  it('picks the newest declaration inside the window and ignores older ones', async () => {
+    const { recentlyCompleted, streamPhase, COMPLETED_WINDOW_MS } =
+      await import('./dashboard-model');
+    const now = Date.parse('2026-12-10T12:00:00.000Z');
+    const at = (ms: number) => new Date(now - ms).toISOString();
+    const make = (id: string, declaredAt: string | null) =>
+      ({
+        id,
+        funding: { state: 'funded' },
+        performance: {
+          state: declaredAt ? 'declared_complete' : 'awaiting_performance',
+          declaredAt,
+        },
+      }) as never;
+    const items = [
+      make('old', at(COMPLETED_WINDOW_MS + 1000)),
+      make('newer', at(60_000)),
+      make('new', at(120_000)),
+      make('open', null),
+    ];
+    const done = recentlyCompleted(items, now);
+    expect((done as { id: string } | null)?.id).toBe('newer');
+    expect(streamPhase('idle', [], done)).toBe('done');
+    expect(streamPhase('review', [], done)).toBe('pick');
+    expect(recentlyCompleted([items[0]!], now)).toBeNull();
+  });
+});

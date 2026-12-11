@@ -175,7 +175,9 @@ test('synthetic current terms require unchecked explicit consent and canonical s
     contentHash: '1'.repeat(64),
     accepted: true,
   });
-  await expect(page.getByText('No account is connected.', { exact: true })).toHaveCount(3);
+  await expect(page.getByText(/^Connect (Twitch|YouTube|Kick) to collect suggestions/)).toHaveCount(
+    3,
+  );
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
@@ -205,11 +207,15 @@ test('synthetic provider permissions preserve separate identity, chat and explic
   page,
 }) => {
   const bodies: unknown[] = [];
+  let reconnect = false;
   await mock(page, async (route, path) => {
     if (path === '/api/session') await json(route, signedIn(true));
-    else if (path === '/api/connections')
-      await json(route, envelope({ items: [connection()], nextCursor: null }));
-    else if (path === '/api/auth/twitch/start') {
+    else if (path === '/api/connections') {
+      const row = connection();
+      row.capabilities.chatWrite = { available: false, reasonCode: 'BOT_DESTINATION_DENIED' };
+      if (reconnect) Object.assign(row, { grantState: 'reauthorization_required' });
+      await json(route, envelope({ items: [row], nextCursor: null }));
+    } else if (path === '/api/auth/twitch/start') {
       bodies.push(route.request().postDataJSON());
       expect(route.request().headers()['x-csrf-token']).toBe(csrf);
       await json(route, fail('PROVIDER_UNAVAILABLE'), 503);
@@ -217,20 +223,35 @@ test('synthetic provider permissions preserve separate identity, chat and explic
   });
   await page.goto(fixture + '?view=integrations');
   const card = page.getByRole('region', { name: 'Twitch', exact: true });
-  await card.getByRole('button', { name: 'Allow DarveBot notices' }).click();
+  await expect(card.getByRole('button', { name: 'Allow chat reading' })).toHaveClass(
+    /ds-control--primary/,
+  );
+  const more = card.getByRole('button', { name: 'More actions' });
+  await more.click();
+  await expect(card.getByRole('button', { name: 'Sign in again' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Let DarveBot post in chat' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Continue to provider' })).toBeDisabled();
-  await expect(dialog.getByText(/does not allow replacing a pinned message/)).toBeVisible();
-  await dialog.getByRole('checkbox').check();
+  await expect(dialog.getByText(/Replacing a pinned message/)).toBeVisible();
+  // The styled label covers the visually hidden input, so click the label as a person would.
+  await dialog.getByText('Let DarveBot post in this channel.').click();
+  await expect(dialog.getByRole('checkbox')).toBeChecked();
   await dialog.getByRole('button', { name: 'Continue to provider' }).click();
   await expect(dialog.getByRole('alert')).toContainText('not configured');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  for (const name of ['Allow chat reading', 'Reconnect account']) {
+  const confirm = async (name: string) => {
     await card.getByRole('button', { name, exact: true }).click();
     await dialog.getByRole('button', { name: 'Continue to provider' }).click();
     await expect(dialog.getByRole('alert')).toContainText('not configured');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
-  }
+  };
+  await confirm('Allow chat reading');
+  reconnect = true;
+  await card.getByRole('button', { name: 'Refresh Twitch status' }).click();
+  await expect(card.getByRole('button', { name: 'Sign in again' })).toHaveClass(
+    /ds-control--primary/,
+  );
+  await confirm('Sign in again');
   expect(bodies).toEqual(
     ['bot_destination', 'streaming', 'identity'].map((purpose) => ({
       intent: 'reauthorize',
@@ -241,7 +262,7 @@ test('synthetic provider permissions preserve separate identity, chat and explic
   );
 });
 
-test('synthetic stale unlink requires a fresh confirmation and empty 204 reinspects an ended session', async ({
+test('synthetic stale disconnect requires a fresh confirmation and empty 204 reinspects an ended session', async ({
   page,
 }) => {
   let version = 1,
@@ -264,6 +285,9 @@ test('synthetic stale unlink requires a fresh confirmation and empty 204 reinspe
   });
   await page.goto(fixture + '?view=integrations');
   const card = page.getByRole('region', { name: 'Twitch', exact: true });
+  const more = card.getByRole('button', { name: 'More actions' });
+  await expect(card.getByRole('button', { name: 'Disconnect', exact: true })).toHaveCount(0);
+  await more.click();
   await card.getByRole('button', { name: 'Disconnect', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Disconnect account', exact: true }).click();
@@ -273,6 +297,7 @@ test('synthetic stale unlink requires a fresh confirmation and empty 204 reinspe
   ).toBeDisabled();
   expect(expected).toHaveLength(1);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await more.click();
   await card.getByRole('button', { name: 'Disconnect', exact: true }).click();
   await dialog.getByRole('button', { name: 'Disconnect account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Connect your stream to Darve' })).toBeVisible();
@@ -280,7 +305,7 @@ test('synthetic stale unlink requires a fresh confirmation and empty 204 reinspe
   expect(expected).toEqual([{ expectedVersion: 1 }, { expectedVersion: 2 }]);
 });
 
-test('synthetic creator 401 clears the account screen and keyboard dialog flow stays accessible', async ({
+test('synthetic Connections 401 clears the account screen and keyboard dialog flow stays accessible', async ({
   page,
 }) => {
   let expired = false;
@@ -301,7 +326,7 @@ test('synthetic creator 401 clears the account screen and keyboard dialog flow s
     .analyze();
   expect(accessibility.violations).toEqual([]);
   expired = true;
-  await page.getByRole('button', { name: 'Refresh accounts' }).click();
+  await page.getByRole('button', { name: 'Refresh Twitch status' }).click();
   await expect(page.getByText('Your session expired. Sign in again to continue.')).toBeVisible();
   await expect(page.getByText('Synthetic channel', { exact: true })).toHaveCount(0);
   const publicMenu = page.getByRole('button', { name: 'Open navigation menu' });

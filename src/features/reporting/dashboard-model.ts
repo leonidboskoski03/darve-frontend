@@ -1,7 +1,7 @@
 import type { ChallengeDto, SummaryRead } from '@/services/reporting/index';
 
 /** Where the streamer is in the Darve loop: collect ideas → pick one → get it funded → deliver. */
-export type StreamPhase = 'collect' | 'pick' | 'fund' | 'deliver';
+export type StreamPhase = 'collect' | 'pick' | 'fund' | 'deliver' | 'done';
 /** What the collection stage is showing right now (reported up by the stage). */
 export type StageState = 'idle' | 'setup' | 'live' | 'review';
 
@@ -13,12 +13,34 @@ export const streamSteps: { id: StreamPhase; label: string; hint: string }[] = [
 ];
 
 /** The collection stage wins while a round is live or being reviewed; otherwise the newest live challenge decides. */
-export function streamPhase(stage: StageState, challenges: ChallengeDto[]): StreamPhase {
+export function streamPhase(
+  stage: StageState,
+  challenges: ChallengeDto[],
+  completed: ChallengeDto | null = null,
+): StreamPhase {
   if (stage === 'live' || stage === 'setup') return 'collect';
   if (stage === 'review') return 'pick';
   if (challenges.some((item) => item.funding.state === 'funded')) return 'deliver';
   if (challenges.length) return 'fund';
+  if (completed) return 'done';
   return 'collect';
+}
+
+/** How long a completed challenge stays as the dashboard's "just finished" stage. */
+export const COMPLETED_WINDOW_MS = 12 * 3_600_000;
+
+/** The newest challenge the streamer marked completed recently, if any. */
+export function recentlyCompleted(items: ChallengeDto[], now: number) {
+  return (
+    items
+      .filter(
+        (item) => item.performance.state === 'declared_complete' && item.performance.declaredAt,
+      )
+      .filter((item) => now - Date.parse(item.performance.declaredAt!) < COMPLETED_WINDOW_MS)
+      .sort(
+        (a, b) => Date.parse(b.performance.declaredAt!) - Date.parse(a.performance.declaredAt!),
+      )[0] ?? null
+  );
 }
 
 /** Challenges still on stream: open funding windows plus funded ones awaiting the streamer's declaration. */

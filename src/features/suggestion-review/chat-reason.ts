@@ -8,7 +8,7 @@ export function chatReason(code: string | null | undefined) {
     bot_reauthorize: 'DarveBot needs new consent; ask an owner administrator to reconnect it.',
     bot_expired: 'DarveBot access expired; ask an owner administrator to refresh or reconnect it.',
     channel_bot_missing:
-      'Allow DarveBot notices in Connections to grant this channel’s posting permission.',
+      'Choose Let DarveBot post in chat in Connections to grant this channel’s posting permission.',
     pin_scope_missing:
       'DarveBot lacks pin permission; ask an owner to reconnect it with the pin scope and make it a moderator in this channel.',
     pin_disabled:
@@ -18,7 +18,7 @@ export function chatReason(code: string | null | undefined) {
     binding:
       'DarveBot’s posting authorization could not be verified; ask an owner to check its account binding.',
     permission:
-      'DarveBot lacks permission in this chat; check Allow DarveBot notices and ask an owner to verify the bot’s grants and moderator status.',
+      'DarveBot lacks permission in this chat; check Let DarveBot post in chat in Connections and ask an owner to verify the bot’s grants and moderator status.',
     unavailable:
       'The provider could not apply the chat change; check the channel and ask an owner to verify bot permissions before another action.',
     unknown: 'The provider result is unconfirmed; check chat before making another request.',

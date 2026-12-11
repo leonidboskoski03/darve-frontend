@@ -21,6 +21,7 @@ function workspacePage(pathname: string) {
     pathname === '/terms' ||
     pathname === '/integrations' ||
     pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
     pathname === '/account' ||
     pathname === '/account/payments' ||
     pathname === '/obs' ||

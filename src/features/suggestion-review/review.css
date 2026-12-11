@@ -135,3 +135,197 @@
   font-weight: 600;
   white-space: pre-wrap;
 }
+
+/* Collection results: recommended cards, then a compact list. */
+.review-toolbar {
+  margin-bottom: var(--space-4);
+}
+.review-results-head {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+.review-results-head > :is(h2, h3) {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.review-results-head p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.review-featured {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.review-featured > :is(h2, h3) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.95rem;
+}
+.review-featured > :is(h2, h3) svg {
+  color: var(--color-brand-readable);
+}
+.review-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+.review-card--top {
+  border-color: color-mix(in srgb, var(--color-brand) 55%, var(--color-border));
+  background:
+    radial-gradient(
+      120% 120% at 0% 0%,
+      color-mix(in srgb, var(--color-brand) 16%, transparent),
+      transparent 65%
+    ),
+    var(--color-surface);
+}
+.review-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.review-card :is(h3, h4) {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.review-card .review-credits {
+  margin-top: 0;
+}
+.review-accept {
+  width: 100%;
+  margin-top: auto;
+}
+.review-card > .review-credits + .review-accept,
+.review-card > .review-author + .review-accept {
+  margin-top: auto;
+}
+.review-tools {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.review-tools .ds-icon-control {
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+}
+.review-tools .ds-icon-control[aria-pressed='true'] {
+  color: var(--color-brand-readable);
+}
+.review-reason {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+}
+.review-author {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.review-all {
+  display: grid;
+  gap: var(--space-3);
+}
+.review-all__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.review-all__head > :is(h2, h3) {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.review-all .review-filters {
+  margin: 0;
+}
+.review-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.review-list .review-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+.review-list .review-row.is-dismissed {
+  opacity: 0.6;
+}
+.review-row__rank {
+  padding-top: 1.1rem;
+  color: var(--color-brand-readable);
+  font-weight: 700;
+}
+.review-row__body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.review-row__body :is(h3, h4) {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+.review-list .review-row > .review-actions {
+  align-self: center;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+.review-all > .review-muted {
+  margin: 0;
+  font-size: 0.78rem;
+}
+@media (max-width: 65rem) {
+  .review-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-list .review-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .review-list .review-row > .review-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+}
+.review-ideas {
+  display: grid;
+  gap: var(--space-6);
+}
+.review-ideas .review-featured {
+  margin-bottom: 0;
+}
+.review-reason p {
+  margin: 0;
+}
+.review-reason p + p {
+  margin-top: var(--space-1);
+}

@@ -151,6 +151,13 @@ async function scenario(
         );
         return;
       }
+      if (url.pathname === '/api/support/summary') {
+        await json(
+          route,
+          envelope({ needsReply: 0, active: state.created ? 1 : 0, resolved: 0, unreadTickets: 0 }),
+        );
+        return;
+      }
       if (url.pathname === '/api/support/tickets') {
         await json(
           route,
@@ -235,7 +242,9 @@ test('support remains available before terms acceptance and uses creator navigat
 }) => {
   const state = await scenario(page, { noTerms: true });
   await page.goto(fixture());
-  await expect(page.getByRole('heading', { name: 'Support', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Your conversations', exact: true }),
+  ).toBeVisible();
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (await more.isVisible()) await more.click();
   await expect(
@@ -249,18 +258,17 @@ test('support remains available before terms acceptance and uses creator navigat
 test('creates a durable ticket only after an explicit plain-text form submit', async ({ page }) => {
   const state = await scenario(page, { empty: true });
   await page.goto(fixture());
-  await expect(page.getByRole('heading', { name: 'No conversations on this page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No conversations yet' })).toBeVisible();
   await page.getByRole('button', { name: 'New ticket', exact: true }).click();
   await page.getByLabel('Subject (optional)', { exact: true }).fill('Login trouble');
   await page
-    .getByLabel('Message (required)', { exact: true })
+    .getByLabel('Message', { exact: true })
     .fill('Synthetic question <img src=x onerror=alert(1)>');
-  await page
-    .getByRole('combobox', { name: 'Related context (optional)', exact: true })
-    .selectOption('challenge');
-  await page.getByRole('combobox', { name: 'Resource', exact: true }).selectOption(ids.context);
+  await page.getByRole('button', { name: 'Link an item (optional)' }).click();
+  await page.getByRole('option', { name: 'Challenge', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Challenge', exact: true }).selectOption(ids.context);
   expect(state.posts).toHaveLength(0);
-  await page.getByRole('button', { name: 'Create ticket', exact: true }).click();
+  await page.getByRole('button', { name: 'Send to support', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4175/support/' + ids.ticket);
   await expect(page.getByRole('heading', { name: 'Login trouble', exact: true })).toBeVisible();
   await expect(
@@ -301,10 +309,10 @@ test('reads only the displayed watermark and reopens a resolved ticket on explic
   await expect.poll(() => state.readMarks.at(-1)).toEqual({ sequence: 2, notes: false });
   const messages = page.locator('.support-messages');
   await messages.evaluate((element) => element.setAttribute('data-persisted', 'yes'));
-  await page.getByLabel('Your reply (required)', { exact: true }).fill('Synthetic follow-up');
-  await page.getByRole('button', { name: 'Send reply and reopen ticket', exact: true }).click();
+  await page.getByLabel('Your reply', { exact: true }).fill('Synthetic follow-up');
+  await page.getByRole('button', { name: 'Send and reopen', exact: true }).click();
   await expect(page.getByText('Synthetic follow-up', { exact: true })).toBeVisible();
-  await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  await expect(page.locator('.support-status')).toHaveText('Waiting for Darve');
   await expect(messages).toHaveAttribute('data-persisted', 'yes');
   await expect(messages.locator('.support-message--streamer').last()).toContainText(
     'Synthetic follow-up',
@@ -316,7 +324,7 @@ test('keeps the same key and exact body after an unknown reply without automatic
 }) => {
   const state = await scenario(page, { lostReply: true });
   await openThread(page);
-  await page.getByLabel('Your reply (required)', { exact: true }).fill('One held reply');
+  await page.getByLabel('Your reply', { exact: true }).fill('One held reply');
   await page.getByRole('button', { name: 'Send reply', exact: true }).click();
   await expect(page.getByText(/The result is unconfirmed/)).toBeVisible();
   expect(state.posts).toHaveLength(1);
@@ -331,11 +339,12 @@ test('adds and explicitly confirms removal of owned context with a reason/revisi
 }) => {
   const state = await scenario(page);
   await openThread(page);
-  await page.getByRole('combobox', { name: 'Resource', exact: true }).selectOption(ids.context);
+  await page.getByRole('button', { name: 'Link an item', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Challenge', exact: true }).selectOption(ids.context);
   await page
-    .getByLabel('Reason for context change (required)', { exact: true })
+    .getByLabel('Why is it related? (required)', { exact: true })
     .fill('Synthetic related challenge');
-  await page.getByRole('button', { name: 'Add context', exact: true }).click();
+  await page.getByRole('button', { name: 'Link item', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Synthetic challenge', exact: true }),
   ).toBeVisible();
@@ -346,35 +355,33 @@ test('adds and explicitly confirms removal of owned context with a reason/revisi
     .getByLabel('Reason for removal (required)', { exact: true })
     .fill('No longer relevant');
   await page.getByRole('button', { name: 'Confirm removal', exact: true }).click();
-  await expect(page.getByText('No context attached.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nothing linked yet.', { exact: true })).toBeVisible();
   expect(state.posts[1]?.body).toMatchObject({
     operation: 'revoke',
     expectedContextRevision: 1,
     reason: 'No longer relevant',
   });
 });
-test('paginates opaque message pages and clears a draft when redacted history is refreshed', async ({
+test('loads every opaque message page into one conversation and clears a draft when redacted history is refreshed', async ({
   page,
 }) => {
   const state = await scenario(page, { messages: 25 });
   await openThread(page);
-  await page.getByRole('button', { name: 'Next messages', exact: true }).click();
   await expect(page.getByText('Synthetic support reply 25', { exact: true })).toBeVisible();
   expect(state.reads.some((path) => path.includes('cursor=opaque-messages-page-two'))).toBe(true);
-  await page.getByLabel('Your reply (required)', { exact: true }).fill('Private draft to discard');
+  await page.getByLabel('Your reply', { exact: true }).fill('Private draft to discard');
   state.messages = state.messages.map((item) => ({ ...item, body: null, redacted: true }));
   state.current.revision++;
   await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
-  await expect(page.getByText('This message is no longer available.')).toHaveCount(20);
-  await expect(page.getByLabel('Your reply (required)', { exact: true })).toHaveValue('');
+  await expect(page.getByText('This message is no longer available.')).toHaveCount(25);
+  await expect(page.getByLabel('Your reply', { exact: true })).toHaveValue('');
   await expect(page.getByText('Synthetic support reply 25', { exact: true })).toHaveCount(0);
 });
 test('discards an expired cursor and refetches the current first page', async ({ page }) => {
   const state = await scenario(page, { messages: 25, stalePage: true });
   await openThread(page);
-  await page.getByRole('button', { name: 'Next messages', exact: true }).click();
   await expect(page.getByText('Synthetic support reply 2', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Previous messages', exact: true })).toBeDisabled();
+  await expect(page.getByText('Some newer messages couldn’t be loaded.')).toBeVisible();
   expect(state.posts).toHaveLength(0);
 });
 test('clears inaccessible conversation content and drafts without staff data or automatic commands', async ({
@@ -382,7 +389,7 @@ test('clears inaccessible conversation content and drafts without staff data or 
 }) => {
   const state = await scenario(page);
   await openThread(page);
-  await page.getByLabel('Your reply (required)', { exact: true }).fill('Clear this private draft');
+  await page.getByLabel('Your reply', { exact: true }).fill('Clear this private draft');
   state.denied = true;
   await page.getByRole('button', { name: 'Refresh conversation', exact: true }).click();
   await expect(
@@ -399,7 +406,7 @@ test('supports keyboard, reduced motion, accessible labels and narrow-screen ref
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await scenario(page);
   await openThread(page);
-  await page.getByLabel('Your reply (required)', { exact: true }).focus();
+  await page.getByLabel('Your reply', { exact: true }).focus();
   await page.keyboard.type('Keyboard-only reply');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Send reply', exact: true })).toBeFocused();
@@ -416,9 +423,9 @@ test('prelinks context when opening a ticket from a resource', async ({ page }) 
   const state = await scenario(page);
   await page.goto(fixture() + '&context=challenge&resource=' + ids.context);
   await expect(page.getByText('This challenge will be linked.')).toBeVisible();
-  await expect(page.getByLabel('Category', { exact: true })).toHaveValue('challenge');
-  await page.getByLabel('Message (required)', { exact: true }).fill('Help with this challenge');
-  await page.getByRole('button', { name: 'Create ticket', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /^Challenge/ })).toBeChecked();
+  await page.getByLabel('Message', { exact: true }).fill('Help with this challenge');
+  await page.getByRole('button', { name: 'Send to support', exact: true }).click();
   await expect
     .poll(() => state.posts[0]?.body.contexts)
     .toEqual([{ kind: 'challenge', id: ids.context }]);
@@ -469,4 +476,28 @@ test('updates the live conversation list in place and plays the incoming sound',
   await expect(list.locator('li').first().getByRole('img', { name: 'Unread' })).toBeVisible();
   await expect(list).toHaveAttribute('data-mounted-list', 'yes');
   await expect(page.locator('html')).toHaveAttribute('data-support-sound', 'played');
+});
+
+test('lists five conversations per page and keeps the page in the URL', async ({ page }) => {
+  await scenario(page);
+  const first = page.waitForRequest((request) => request.url().includes('/api/support/tickets?'));
+  await page.goto(fixture());
+  expect(new URL((await first).url()).searchParams.get('limit')).toBe('5');
+  const pager = page.getByRole('navigation', { name: 'Conversation pages' });
+  await expect(pager.getByRole('button', { name: 'Page 1' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const second = page.waitForRequest((request) =>
+    request.url().includes('cursor=opaque-tickets-page-two'),
+  );
+  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await second;
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(pager.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await pager.getByRole('button', { name: 'Prev', exact: true }).click();
+  await expect(page).not.toHaveURL(/page=/);
 });
