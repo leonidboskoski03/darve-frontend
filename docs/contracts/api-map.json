@@ -1,6 +1,6 @@
 {
-  "sourceRevision": "cf34cd0d47293332795c3e9c94ad3c71cf00aa1d",
-  "status": "Coin notifications: GET /api/coins/account carries seenRevision; POST /api/coins/seen moves it forward.",
+  "sourceRevision": "779960118f7baf3b13b3ae83ffbeff5fc3e8a4ea",
+  "status": "Analytics: GET /api/dashboard/summary carries a gap-free day/week/month/year series for charts.",
   "operations": [
     {
       "id": "public-api:GET /api/rounds/:id/analysis/events",
@@ -1611,7 +1611,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 5,
         "handler": "c.contextOptions",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1636,7 +1636,28 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 6,
         "handler": "c.list",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
+      },
+      "frontend": "F08"
+    },
+    {
+      "id": "public-api:GET /api/support/summary",
+      "origin": "public-api",
+      "method": "GET",
+      "path": "/api/support/summary",
+      "authority": "creator",
+      "csrf": "no mutation CSRF; Origin policy still applies",
+      "idempotency": "none",
+      "request": "none",
+      "query": "none",
+      "response": "SupportSummaryResponseSchema",
+      "successStatuses": [200],
+      "publicExports": ["SupportSummaryResponseSchema", "SupportSummarySchema"],
+      "source": {
+        "file": "apps/api/src/modules/support/support.routes.ts",
+        "line": 9,
+        "handler": "c.summary",
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1662,7 +1683,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 7,
         "handler": "c.create",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1681,9 +1702,9 @@
       "publicExports": ["SupportTicketResponseSchema", "SupportTicketSchema"],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 9,
+        "line": 10,
         "handler": "c.detail",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1706,9 +1727,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 10,
+        "line": 11,
         "handler": "c.messages",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1732,9 +1753,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 11,
+        "line": 12,
         "handler": "c.reply",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1755,7 +1776,7 @@
         "file": "apps/api/src/modules/support/support.routes.ts",
         "line": 8,
         "handler": "c.listEvents",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1774,9 +1795,9 @@
       "publicExports": ["SupportLiveEventSchema"],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 12,
+        "line": 13,
         "handler": "c.events",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1800,9 +1821,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 13,
+        "line": 14,
         "handler": "c.read",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -1826,9 +1847,9 @@
       ],
       "source": {
         "file": "apps/api/src/modules/support/support.routes.ts",
-        "line": 14,
+        "line": 15,
         "handler": "c.context",
-        "sha256": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e"
+        "sha256": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f"
       },
       "frontend": "F08"
     },
@@ -3616,8 +3637,8 @@
     "apps/api/src/modules/challenges/challenge-projections.controller.ts": "20735923ac8bbc30236fe8337a1e960af937d65b8f2a0d1517020688a9b35ed8",
     "apps/api/src/modules/challenges/challenge-projections.mapper.ts": "7e633b5611239aeda0eda1cfe889b8f0f6ad49209e3f0f6be086936c9c472d51",
     "apps/api/src/modules/challenges/challenge-projections.routes.ts": "0d9e82712e684c9aadefd94c2969e1a9fbd027aa95f5a2fe3d5e114d4fa26d7c",
-    "apps/api/src/modules/coins/templates.controller.ts": "b0e9886aa670449e142194895533df7597ef6686c2551db614200adbce15bf1a",
-    "apps/api/src/modules/coins/templates.mapper.ts": "e250312ea8f5ac717c2f6267c33284e932fd1b5b40a190ce35aa9c5bc3f57443",
+    "apps/api/src/modules/coins/templates.controller.ts": "90da59dee1450286669e9ba171477c7cb9065e478b77e85e63f8c20124fe567b",
+    "apps/api/src/modules/coins/templates.mapper.ts": "7223e79195a4c61b0d7e017229d5f6abee554b086a90a32bf1778fcf78844e7c",
     "apps/api/src/modules/coins/templates.routes.ts": "6cdea9b548ba6a7ab4fdf8838dd66d0e46b911d4619fa95f44d499a42bdc21f2",
     "apps/api/src/modules/collection/collection-chat.controller.ts": "a7b9cae1e5216e3fe1462e171fb92cc687267092f56f899a90655dedaa709db4",
     "apps/api/src/modules/collection/collection-chat.mapper.ts": "ba83826076416c6530974ddc424075a00326eb1f314d74cb40087be8eb7b69f9",
@@ -3630,7 +3651,7 @@
     "apps/api/src/modules/connections/connections.routes.ts": "f5725bb1d8cc05f8b8e172e848adb549baee5127bef1e93c69e42134e263fd2f",
     "apps/api/src/modules/connections/connections.types.ts": "e07acbf3afd48cccd2a49a5c11b7a218306cd36d19466d7bd79329147ff699e7",
     "apps/api/src/modules/dashboard/dashboard.controller.ts": "176815b2466771a5bb99c5cfc81f46b11f6130b783c35a6edba5c0ac126268d0",
-    "apps/api/src/modules/dashboard/dashboard.mapper.ts": "147c643ff2abf36414d982bd80dc64ae89ff2d1a96d727842dc985159865bd8d",
+    "apps/api/src/modules/dashboard/dashboard.mapper.ts": "305b253030fd736f4a390d2a5b6b772a2fa2b07bab7b61abfbfb8180d30794a4",
     "apps/api/src/modules/dashboard/dashboard.routes.ts": "46a83f36dea6f84899560a861ce660efaf0fb8f6adffff318edfaa91e3cc3b14",
     "apps/api/src/modules/dashboard/round-analytics.controller.ts": "653de81571b434f58133d6bb1f6facedc71a07e9998a13331a186c3de00092d7",
     "apps/api/src/modules/dashboard/round-analytics.mapper.ts": "c88397887f023b229483d74e888a0210ef6c2c4a768d8f273ee1e701b78b5db2",
@@ -3666,9 +3687,9 @@
     "apps/api/src/modules/session/session.routes.ts": "ebf15d7b9f66ab08decf30e4a964df480b344def53c8f2874c5d3c7ec267e0b4",
     "apps/api/src/modules/shared/http-access.ts": "db9c9a87cfe848c19ade5163b268bb98e6235cc02b4e690b8724f44cb96cf1cf",
     "apps/api/src/modules/shared/response.ts": "aada10ff447e7dca6aaa23909279131d247a2558242f3503219acdd6a20e300c",
-    "apps/api/src/modules/support/support.controller.ts": "62d0a45cdc6c1bc4c3701317e225b92bd97acc2e6d6864426e45185272c2aab8",
-    "apps/api/src/modules/support/support.mapper.ts": "53d744be1ebef3f2c6007708c983bb059a3127521b31d8ef52e116e2197223fb",
-    "apps/api/src/modules/support/support.routes.ts": "f10f2019b599e842b09e1a2fa53a5ba8ec1d655ecd15abb376cd348ad86bb76e",
+    "apps/api/src/modules/support/support.controller.ts": "f4adbf0a5ce9a234d43007ced7a83611c30f847f0792b8eb000a72991fed07a0",
+    "apps/api/src/modules/support/support.mapper.ts": "e9807d44a8aec95e007e6aaa64092e87991680ed98dbd805fe0e9358d10aa167",
+    "apps/api/src/modules/support/support.routes.ts": "6e3717e9ab9f6e92de14b0d6b4d967f1d40597cd1223405f58beeaae3c3dd82f",
     "apps/api/src/security/oauth-cookies.ts": "f868bfab6b3753eda021cebaa5fbc8f5d4d9ca49005a6c589a6f07b0dcbfe629",
     "apps/api/src/security/overlay-grants.ts": "a521e8ac3ff1f092cfae7a9be8265c3aef324c4fd5b54dcd333ffb2a701bc017",
     "apps/api/src/security/payment-guests.ts": "c325da283e076ec3f0aece4c21e670772f781147d55e1a7f88c6347c7fafd171",

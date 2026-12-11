@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { Play, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/design-system/button';
-import { LoadingState } from '@/design-system/loading-state';
-import { ContentState } from '@/design-system/content-state';
+import { IconButton } from '@/design-system/icon-button';
 import {
   type CollectionClient,
   type StartAttempt,
@@ -15,6 +14,9 @@ import type { Connection } from '@/services/creator-access/index';
 import type { CreatorSnapshot } from '@/services/creator-session/index';
 import { CollectionProblem } from './error';
 import { useDisplayClock } from './use-display-clock';
+import type { StreamDefaults } from './stream-defaults';
+
+const durations = [15, 30, 45, 60] as const;
 
 const freshDiscovery = (page: Discovery, now: number) =>
   page.discovery.complete &&
@@ -31,6 +33,7 @@ export function StartSettings({
   onLocked,
   startAllowed,
   onActiveConflict,
+  defaults,
 }: {
   client: CollectionClient;
   snapshot: CreatorSnapshot;
@@ -39,12 +42,13 @@ export function StartSettings({
   onLocked: (locked: boolean) => void;
   startAllowed: boolean;
   onActiveConflict: () => void;
+  defaults?: StreamDefaults;
 }) {
   const { now } = useDisplayClock();
   const [broadcastId, setBroadcastId] = useState('');
-  const [duration, setDuration] = useState(30);
-  const [context, setContext] = useState('');
-  const [pin, setPin] = useState(false);
+  const [duration, setDuration] = useState<number>(defaults?.duration ?? 30);
+  const [context, setContext] = useState(defaults?.context ?? '');
+  const [pin, setPin] = useState(defaults?.pin ?? false);
   const [attempt, setAttempt] = useState<StartAttempt | null>(null);
   const [inputError, setInputError] = useState<unknown>(null);
   const [uncertain, setUncertain] = useState(false);
@@ -116,79 +120,90 @@ export function StartSettings({
     !streams.isError &&
     duration >= 1 &&
     duration <= 60;
+  const providerName =
+    connection.provider === 'youtube'
+      ? 'YouTube'
+      : connection.provider === 'kick'
+        ? 'Kick'
+        : 'Twitch';
+  const reader = selected?.chatReadiness.state;
   return (
-    <section className="collection-panel collection-settings" aria-labelledby="settings-title">
-      <div className="collection-panel__heading">
-        <div>
-          <span className="collection-eyebrow">02 · Collection settings</span>
-          <h2 id="settings-title">Choose your live stream</h2>
-        </div>
-        <Button
-          tone="quiet"
-          busy={streams.isFetching}
-          disabled={locked}
-          onClick={() => {
-            void streams.refetch();
-          }}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh streams
-        </Button>
-      </div>
-      {streams.isPending ? (
-        <LoadingState label="Checking owned live streams" />
-      ) : streams.isError ? (
-        <CollectionProblem error={streams.error} />
-      ) : (
-        <>
-          {live.length === 0 ? (
-            <ContentState
-              kind="unavailable"
-              title={
-                pages.some((page) => page.discovery.state === 'offline')
-                  ? 'Your stream is offline'
-                  : 'No confirmed live stream is available'
-              }
-            >
-              <p>
-                Go live on{' '}
-                {connection.provider === 'youtube'
-                  ? 'YouTube'
-                  : connection.provider === 'kick'
-                    ? 'Kick'
-                    : 'Twitch'}
-                , then refresh streams. Unknown or unavailable status is not proof that a stream
-                ended.
-              </p>
-            </ContentState>
+    <form
+      className="cs-form"
+      aria-label="Collection settings"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canStart || locked) return;
+        setInputError(null);
+        try {
+          const next = client.prepareStart({
+            connectionId: connection.id,
+            broadcastId: selected.id,
+            collectionDurationSeconds: duration,
+            announcementPinMode:
+              connection.provider === 'twitch' && pin ? 'replace_existing' : 'off',
+            ...(context.trim() ? { streamerContext: context } : {}),
+          });
+          setAttempt(next);
+          onLocked(true);
+          submit(next);
+        } catch (error) {
+          setInputError(error);
+        }
+      }}
+    >
+      <div className="cs-row">
+        <span className="cs-label" id="stream-title">
+          Live stream
+        </span>
+        <div className="cs-value">
+          {streams.isPending ? (
+            <span className="cs-muted">Checking your live streams…</span>
+          ) : streams.isError ? (
+            <CollectionProblem error={streams.error} />
+          ) : live.length === 0 ? (
+            <span className="cs-warn">
+              {pages.some((page) => page.discovery.state === 'offline')
+                ? `You're offline on ${providerName}.`
+                : 'No live stream found yet.'}{' '}
+              Go live, then refresh.
+            </span>
+          ) : live.length === 1 ? (
+            <span className="cs-live">
+              <span className="cs-live__dot" aria-hidden="true" />
+              Live · {live[0]!.providerBroadcastId ?? live[0]!.id}
+            </span>
           ) : (
-            <label className="ds-field">
-              <span className="ds-field__label">Live broadcast</span>
-              <select
-                className="ds-input"
-                value={selected?.id ?? ''}
-                disabled={locked}
-                onChange={(event) => setBroadcastId(event.target.value)}
-              >
-                <option value="" disabled>
-                  Choose a live broadcast
+            <select
+              className="ds-input cs-select"
+              aria-label="Live broadcast"
+              value={selected?.id ?? ''}
+              disabled={locked}
+              onChange={(event) => setBroadcastId(event.target.value)}
+            >
+              <option value="" disabled>
+                Choose a live broadcast
+              </option>
+              {live.map((stream) => (
+                <option key={stream.id} value={stream.id}>
+                  Live · {stream.providerBroadcastId ?? stream.id}
                 </option>
-                {live.map((stream) => (
-                  <option key={stream.id} value={stream.id}>
-                    Live · {stream.providerBroadcastId ?? stream.id}
-                  </option>
-                ))}
-              </select>
-            </label>
+              ))}
+            </select>
           )}
-          {!fresh && live.length > 0 ? (
-            <p className="collection-warning" role="status">
-              Stream information is incomplete or out of date. Refresh before starting.
-            </p>
-          ) : null}
+          <IconButton
+            label="Refresh streams"
+            busy={streams.isFetching}
+            disabled={locked}
+            onClick={() => {
+              void streams.refetch();
+            }}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+          </IconButton>
           {streams.hasNextPage ? (
             <Button
-              tone="secondary"
+              tone="quiet"
               busy={streams.isFetchingNextPage}
               disabled={locked}
               onClick={() => {
@@ -198,84 +213,66 @@ export function StartSettings({
               Load more streams
             </Button>
           ) : null}
-          {!permitted ? (
-            <p className="collection-warning">
-              Review this account’s permissions in <a href="/integrations">Connections</a> before
-              collecting.
-            </p>
-          ) : null}
-          {selected ? (
-            <p className="collection-muted">
-              Chat reader:{' '}
-              {selected.chatReadiness.state === 'ready'
-                ? 'ready'
-                : selected.chatReadiness.state === 'preparing'
-                  ? 'preparing'
-                  : 'not confirmed'}
-              . DarveBot notices:{' '}
-              {selected.chatReadiness.announcement.state === 'ready'
-                ? 'ready'
-                : 'unavailable or not confirmed'}
-              .
-            </p>
-          ) : null}
-        </>
-      )}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!canStart || locked) return;
-          setInputError(null);
-          try {
-            const next = client.prepareStart({
-              connectionId: connection.id,
-              broadcastId: selected.id,
-              collectionDurationSeconds: duration,
-              announcementPinMode:
-                connection.provider === 'twitch' && pin ? 'replace_existing' : 'off',
-              ...(context.trim() ? { streamerContext: context } : {}),
-            });
-            setAttempt(next);
-            onLocked(true);
-            submit(next);
-          } catch (error) {
-            setInputError(error);
-          }
-        }}
-      >
-        <fieldset disabled={locked} className="collection-fieldset">
-          <label htmlFor="collection-duration" className="collection-duration-label">
-            Collection duration <output htmlFor="collection-duration">{duration} seconds</output>
-          </label>
-          <input
-            id="collection-duration"
-            type="range"
-            min="0"
-            max="60"
-            step="1"
-            value={duration}
-            aria-describedby="duration-hint"
-            onChange={(event) => setDuration(Number(event.target.value))}
-          />
-          <div className="collection-range-labels">
-            <span>0s</span>
-            <span>30s</span>
-            <span>60s</span>
+        </div>
+      </div>
+      {selected ? (
+        <p className="cs-tags">
+          <span data-ok={reader === 'ready' || undefined}>
+            Chat reader{' '}
+            {reader === 'ready' ? 'ready' : reader === 'preparing' ? 'preparing' : 'not confirmed'}
+          </span>
+          <span data-ok={selected.chatReadiness.announcement.state === 'ready' || undefined}>
+            DarveBot notices{' '}
+            {selected.chatReadiness.announcement.state === 'ready' ? 'on' : 'unavailable'}
+          </span>
+        </p>
+      ) : null}
+      {!fresh && live.length > 0 ? (
+        <p className="cs-warn" role="status">
+          Stream information is out of date. Refresh before starting.
+        </p>
+      ) : null}
+      {!permitted ? (
+        <p className="cs-warn">
+          Review this account’s permissions in <a href="/integrations">Connections</a> first.
+        </p>
+      ) : null}
+      <fieldset disabled={locked} className="cs-fieldset">
+        <div className="cs-row">
+          <span className="cs-label" id="duration-title">
+            Duration
+          </span>
+          <div className="cs-chips" role="radiogroup" aria-labelledby="duration-title">
+            {durations.map((value) => (
+              <label key={value} className="cs-chip">
+                <input
+                  type="radio"
+                  name="collection-duration"
+                  value={value}
+                  checked={duration === value}
+                  onChange={() => setDuration(value)}
+                />
+                <span>{value}s</span>
+              </label>
+            ))}
           </div>
-          <p id="duration-hint" className="collection-muted">
-            Choose 1–60 seconds. At zero, Start is unavailable.
-          </p>
+        </div>
+        <details
+          className="cs-more"
+          open={Boolean(defaults?.context || defaults?.pin) || undefined}
+        >
+          <summary>More options</summary>
           <label className="ds-field">
             <span className="ds-field__label">
-              What are you doing on stream? <span className="collection-muted">Optional</span>
+              What are you doing on stream? <span className="cs-muted">Optional</span>
             </span>
             <textarea
               className="ds-input"
-              rows={3}
+              rows={2}
               maxLength={1000}
               value={context}
               onChange={(event) => setContext(event.target.value)}
-              placeholder="Give context that helps interpret viewer ideas."
+              placeholder="Helps Darve understand viewer ideas."
             />
           </label>
           {connection.provider === 'twitch' ? (
@@ -289,67 +286,59 @@ export function StartSettings({
                 Allow Darve to replace an existing pinned chat message for this collection.
               </span>
             </label>
-          ) : (
-            <p className="collection-muted">
-              Automatic chat pinning is unavailable on this platform.
+          ) : null}
+        </details>
+      </fieldset>
+      <CollectionProblem error={inputError ?? start.error} />
+      {!uncertain && startCode === 'PAYMENT_SETUP_REQUIRED' ? (
+        <a href="/account/payments">Open payout settings</a>
+      ) : null}
+      {uncertain && attempt ? (
+        <div className="collection-uncertain">
+          <p>
+            The result is unconfirmed. Keep this page open to check the original request or retry it
+            with the same settings.
+          </p>
+          <Button
+            tone="secondary"
+            busy={lookup.isPending}
+            disabled={start.isPending || lookupFound}
+            onClick={() =>
+              lookup.mutate(attempt, {
+                onSuccess: (roundId) => {
+                  if (roundId && !snapshot.scope.signal.aborted) onStarted(roundId);
+                },
+              })
+            }
+          >
+            Check original Start result
+          </Button>
+          <Button
+            tone="secondary"
+            busy={start.isPending}
+            disabled={lookup.isPending || lookupFound}
+            onClick={() => submit(attempt)}
+          >
+            Retry the same Start request
+          </Button>
+          {lookup.isSuccess && lookup.data === null ? (
+            <p role="status">
+              The server has no visible round for this request yet. It may still finish.
             </p>
-          )}
-        </fieldset>
-        <p className="collection-muted">
-          <ShieldCheck size={16} aria-hidden="true" /> The server checks receiving setup,
-          permissions and reader capacity when you start. Unavailable DarveBot notices do not prove
-          the collection failed.
-        </p>
-        <CollectionProblem error={inputError ?? start.error} />
-        {!uncertain && startCode === 'PAYMENT_SETUP_REQUIRED' ? (
-          <a href="/account/payments">Open payout settings</a>
-        ) : null}
-        {uncertain && attempt ? (
-          <div className="collection-uncertain">
-            <p>
-              The result is unconfirmed. Keep this page open to check the original request or retry
-              it with the same settings.
-            </p>
-            <Button
-              tone="secondary"
-              busy={lookup.isPending}
-              disabled={start.isPending || lookupFound}
-              onClick={() =>
-                lookup.mutate(attempt, {
-                  onSuccess: (roundId) => {
-                    if (roundId && !snapshot.scope.signal.aborted) onStarted(roundId);
-                  },
-                })
-              }
-            >
-              Check original Start result
-            </Button>
-            <Button
-              tone="secondary"
-              busy={start.isPending}
-              disabled={lookup.isPending || lookupFound}
-              onClick={() => submit(attempt)}
-            >
-              Retry the same Start request
-            </Button>
-            {lookup.isSuccess && lookup.data === null ? (
-              <p role="status">
-                The server has no visible round for this request yet. It may still finish.
-              </p>
-            ) : null}
-            <CollectionProblem error={lookup.error} />
-          </div>
-        ) : null}
-        <Button
-          type="submit"
-          busy={start.isPending}
-          disabled={!canStart || locked}
-          className="collection-start"
-        >
-          <Play size={18} aria-hidden="true" />
+          ) : null}
+          <CollectionProblem error={lookup.error} />
+        </div>
+      ) : null}
+      <div className="cs-foot">
+        <span className="cs-muted">
+          <ShieldCheck size={15} aria-hidden="true" />
+          Payouts and permissions are checked when you start.
+        </span>
+        <Button type="submit" busy={start.isPending} disabled={!canStart || locked}>
+          <Play size={15} fill="currentColor" aria-hidden="true" />
           Start collection
         </Button>
-      </form>
-    </section>
+      </div>
+    </form>
   );
 }

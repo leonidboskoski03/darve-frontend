@@ -1,13 +1,12 @@
 import { TitleRow } from '@/design-system/info-tip';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowRight, Bot, Check, RefreshCw } from 'lucide-react';
-import { Button } from '@/design-system/button';
-import { Dialog } from '@/design-system/dialog';
+import { Cable, Check, Info, RefreshCw, X } from 'lucide-react';
 import { ProviderMark } from '@/design-system/provider-mark';
-import { LoadingState } from '@/design-system/loading-state';
+import { Button } from '@/design-system/button';
+import { Checkbox } from '@/design-system/checkbox';
+import { Dialog } from '@/design-system/dialog';
 import { ContentState } from '@/design-system/content-state';
-import { StatusBadge } from '@/design-system/status-badge';
 import {
   type CreatorAccessClient,
   type Connection,
@@ -17,34 +16,70 @@ import type { CreatorSnapshot } from '@/services/creator-session/index';
 import { AccessError } from './error-message';
 import { providers } from './provider-options';
 import { useCreatorConnections } from './connection-query';
-import { chatReadLabel, hasAccess, reasonLabel } from './capability-labels';
+import { connectionStatus } from './capability-labels';
+import { ConnectionCard, type ConnectionAction as Action } from './connection-card';
 
-type Action = {
-  connection: Connection;
-  kind: 'identity' | 'streaming' | 'bot_destination' | 'unlink';
-};
-const purposeCopy = {
+const purposeCopy: Record<
+  Action['kind'],
+  { title: string; description: string; allows: string[]; excludes: string[] }
+> = {
   identity: {
-    title: 'Reconnect your account',
-    description:
-      'Confirm the identity of this provider account. This does not request posting or pin-replacement permission.',
+    title: 'Sign in again',
+    description: 'Sign in with the provider again to renew Darve’s access to this account.',
+    allows: ['Confirms this is still your account', 'Renews access that expired or was revoked'],
+    excludes: ['Posting in your chat', 'Replacing a pinned message'],
   },
   streaming: {
     title: 'Allow chat reading',
-    description:
-      'Allow Darve to read chat for this connected account. This does not authorize DarveBot to post or replace a pinned message.',
+    description: 'Darve reads your chat during a collection to gather viewer suggestions.',
+    allows: ['Reading chat messages while a collection runs'],
+    excludes: ['DarveBot posting in your chat', 'Replacing a pinned message'],
   },
   bot_destination: {
-    title: 'Allow DarveBot notices',
+    title: 'Let DarveBot post in chat',
     description:
-      'Allow DarveBot to post collection notices to this Twitch channel. The separate DarveBot account must also be configured. This does not allow replacing a pinned message; that choice is made separately for each collection.',
+      'DarveBot is Darve’s own chat account. With your permission it posts short notices in your Twitch chat.',
+    allows: [
+      'Posting when a collection starts and ends',
+      'Posting the chosen challenge with its support link',
+    ],
+    excludes: [
+      'Posting as you',
+      'Replacing a pinned message (you choose that for each collection)',
+    ],
   },
   unlink: {
     title: 'Disconnect this account?',
-    description:
-      'This ends the provider connection and may sign you out. Related content can become unavailable. This action does not confirm a refund or transfer funding.',
+    description: 'This ends the provider connection and may sign you out.',
+    allows: [],
+    excludes: [],
   },
 };
+
+function ChannelIdentity({ connection }: { connection: Connection }) {
+  const channel = connection.channels[0];
+  return (
+    <div className="connection-dialog__channel">
+      <span className="connection-dialog__mark" data-provider={connection.provider}>
+        <ProviderMark provider={connection.provider} size={18} />
+      </span>
+      {channel?.avatarUrl ? (
+        <img
+          src={channel.avatarUrl}
+          alt=""
+          width={28}
+          height={28}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      ) : null}
+      <span className="creator-account-name">
+        {connection.channels.map((item) => item.displayName ?? 'Connected channel').join(', ') ||
+          'Connected account'}
+      </span>
+    </div>
+  );
+}
 function ActionConfirmation({
   action,
   changed,
@@ -63,22 +98,60 @@ function ActionConfirmation({
   const [botConsent, setBotConsent] = useState(false);
   const copy = purposeCopy[action.kind];
   return (
-    <Dialog open title={copy.title} description={copy.description} onDismiss={onDismiss}>
-      <p className="creator-account-name">
-        {action.connection.channels
-          .map((channel) => channel.displayName ?? 'Connected channel')
-          .join(', ') || 'Connected account'}
-      </p>
+    <Dialog
+      open
+      title={copy.title}
+      description={copy.description}
+      onDismiss={onDismiss}
+      className="connection-dialog"
+    >
+      <ChannelIdentity connection={action.connection} />
+      {copy.allows.length || copy.excludes.length ? (
+        <div className="connection-dialog__scope">
+          {copy.allows.length ? (
+            <div>
+              <h3>Allows</h3>
+              <ul>
+                {copy.allows.map((item) => (
+                  <li key={item}>
+                    <Check size={16} aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {copy.excludes.length ? (
+            <div>
+              <h3>Never allows</h3>
+              <ul>
+                {copy.excludes.map((item) => (
+                  <li key={item} data-excluded="">
+                    <X size={16} aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {action.kind === 'unlink' ? (
+        <p className="connection-dialog__note">
+          Related content can become unavailable. Disconnecting does not refund or move any funding.
+        </p>
+      ) : null}
+      {action.kind === 'bot_destination' &&
+      action.connection.capabilities.chatWrite.reasonCode === 'BOT_UNCONFIGURED' ? (
+        <p className="connection-dialog__note" data-tone="info">
+          <Info size={16} aria-hidden="true" />
+          Darve is still setting up DarveBot. Notices start once that setup is finished.
+        </p>
+      ) : null}
       {action.kind === 'bot_destination' ? (
-        <label className="creator-checkbox">
-          <input
-            type="checkbox"
-            checked={botConsent}
-            disabled={pending}
-            onChange={(event) => setBotConsent(event.currentTarget.checked)}
-          />
-          <span>Allow DarveBot notices on this channel.</span>
-        </label>
+        <Checkbox card checked={botConsent} disabled={pending} onChange={setBotConsent}>
+          Let DarveBot post in this channel.
+        </Checkbox>
       ) : null}
       {changed ? (
         <p role="alert">
@@ -156,133 +229,86 @@ export function Connections({
     unlink.reset();
     setAction(next);
   };
+  const states = connections.map(connectionStatus);
+  const ready = states.filter((state) => state.ready).length;
+  const nextStep = ready
+    ? 'Open your dashboard to choose a ready channel.'
+    : states.some((state) => state.command === 'identity')
+      ? 'Sign in again on the account you stream on.'
+      : states.some((state) => state.command === 'streaming')
+        ? 'Allow chat reading for the account you stream on.'
+        : states.some((state) => state.command === 'bot_destination')
+          ? 'Let DarveBot post in your Twitch chat.'
+          : query.hasNextPage
+            ? 'Load more accounts to see their status.'
+            : states.some((state) => !state.collapse)
+              ? 'Open your dashboard while live to check your stream and chat.'
+              : connections.length
+                ? 'Refresh your account status when you’re ready to check again.'
+                : 'Connect the account you stream on.';
+  const refresh = () => {
+    void query.refetch();
+  };
+
   return (
     <section className="creator-connections" aria-labelledby="connections-title">
-      <div className="creator-connections__header">
-        <div>
-          <TitleRow
-            topic="connections"
-            info="The Twitch, YouTube and Kick accounts Darve reads chat from. Connect the one you stream on before you start a collection."
-          >
-            <h1 id="connections-title">Your streaming accounts</h1>
-          </TitleRow>
-        </div>
-        <Button
-          tone="secondary"
-          busy={query.isFetching}
-          onClick={() => {
-            void query.refetch();
-          }}
+      <TitleRow
+        topic="connections"
+        info="Darve checks live chat and DarveBot posting separately from account access. Payment readiness is shown in Payouts. Pin replacement is a separate choice for each collection."
+      >
+        <h1 id="connections-title">Your streaming accounts</h1>
+      </TitleRow>
+      {query.isError ? (
+        <ContentState
+          kind="error"
+          level={2}
+          title="Account connections could not be loaded"
+          action={
+            <Button tone="secondary" busy={query.isFetching} onClick={refresh}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Retry
+            </Button>
+          }
         >
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh accounts
-        </Button>
-      </div>
-      {query.isPending ? (
-        <LoadingState label="Loading provider connections" />
-      ) : query.isError ? (
-        <ContentState kind="error" title="Account connections could not be loaded">
           <AccessError error={query.error} />
         </ContentState>
       ) : (
         <>
-          <div className="creator-connection-grid">
-            {providers.map((provider) => {
-              const accounts = connections.filter(
-                (connection) => connection.provider === provider.id,
-              );
-              return (
-                <section
-                  className="creator-card creator-provider-card"
-                  aria-labelledby={`provider-${provider.id}`}
-                  key={provider.id}
-                >
-                  <header>
-                    <ProviderMark provider={provider.id} size={26} />
-                    <h2 id={`provider-${provider.id}`}>{provider.label}</h2>
-                  </header>
-                  {accounts.length === 0 ? (
-                    <>
-                      <p className="creator-description">
-                        {query.hasNextPage
-                          ? 'Load more accounts to check this provider.'
-                          : 'No account is connected.'}
-                      </p>
-                      <Button
-                        tone="secondary"
-                        disabled={pending || query.hasNextPage}
-                        onClick={() => authorization.mutate({ provider: provider.id })}
-                      >
-                        Connect {provider.label}
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </Button>
-                    </>
-                  ) : (
-                    accounts.map((connection) => (
-                      <div className="creator-connected-account" key={connection.id}>
-                        <p className="creator-account-name">
-                          {connection.channels
-                            .map((channel) => channel.displayName ?? 'Connected channel')
-                            .join(', ') || 'Connected account'}
-                        </p>
-                        <StatusBadge
-                          tone={connection.grantState === 'usable' ? 'success' : 'warning'}
-                        >
-                          {connection.grantState === 'usable'
-                            ? 'Account connected'
-                            : connection.grantState === 'unknown'
-                              ? 'Account status unknown'
-                              : 'Account needs attention'}
-                        </StatusBadge>
-                        <dl className="creator-capabilities">
-                          <dt>Chat reading</dt>
-                          <dd>{chatReadLabel(connection.capabilities.chatRead)}</dd>
-                          <dt>DarveBot posting</dt>
-                          <dd>{reasonLabel(connection.capabilities.chatWrite)}</dd>
-                          <dt>Live context</dt>
-                          <dd>{reasonLabel(connection.capabilities.liveContext)}</dd>
-                        </dl>
-                        <div className="creator-account-actions">
-                          <Button
-                            tone="secondary"
-                            disabled={pending}
-                            onClick={() => selectAction({ connection, kind: 'identity' })}
-                          >
-                            Reconnect account
-                          </Button>
-                          {hasAccess(connection.capabilities.chatRead) ? null : (
-                            <Button
-                              tone="secondary"
-                              disabled={pending}
-                              onClick={() => selectAction({ connection, kind: 'streaming' })}
-                            >
-                              Allow chat reading
-                            </Button>
-                          )}
-                          {provider.id === 'twitch' ? (
-                            <Button
-                              tone="secondary"
-                              disabled={pending}
-                              onClick={() => selectAction({ connection, kind: 'bot_destination' })}
-                            >
-                              <Bot size={16} aria-hidden="true" />
-                              Allow DarveBot notices
-                            </Button>
-                          ) : null}
-                          <Button
-                            tone="quiet"
-                            disabled={pending}
-                            onClick={() => selectAction({ connection, kind: 'unlink' })}
-                          >
-                            Disconnect
-                          </Button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </section>
-              );
-            })}
+          <div
+            className="connection-overview"
+            data-tone={ready ? 'success' : 'neutral'}
+            aria-live="polite"
+          >
+            <span className="connection-overview__icon">
+              <Cable size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2>
+                {query.isPending
+                  ? 'Checking streaming accounts'
+                  : `${ready} ${ready === 1 ? 'account' : 'accounts'} ready for collection`}
+              </h2>
+              <p>
+                {query.isPending ? 'Connection status will appear here when it loads.' : nextStep}
+              </p>
+            </div>
+          </div>
+          <div className="creator-connection-grid" aria-busy={query.isPending}>
+            {providers.map(({ id, label }) => (
+              <ConnectionCard
+                key={id}
+                provider={id}
+                label={label}
+                accounts={connections.filter((connection) => connection.provider === id)}
+                checking={query.isPending}
+                refreshing={query.isFetching}
+                moreAccounts={query.hasNextPage}
+                pending={pending}
+                onConnect={() => authorization.mutate({ provider: id })}
+                onRefresh={refresh}
+                onSelect={selectAction}
+              />
+            ))}
           </div>
           {query.hasNextPage ? (
             <Button
@@ -295,11 +321,6 @@ export function Connections({
               Load more accounts
             </Button>
           ) : null}
-          <p className="creator-note">
-            <Check size={16} aria-hidden="true" />A connected account is not proof of live chat,
-            posting or payment readiness. Pin replacement is a separate choice when starting a
-            collection.
-          </p>
         </>
       )}
       {!action ? (

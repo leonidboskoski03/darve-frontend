@@ -342,12 +342,12 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   // The running round opens in place on the dashboard and is pinned to the URL.
   const collection = page.getByRole('region', { name: 'Collection', exact: true });
   const live = page.getByRole('region', { name: /^Live challenge/ });
-  const obs = page.getByRole('region', { name: 'OBS display' });
+  const obs = page.getByRole('region', { name: 'Stream overlay' });
   await expect(
     collection.getByRole('heading', { name: 'Preparing your collection' }),
   ).toBeVisible();
   await expect(page).toHaveURL(new RegExp('round=' + ids.round));
-  await expect(page.getByRole('list', { name: 'Where you are in the stream loop' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Stream readiness' })).toBeVisible();
   // Every open window keeps its own card, currency and restriction.
   await expect(live.getByRole('article')).toHaveCount(2);
   await expect(live.getByText('Challenge content unavailable')).toBeVisible();
@@ -357,9 +357,9 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
     'href',
     '/challenges/' + ids.other,
   );
-  await expect(page.getByText('Setup pending', { exact: true })).toBeVisible();
-  await expect(page.getByText('Setup unavailable', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Apply reporting filters' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Stream readiness' }).getByText('Payments', { exact: true }),
+  ).toBeVisible();
   await expect(page).not.toHaveURL(/displayId=/);
   await expect(page).toHaveURL(new RegExp('round=' + ids.round));
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toBeVisible();
@@ -368,7 +368,7 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   await live.getByRole('button', { name: 'Check funding' }).click();
   await expect(live).toHaveCount(0);
   await obs.getByRole('button', { name: 'Check OBS settings' }).click();
-  await expect(obs.getByText('This display’s selection is unavailable.')).toBeVisible();
+  await expect(obs.getByText('Unavailable', { exact: true })).toBeVisible();
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toHaveCount(0);
   // A failed round check keeps the problem in place instead of showing stale status.
   state.readFailure = true;
@@ -380,55 +380,68 @@ test('synthetic dashboard keeps exact currency rows, unknown adjustments and aud
   page,
 }) => {
   await scenario(page);
-  await page.goto(fixture('dashboard'), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('90071992547409.93 EUR', { exact: true })).toBeVisible();
-  await expect(page.getByText('10.07 USD', { exact: true })).toBeVisible();
+  await page.goto(fixture('insights'), { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('90071992547409.93 EUR').first()).toBeVisible();
+  await page.getByRole('button', { name: 'USD', exact: true }).click();
+  await expect(page.getByText('10.07 USD').first()).toBeVisible();
+  await expect(page.getByText('(today so far)', { exact: false })).toBeVisible();
   await expect(
-    page.getByText('Historical audience is unavailable.', { exact: false }),
+    page.getByRole('heading', { name: 'Contributions per day', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('Includes a partial current day.', { exact: false })).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Payments needing timing review', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('No broadcast is selected.', { exact: false })).toBeVisible();
+  // Every bucket is also readable as a table, not only as bars.
+  await expect(page.locator('table', { hasText: 'Contributions per day in USD' })).toContainText(
+    '10.07 USD',
+  );
+  await expect(page.getByText('Refunded contributions')).toHaveCount(0);
+  await expect(page.getByText('Reversed contributions')).toHaveCount(0);
+  await expect(page.getByText('All broadcasts', { exact: true })).toBeVisible();
   await capture(page, 'dashboard');
 });
-test('synthetic reporting applies paired civil dates and timezone through the URL without client day arithmetic', async ({
+test('synthetic reporting sends presets and custom civil dates through the URL', async ({
   page,
 }) => {
   const state = await scenario(page);
-  await page.goto(fixture('dashboard'), { waitUntil: 'domcontentloaded' });
+  await page.goto(fixture('insights'), { waitUntil: 'domcontentloaded' });
   await expect(
-    page.getByRole('heading', { name: 'Date-filtered history', exact: true }),
+    page.getByRole('heading', { name: 'From accepted to completed', exact: true }),
   ).toBeVisible();
-  const count = state.summaryQueries.length;
-  await page.getByLabel('From date', { exact: true }).fill('2026-03-29');
-  await page.getByRole('button', { name: 'Apply reporting filters', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  expect(state.summaryQueries).toHaveLength(count);
-  await page.getByLabel('Through date', { exact: true }).fill('2026-03-29');
-  await page.getByLabel('Reporting timezone', { exact: true }).fill('Europe/Warsaw');
-  await page.getByRole('button', { name: 'Apply reporting filters', exact: true }).click();
-  await expect(page).toHaveURL(/timeZone=Europe%2FWarsaw/);
-  await expect(page.getByText('Server interval:', { exact: false })).toContainText(
-    '2026-03-28T23:00:00.000Z inclusive to 2026-03-29T22:00:00.000Z exclusive',
+  // Presets count whole days back from today in the reporting time zone (UTC here).
+  await page.getByRole('button', { name: '7 days', exact: true }).click();
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.parse(today) - 6 * 86_400_000).toISOString().slice(0, 10);
+  await expect.poll(() => state.summaryQueries.at(-1)).toContain('fromDate=' + weekAgo);
+  expect(state.summaryQueries.at(-1)).toContain('throughDate=' + today);
+  await expect(page.getByRole('button', { name: '7 days', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
   );
-  expect(state.summaryQueries.at(-1)).toContain('fromDate=2026-03-29');
+  await page.getByRole('button', { name: 'Custom', exact: true }).click();
+  await page.getByLabel('From', { exact: true }).fill('2026-03-29');
+  await page.getByLabel('To', { exact: true }).fill('2026-03-29');
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page).toHaveURL(/fromDate=2026-03-29&throughDate=2026-03-29/);
+  await expect(page.locator('[role="tooltip"]', { hasText: 'Server interval' })).toContainText(
+    '2026-03-28T23:00:00.000Z to 2026-03-29T22:00:00.000Z',
+  );
+  expect(state.summaryQueries.at(-1)).toContain('timeZone=UTC');
 });
-test('synthetic owned stream selection is deliberate and unavailable samples are not zero', async ({
+test('synthetic owned stream selection applies at once and unavailable samples are not zero', async ({
   page,
 }) => {
   const state = await scenario(page);
-  await page.goto(fixture('dashboard'), { waitUntil: 'domcontentloaded' });
-  await page.getByText('Choose a broadcast', { exact: true }).click();
+  await page.goto(fixture('insights'), { waitUntil: 'domcontentloaded' });
+  await page.getByText('All broadcasts', { exact: true }).click();
   await page.getByRole('combobox', { name: /Reporting broadcast/ }).selectOption(ids.broadcast);
-  expect(state.summaryQueries.at(-1)).not.toContain('broadcastId=');
-  await page.getByRole('button', { name: 'Apply reporting filters', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('broadcastId=' + ids.broadcast));
-  await expect(
-    page.getByText('Current broadcast viewer sample: Unavailable', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Broadcast summary', exact: true })).toBeVisible();
+  await expect(page.getByText(/viewers right now/)).toHaveCount(0);
   await expect(page.getByText('Broadcast totals are unavailable.', { exact: true })).toBeVisible();
+  await page.getByText('One broadcast', { exact: true }).click();
+  await page.getByRole('button', { name: 'Show all broadcasts', exact: true }).click();
+  await expect.poll(() => state.summaryQueries.at(-1)).not.toContain('broadcastId=');
+  await expect(page.getByRole('heading', { name: 'Broadcast summary', exact: true })).toHaveCount(
+    0,
+  );
 });
 test('synthetic history fills a page from several server pages and links to each challenge', async ({
   page,

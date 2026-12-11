@@ -158,19 +158,16 @@ for (const provider of ['twitch', 'youtube', 'kick'] as const)
     if (test.info().project.name === 'desktop-chromium') await expect(tabs).toBeHidden();
     else await expect(tabs).toBeVisible();
     if (provider === 'twitch') await capture(page, 'setup');
-    await page.getByLabel('Collection duration').fill('0');
-    await expect(start).toBeDisabled();
-    await page.getByLabel('Collection duration').fill('30');
+    await page.getByRole('radio', { name: '15s', exact: true }).check();
+    await page.getByRole('radio', { name: '30s', exact: true }).check();
+    await page.getByText('More options', { exact: true }).click();
     if (provider === 'twitch')
       await page
         .getByRole('checkbox', {
           name: 'Allow Darve to replace an existing pinned chat message for this collection.',
         })
         .check();
-    else
-      await expect(
-        page.getByText('Automatic chat pinning is unavailable on this platform.'),
-      ).toBeVisible();
+    else await expect(page.getByRole('checkbox', { name: /pinned chat message/ })).toHaveCount(0);
     await start.click();
     await expect(
       page.getByRole('heading', { name: 'Preparing your collection', exact: true }),
@@ -201,7 +198,7 @@ test('synthetic unconfirmed Start holds source/settings and explicitly retries t
   await page.getByRole('button', { name: 'Start collection', exact: true }).click();
   await expect(page.getByText('The result is unconfirmed.', { exact: false })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'YouTube', exact: true })).toBeDisabled();
-  await expect(page.getByLabel('Collection duration')).toBeDisabled();
+  await expect(page.getByRole('radio', { name: '30s', exact: true })).toBeDisabled();
   const retry = page.getByRole('button', { name: 'Retry the same Start request' });
   await retry.click();
   await expect(page.getByRole('alert')).toContainText('ready receiving account');

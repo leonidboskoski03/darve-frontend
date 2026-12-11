@@ -382,59 +382,6 @@
   color: var(--color-warning);
 }
 
-.challenges-board__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.55rem;
-  margin-top: auto;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.challenges-board__pager-pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.challenges-board__pager-btn,
-.challenges-board__pager-page {
-  min-width: 2rem;
-  min-height: 2rem;
-  padding: 0 0.55rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.65rem;
-  background: var(--color-surface);
-  color: #cfc7d0;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.challenges-board__pager-btn:hover:not(:disabled),
-.challenges-board__pager-page:hover {
-  border-color: #45454e;
-  color: #fff;
-  background: #1a1a1e;
-}
-
-.challenges-board__pager-page.is-active {
-  border-color: color-mix(in srgb, #a00070 55%, var(--color-border));
-  background: color-mix(in srgb, #a00070 18%, var(--color-surface));
-  color: #fff;
-}
-
-.challenges-board__pager-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .challenge-detail {
   display: grid;
   gap: 0.85rem;

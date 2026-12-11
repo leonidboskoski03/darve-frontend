@@ -2,13 +2,25 @@ import { ContentState } from '@/design-system/content-state';
 import { useVisibleMessageRead } from '@/design-system/use-visible-message-read';
 import { playSupportSound } from '@/services/support-sound/index';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Link2, RefreshCw, MessageSquare } from 'lucide-react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Headset,
+  Info,
+  Lock,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Send,
+} from 'lucide-react';
+import { Badge } from '@/design-system/badge';
+import { IconButton } from '@/design-system/icon-button';
+import { ticketCode } from '@/shared/ticket-code';
 import { Button } from '@/design-system/button';
 import { ContextRemoveButton } from '@/design-system/context-remove-button';
 import { supportContextLabel } from '@/shared/support-context-label';
-import { CreatorContextPicker } from './context-picker';
-import { TextField } from '@/design-system/text-field';
 import {
   subscribeSupport,
   SupportError,
@@ -17,9 +29,35 @@ import {
   type SupportMessage,
   type SupportStreamPhase,
 } from '@/services/support/index';
-import { statusLabels, ticketLabel, ticketReference, date } from './model';
+import {
+  categoryIcons,
+  categoryLabels,
+  contextKindLabels,
+  statusHints,
+  statusLabels,
+  statusTones,
+  ticketLabel,
+  date,
+  day,
+  shortDate,
+  time,
+} from './model';
 import { SupportFailure, CommandFeedback } from './common';
 import { useSupportCommand } from './use-command';
+import { LinkItemDialog } from './link-dialog';
+
+/** Messages per request; every page is loaded so the whole conversation is in one scroll. */
+const MESSAGE_PAGE = 100;
+/** Safety stop: 50 pages × 100 messages. */
+const MAX_PAGES = 50;
+
+const livePhase: Record<SupportStreamPhase, string> = {
+  connecting: 'Connecting…',
+  live: 'Live',
+  reconnecting: 'Reconnecting…',
+  unavailable: 'Live updates off',
+  closed: 'Updates stopped',
+};
 
 export function TicketThread({
   client,
@@ -33,22 +71,20 @@ export function TicketThread({
   onContext: (context: SupportContext) => void;
 }) {
   const [epoch, setEpoch] = useState(0);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [body, setBody] = useState('');
-  const [contextId, setContextId] = useState('');
-  const [kind, setKind] = useState<SupportContext['kind']>('challenge');
-  const [reason, setReason] = useState('');
+  const [linking, setLinking] = useState(false);
   const [phase, setPhase] = useState<SupportStreamPhase>('connecting');
   const [connection, setConnection] = useState(0);
   const [denied, setDenied] = useState(false);
   const ownRevision = useRef<number | null>(null);
+  const staleResets = useRef(0);
   const [sentMessages, setSentMessages] = useState<SupportMessage[]>([]);
   const acknowledgeOwnChange = useCallback((revision: number) => {
     if (ownRevision.current !== revision) return false;
     ownRevision.current = null;
     return true;
   }, []);
+  /** Full reset: clears drafts and reloads from the first page (manual refresh, resync, lost access). */
   const reset = useCallback(() => {
     ownRevision.current = null;
     setSentMessages([]);
@@ -56,31 +92,39 @@ export function TicketThread({
     void client.scope.queryClient.cancelQueries({ queryKey: key });
     client.scope.queryClient.removeQueries({ queryKey: key });
     setBody('');
-    setContextId('');
-    setReason('');
-    setCursor(null);
-    setPrevious([]);
+    setLinking(false);
     setEpoch((value) => value + 1);
   }, [client, id]);
-  const threadKey = client.scope.key(['support', 'thread', id, epoch, cursor]);
-  const query = useQuery({
-    queryKey: threadKey,
-    queryFn: async ({ signal }) => {
+  const query = useInfiniteQuery({
+    queryKey: client.scope.key(['support', 'thread', id, epoch]),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }) => {
       try {
-        return await client.thread(id, cursor, signal);
+        return await client.thread(id, pageParam, signal, MESSAGE_PAGE);
       } catch (error) {
         if (!signal.aborted && error instanceof SupportError) {
           if ([401, 403, 404].includes(error.problem.status ?? 0)) {
             reset();
             setDenied(true);
-          } else if (cursor && error.problem.status === 409) reset();
+          } else if (pageParam && error.problem.status === 409 && staleResets.current < 2) {
+            staleResets.current += 1;
+            reset();
+          }
         }
         throw error;
       }
     },
+    getNextPageParam: (last) => last.messages.nextCursor,
     gcTime: 0,
     enabled: !denied,
   });
+  const pages = query.data?.pages ?? [];
+  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = query;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isError && pages.length < MAX_PAGES)
+      void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isError, pages.length, fetchNextPage]);
+
   const refreshMarkers = async () => {
     void client.scope.queryClient.invalidateQueries({
       queryKey: client.scope.key(['support', 'tickets']),
@@ -88,6 +132,8 @@ export function TicketThread({
     await query.refetch();
   };
   const handleReadHint = useEffectEvent(() => void refreshMarkers());
+  // Someone else changed the ticket (usually a support reply): reload it in place, keep the draft.
+  const handleRemoteChange = useEffectEvent(() => void query.refetch());
   useEffect(
     () =>
       denied
@@ -96,7 +142,10 @@ export function TicketThread({
             session: client.session,
             ticketId: id,
             onReset: reset,
-            onChanged: acknowledgeOwnChange,
+            onChanged: (revision) => {
+              if (!acknowledgeOwnChange(revision)) handleRemoteChange();
+              return true;
+            },
             onIncoming: playSupportSound,
             onReadChanged: () => handleReadHint(),
             onPhase: setPhase,
@@ -107,23 +156,18 @@ export function TicketThread({
           }),
     [client, id, reset, connection, denied, acknowledgeOwnChange],
   );
+  const ticket = pages.at(-1)?.ticket ?? null;
   const command = useSupportCommand(
     client,
     (_id, _kind, sent) => {
-      if (
-        sent &&
-        query.data &&
-        client.scope.queryClient.getQueryData(threadKey) === query.data &&
-        sent.revision === query.data.ticket.revision + 1
-      ) {
+      if (sent && ticket && sent.revision === ticket.revision + 1) {
         ownRevision.current = sent.revision;
-        setSentMessages((items) => [
-          ...items.filter((item) => item.id !== sent.message.id),
-          sent.message,
-        ]);
+        if (sent.message) {
+          const message = sent.message;
+          setSentMessages((items) => [...items.filter((item) => item.id !== message.id), message]);
+        }
         setBody('');
-        setContextId('');
-        setReason('');
+        setLinking(false);
         void query.refetch();
       } else reset();
       void client.scope.queryClient.invalidateQueries({
@@ -140,44 +184,50 @@ export function TicketThread({
     denied ||
     (query.error instanceof SupportError &&
       [401, 403, 404].includes(query.error.problem.status ?? 0));
-  const data = query.data;
-  const messages = data
-    ? [
-        ...data.messages.items,
-        ...sentMessages.filter((sent) => !data.messages.items.some((item) => item.id === sent.id)),
-      ]
-    : [];
+  const loaded = pages.flatMap((page) => page.messages.items);
+  const messages = [
+    ...loaded,
+    ...sentMessages.filter((sent) => !loaded.some((item) => item.id === sent.id)),
+  ];
   const observeMessages = useVisibleMessageRead({
     channel: id,
-    sequences: query.isError || lost ? undefined : data?.messages.items,
-    readThrough: data?.ticket.readSequence ?? 0,
-    hasUnread: Boolean(data?.ticket.unread),
+    sequences: query.isError || lost ? undefined : query.data ? loaded : undefined,
+    readThrough: ticket?.readSequence ?? 0,
+    hasUnread: Boolean(ticket?.unread),
     onRead: async (sequence) => {
-      if (!data || query.isError || lost) return;
-      await client.execute(client.prepareRead(data.ticket, sequence));
+      if (!ticket || query.isError || lost) return;
+      await client.execute(client.prepareRead(ticket, sequence));
       await refreshMarkers();
     },
   });
+  const scroller = useRef<HTMLDivElement>(null);
+  const lastMessage = messages.at(-1)?.id;
+  // Keep the newest message in view, like a chat.
+  useEffect(() => {
+    const element = scroller.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [lastMessage]);
+  const [copied, setCopied] = useState(false);
+  const copyId = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const current = lost ? null : ticket;
+  const resolved = current?.status === 'resolved';
+  const TopicIcon = current ? categoryIcons[current.category] : MessageSquare;
   return (
-    <div className="support-page">
-      <Button tone="quiet" onClick={onList}>
-        <ArrowLeft size={17} aria-hidden="true" />
-        All conversations
-      </Button>
-      <header className="support-heading">
-        <div>
-          <h1>{data && !lost ? ticketLabel(data.ticket) : 'Support conversation'}</h1>
-          <p>
-            {data && !lost
-              ? `${ticketReference(data.ticket)} · Opened ${date(data.ticket.createdAt)}`
-              : 'Private to your account and authorized Darve staff.'}
-          </p>
-        </div>
-        <Button tone="secondary" onClick={reset}>
-          <RefreshCw size={17} aria-hidden="true" />
-          Refresh conversation
+    <div className="support-page support-page--thread">
+      <div>
+        <Button tone="quiet" className="support-back" onClick={onList}>
+          <ArrowLeft size={17} aria-hidden="true" />
+          All conversations
         </Button>
-      </header>
+      </div>
       {lost ? (
         <div className="support-notice" role="alert">
           <h2>Conversation unavailable</h2>
@@ -189,232 +239,275 @@ export function TicketThread({
             Return to support
           </Button>
         </div>
-      ) : (
-        <>
-          <p className="support-live" role="status">
-            {
-              {
-                connecting: 'Connecting to conversation updates…',
-                live: 'Connected to conversation updates',
-                reconnecting: 'Reconnecting. Refreshing the current conversation.',
-                unavailable:
-                  'Live updates unavailable. Refresh the conversation to check for replies.',
-                closed: 'Conversation updates stopped.',
-              }[phase]
-            }
-            {phase === 'unavailable' ? (
-              <Button tone="quiet" onClick={() => setConnection((value) => value + 1)}>
-                Reconnect updates
-              </Button>
-            ) : null}
-          </p>
-          {query.isPending ? (
-            <p role="status" className="support-loading">
-              Loading the current conversation…
-            </p>
-          ) : query.isError ? (
-            <SupportFailure error={query.error} retry={reset} />
-          ) : data ? (
-            <>
-              <div className="support-thread-layout">
-                <section className="support-conversation" aria-labelledby="messages-heading">
-                  <div className="support-section-heading">
-                    <h2 id="messages-heading">Conversation</h2>
-                    <span className="support-status">{statusLabels[data.ticket.status]}</span>
-                  </div>
-                  <ol className="support-messages" ref={observeMessages}>
-                    {messages.map((message) => (
-                      <li
-                        key={message.id}
-                        data-message-sequence={message.sequence}
-                        className={'support-message support-message--' + message.author}
-                      >
-                        <div className="support-message__meta">
-                          <strong>{message.author === 'streamer' ? 'You' : 'Darve support'}</strong>
-                          <time dateTime={message.createdAt}>{date(message.createdAt)}</time>
-                        </div>
-                        <p className={message.redacted ? 'support-muted' : ''}>
-                          {message.redacted ? 'This message is no longer available.' : message.body}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
-                  {!messages.length ? (
-                    <ContentState kind="empty" title="No messages yet" icon={MessageSquare} compact>
-                      Messages in this conversation appear here.
-                    </ContentState>
-                  ) : null}
-                  <div className="support-pagination">
-                    <Button
-                      tone="secondary"
-                      disabled={!previous.length || command.blocked}
-                      onClick={() => {
-                        setSentMessages([]);
-                        setCursor(previous.at(-1) ?? null);
-                        setPrevious((items) => items.slice(0, -1));
-                      }}
-                    >
-                      Previous messages
-                    </Button>
-                    <Button
-                      tone="secondary"
-                      disabled={!data.messages.nextCursor || command.blocked}
-                      onClick={() => {
-                        setPrevious((items) => [...items, cursor]);
-                        setSentMessages([]);
-                        setCursor(data.messages.nextCursor);
-                      }}
-                    >
-                      Next messages
-                    </Button>
-                  </div>
-                  <form
-                    className="support-reply"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      command.run(() => client.prepareReply(data.ticket, body));
-                    }}
-                  >
-                    <h2>
-                      {data.ticket.status === 'resolved'
-                        ? 'Reopen this conversation'
-                        : 'Reply to support'}
-                    </h2>
-                    {data.ticket.status === 'resolved' ? (
-                      <p>Sending a reply reopens this same ticket.</p>
-                    ) : null}
-                    <label className="ds-field">
-                      <span className="ds-field__label">Your reply (required)</span>
-                      <textarea
-                        className="ds-input support-textarea"
-                        required
-                        maxLength={8000}
-                        disabled={command.blocked}
-                        value={body}
-                        onChange={(event) => setBody(event.target.value)}
-                      />
-                    </label>
-                    <p className="support-muted">
-                      {body.length.toLocaleString()} / 8,000 characters. Drafts are cleared when
-                      current conversation information is reloaded.
-                    </p>
-                    <Button type="submit" disabled={command.blocked || !body.trim()}>
-                      {data.ticket.status === 'resolved'
-                        ? 'Send reply and reopen ticket'
-                        : 'Send reply'}
-                    </Button>
-                  </form>
-                </section>
-                <aside className="support-contexts" aria-labelledby="context-heading">
-                  <h2 id="context-heading">
-                    <Link2 size={19} aria-hidden="true" />
-                    Related context
-                  </h2>
-                  <p>
-                    Share references to your own Darve challenges, collection rounds or broadcasts.
-                    The server checks ownership.
-                  </p>
-                  {data.ticket.contexts.length ? (
-                    <ul>
-                      {data.ticket.contexts.map(({ kind, id, label, occurredAt }) => {
-                        const name = supportContextLabel({ kind, label, occurredAt });
-                        return (
-                          <li key={kind + id}>
-                            {kind === 'broadcast' ? (
-                              <span>{name}</span>
-                            ) : (
-                              <Button tone="quiet" onClick={() => onContext({ kind, id })}>
-                                {name}
-                              </Button>
-                            )}
-                            <ContextRemoveButton
-                              label={name}
-                              disabled={command.blocked}
-                              onRemove={(reason) =>
-                                command.run(() =>
-                                  client.prepareContext(
-                                    data.ticket,
-                                    { kind, id },
-                                    'revoke',
-                                    reason,
-                                  ),
-                                )
-                              }
-                            />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="support-muted">No context attached.</p>
-                  )}
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      command.run(() =>
-                        client.prepareContext(
-                          data.ticket,
-                          { kind, id: contextId.trim() },
-                          'add',
-                          reason,
-                        ),
-                      );
-                    }}
-                  >
-                    <h3>Add owned context</h3>
-                    <div className="ds-field">
-                      <label className="ds-field__label" htmlFor="support-context-kind">
-                        Context type
-                      </label>
-                      <select
-                        id="support-context-kind"
-                        className="ds-input"
-                        disabled={command.blocked}
-                        value={kind}
-                        onChange={(event) => {
-                          setKind(event.target.value as SupportContext['kind']);
-                          setContextId('');
-                        }}
-                      >
-                        <option value="challenge">Challenge</option>
-                        <option value="round">Collection round</option>
-                        <option value="broadcast">Broadcast</option>
-                      </select>
-                    </div>
-                    <CreatorContextPicker
-                      key={kind}
-                      client={client}
-                      kind={kind}
-                      excluded={data.ticket.contexts
-                        .filter((item) => item.kind === kind)
-                        .map((item) => item.id)}
-                      value={contextId}
-                      onChange={setContextId}
-                      disabled={command.blocked}
-                    />
-                    <TextField
-                      label="Reason for context change"
-                      required
-                      maxLength={2000}
-                      disabled={command.blocked}
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                    />
-                    <Button
-                      type="submit"
-                      tone="secondary"
-                      disabled={command.blocked || !reason.trim() || !contextId.trim()}
-                    >
-                      Add context
-                    </Button>
-                  </form>
-                </aside>
+      ) : query.isPending ? (
+        <p role="status" className="support-loading">
+          Loading the current conversation…
+        </p>
+      ) : query.isError && !current ? (
+        <SupportFailure error={query.error} retry={reset} />
+      ) : current ? (
+        <div className="support-split support-split--thread">
+          <section className="support-card support-conversation" aria-labelledby="thread-title">
+            <div className="support-chat__head">
+              <span className="support-avatar" aria-hidden="true">
+                <TopicIcon size={18} />
+              </span>
+              <div className="support-chat__who">
+                <h1 id="thread-title">{ticketLabel(current)}</h1>
+                <span>
+                  {ticketCode(current.id)} · Opened {shortDate(current.createdAt)}
+                </span>
               </div>
-            </>
+              <div className="support-card__tools">
+                <Badge
+                  tone={statusTones[current.status]}
+                  dot={current.status === 'waiting_for_streamer'}
+                  className="support-status"
+                >
+                  {statusLabels[current.status]}
+                </Badge>
+                <span
+                  className="support-live"
+                  role="status"
+                  data-phase={phase}
+                  title="Replies appear here as soon as support sends them."
+                >
+                  <span className="support-live__dot" aria-hidden="true" />
+                  {livePhase[phase]}
+                </span>
+                {phase === 'unavailable' ? (
+                  <Button tone="quiet" onClick={() => setConnection((value) => value + 1)}>
+                    Reconnect updates
+                  </Button>
+                ) : null}
+                <IconButton label="Refresh conversation" onClick={reset}>
+                  <RefreshCw size={16} aria-hidden="true" />
+                </IconButton>
+              </div>
+            </div>
+            <div
+              className="support-chat__scroll"
+              ref={scroller}
+              tabIndex={0}
+              role="region"
+              aria-label="Messages"
+            >
+              {hasNextPage && isError ? (
+                <p role="status" className="support-system">
+                  Some newer messages couldn’t be loaded.
+                  <Button tone="quiet" onClick={reset}>
+                    Reload
+                  </Button>
+                </p>
+              ) : hasNextPage || isFetchingNextPage ? (
+                <p role="status" className="support-system">
+                  Loading the rest of the conversation…
+                </p>
+              ) : null}
+              <ol className="support-messages" ref={observeMessages}>
+                {messages.map((message, index) => {
+                  const staff = message.author !== 'streamer';
+                  const newDay =
+                    index === 0 || day(messages[index - 1]!.createdAt) !== day(message.createdAt);
+                  return (
+                    <li
+                      key={message.id}
+                      data-message-sequence={message.sequence}
+                      className={'support-message support-message--' + message.author}
+                    >
+                      {newDay ? (
+                        <p className="support-day" aria-hidden="true">
+                          {day(message.createdAt)}
+                        </p>
+                      ) : null}
+                      <div className="support-message__meta">
+                        {staff ? (
+                          <span className="support-avatar support-avatar--small" aria-hidden="true">
+                            <Headset size={14} />
+                          </span>
+                        ) : null}
+                        <strong>{staff ? 'Darve support' : 'You'}</strong>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={message.createdAt} title={date(message.createdAt)}>
+                          {time(message.createdAt)}
+                        </time>
+                      </div>
+                      <p
+                        className={
+                          'support-message__body' + (message.redacted ? ' support-muted' : '')
+                        }
+                      >
+                        {message.redacted ? 'This message is no longer available.' : message.body}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+              {!messages.length ? (
+                <ContentState kind="empty" title="No messages yet" icon={MessageSquare} compact>
+                  Messages in this conversation appear here.
+                </ContentState>
+              ) : null}
+              <p className="support-system" data-status={current.status}>
+                <Info size={15} aria-hidden="true" />
+                {statusHints[current.status]}
+              </p>
+            </div>
+            <form
+              className="support-reply"
+              onSubmit={(event) => {
+                event.preventDefault();
+                command.run(() => client.prepareReply(current, body));
+              }}
+            >
+              <div className="support-composer">
+                <label className="support-visually-hidden" htmlFor="support-reply-input">
+                  Your reply
+                </label>
+                <textarea
+                  id="support-reply-input"
+                  className="support-composer__input"
+                  required
+                  maxLength={8000}
+                  disabled={command.blocked}
+                  value={body}
+                  placeholder={
+                    resolved ? 'Still need help? Write here to reopen…' : 'Write a reply…'
+                  }
+                  onChange={(event) => setBody(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && body.trim())
+                      event.currentTarget.form?.requestSubmit();
+                  }}
+                />
+                <span className="support-composer__bar">
+                  <span className="support-counter">
+                    {resolved
+                      ? 'Sending reopens this conversation.'
+                      : `${body.length.toLocaleString()} / 8,000`}
+                  </span>
+                  <Button type="submit" disabled={command.blocked || !body.trim()}>
+                    <Send size={16} aria-hidden="true" />
+                    {resolved ? 'Send and reopen' : 'Send reply'}
+                  </Button>
+                </span>
+              </div>
+              <p className="support-private">
+                <Lock size={13} aria-hidden="true" />
+                Only you and the Darve support team can see this conversation.
+              </p>
+            </form>
+            <CommandFeedback command={command} />
+          </section>
+          <aside className="support-side">
+            <section className="support-card" aria-labelledby="details-heading">
+              <h2 id="details-heading">Ticket details</h2>
+              <dl className="support-details">
+                <div>
+                  <dt>Ticket ID</dt>
+                  <dd className="support-details__id">
+                    <span>#{current.id.slice(0, 8)}</span>
+                    <IconButton
+                      label={copied ? 'Copied' : 'Copy ticket ID'}
+                      onClick={() => void copyId(current.id.slice(0, 8))}
+                    >
+                      {copied ? (
+                        <Check size={14} aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} aria-hidden="true" />
+                      )}
+                    </IconButton>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Topic</dt>
+                  <dd className="support-details__topic">
+                    <TopicIcon size={14} aria-hidden="true" />
+                    {categoryLabels[current.category]}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{statusLabels[current.status]}</dd>
+                </div>
+                <div>
+                  <dt>Opened</dt>
+                  <dd title={date(current.createdAt)}>{shortDate(current.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>Last activity</dt>
+                  <dd title={date(current.updatedAt)}>{shortDate(current.updatedAt)}</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="support-card support-contexts" aria-labelledby="context-heading">
+              <h2 id="context-heading">Linked items</h2>
+              {current.contexts.length ? (
+                <ul className="support-context-list">
+                  {current.contexts.map(({ kind, id: itemId, label, occurredAt }) => {
+                    const name = supportContextLabel({ kind, label, occurredAt });
+                    return (
+                      <li key={kind + itemId}>
+                        <span className="support-context-list__kind">
+                          {contextKindLabels[kind]}
+                        </span>
+                        {kind === 'broadcast' ? (
+                          <span className="support-context-list__name">{name}</span>
+                        ) : (
+                          <Button
+                            tone="quiet"
+                            className="support-context-list__name"
+                            onClick={() => onContext({ kind, id: itemId })}
+                          >
+                            {name}
+                          </Button>
+                        )}
+                        <ContextRemoveButton
+                          label={name}
+                          disabled={command.blocked}
+                          onRemove={(reason) =>
+                            command.run(() =>
+                              client.prepareContext(
+                                current,
+                                { kind, id: itemId },
+                                'revoke',
+                                reason,
+                              ),
+                            )
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="support-contexts__empty">
+                  <p>Nothing linked yet.</p>
+                  <span>
+                    Link a challenge, collection or stream so support sees exactly what you mean.
+                  </span>
+                </div>
+              )}
+              <Button tone="secondary" disabled={command.blocked} onClick={() => setLinking(true)}>
+                <Plus size={16} aria-hidden="true" />
+                Link an item
+              </Button>
+            </section>
+          </aside>
+          {linking ? (
+            <LinkItemDialog
+              client={client}
+              linked={current.contexts}
+              busy={command.blocked}
+              onClose={() => setLinking(false)}
+              feedback={<CommandFeedback command={command} />}
+              onLink={(context, reason) =>
+                command.run(() => client.prepareContext(current, context, 'add', reason))
+              }
+            />
           ) : null}
-          <CommandFeedback command={command} />
-        </>
-      )}
+        </div>
+      ) : null}
     </div>
   );
 }

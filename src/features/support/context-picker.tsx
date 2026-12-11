@@ -1,5 +1,6 @@
 import { ResourcePicker } from '@/design-system/resource-picker';
 import { useResourceOptions } from '@/services/server-state/index';
+import { contextKindLabels } from './model';
 import type { SupportClient, SupportContext } from '@/services/support/index';
 
 export function CreatorContextPicker({
@@ -19,5 +20,7 @@ export function CreatorContextPicker({
     (offset, signal) => client.contextOptions(kind, offset, signal),
     true,
   );
-  return <ResourcePicker {...options} {...props} contextKind={kind} />;
+  return (
+    <ResourcePicker {...options} {...props} label={contextKindLabels[kind]} contextKind={kind} />
+  );
 }

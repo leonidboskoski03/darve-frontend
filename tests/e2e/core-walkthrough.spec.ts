@@ -377,10 +377,15 @@ async function navigate(page: Page, label: string, heading: string) {
       );
     }
   }
-  await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  // The dashboard's page heading greets the creator by name when one is known.
+  const pageHeading =
+    heading === 'Dashboard'
+      ? page.getByRole('heading', { level: 1, name: /^(Welcome back, .+\.|Dashboard)$/ })
+      : page.getByRole('heading', { name: heading, exact: true });
+  await expect(pageHeading).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('main')).toBeFocused();
-  const title = await page.getByRole('heading', { name: heading, exact: true }).boundingBox();
+  const title = await pageHeading.boundingBox();
   const header = page.locator('.workspace-topbar');
   if (await header.count()) {
     const box = (await header.boundingBox())!;
@@ -407,7 +412,7 @@ async function capture(page: Page, name: string, project: string) {
   });
 }
 
-test('synthetic core walkthrough joins reviewed terms, setup, account and empty workspaces with keyboard navigation and sign-out', async ({
+test('synthetic core walkthrough covers terms, setup, Account, Connections and empty workspaces with keyboard navigation and sign-out', async ({
   page,
 }, info) => {
   const state = await scenario(page);
@@ -462,7 +467,7 @@ test('synthetic long pages keep navigation in reach and full profile names avail
   await audit(page);
   await capture(page, 'account-long-name', info.project.name);
   await navigate(page, 'Dashboard', 'Dashboard');
-  await expect(page.getByRole('heading', { name: 'Recent activity', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stream readiness', exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   if (mobile) {
@@ -652,7 +657,9 @@ test('signed-out dashboard deep link resumes after provider sign-in', async ({ p
   await expect(page.getByRole('navigation', { name: 'Workspace' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue with Twitch' }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4175/dashboard?timeZone=UTC');
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^(Welcome back, .+\.|Dashboard)$/ }),
+  ).toBeVisible();
 });
 
 test('pending PayPal setup conflict keeps the creator authenticated', async ({ page }) => {

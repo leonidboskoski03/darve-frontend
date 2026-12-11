@@ -23,7 +23,14 @@ import { useStaffCommand } from './use-command';
 import { CommandResult } from './command';
 import { assignmentLabel } from './assignment';
 import { staffError } from './error';
-const categoryLabels = { account: 'Account', challenge: 'Challenge', stream: 'Stream' };
+const categoryLabels = {
+  account: 'Account',
+  challenge: 'Challenge',
+  stream: 'Stream',
+  payments: 'Payments',
+  technical: 'Technical',
+  other: 'Other',
+};
 function relativeActivity(value: string) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60000));
   return minutes < 1

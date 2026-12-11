@@ -12,7 +12,9 @@ import './collection-fixture.css';
 const query = new URLSearchParams(window.location.search);
 const view = query.get('view');
 const round = query.get('roundId');
-const reportingView = ['dashboard', 'history', 'challenge', 'analytics'].includes(view ?? '');
+const reportingView = ['dashboard', 'insights', 'history', 'challenge', 'analytics'].includes(
+  view ?? '',
+);
 const reportingSearch = new URLSearchParams();
 const wizardSearch = new URLSearchParams(query);
 wizardSearch.delete('view');
@@ -55,11 +57,13 @@ const path =
               : reportingView
                 ? (view === 'dashboard'
                     ? '/dashboard'
-                    : view === 'history'
-                      ? '/challenges'
-                      : view === 'challenge'
-                        ? '/challenges/' + encodeURIComponent(query.get('challengeId') ?? '')
-                        : '/collection/' + encodeURIComponent(round ?? '') + '/analytics') +
+                    : view === 'insights'
+                      ? '/dashboard/analytics'
+                      : view === 'history'
+                        ? '/challenges'
+                        : view === 'challenge'
+                          ? '/challenges/' + encodeURIComponent(query.get('challengeId') ?? '')
+                          : '/collection/' + encodeURIComponent(round ?? '') + '/analytics') +
                   (reportingSearch.size ? '?' + reportingSearch.toString() : '')
                 : view === 'obs'
                   ? '/obs' +

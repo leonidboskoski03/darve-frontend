@@ -1,0 +1,52 @@
+.ds-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.55rem;
+  margin-top: auto;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.ds-pager__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-pager__btn,
+.ds-pager__page {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface);
+  color: #cfc7d0;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ds-pager__btn:hover:not(:disabled),
+.ds-pager__page:hover {
+  border-color: #45454e;
+  color: #fff;
+  background: #1a1a1e;
+}
+
+.ds-pager__page.is-active {
+  border-color: color-mix(in srgb, #a00070 55%, var(--color-border));
+  background: color-mix(in srgb, #a00070 18%, var(--color-surface));
+  color: #fff;
+}
+
+.ds-pager__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

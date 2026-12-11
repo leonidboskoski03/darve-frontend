@@ -24,10 +24,31 @@ function visibleBox(element: HTMLElement) {
   return { left: left + EDGE, right: right - EDGE };
 }
 
+/** The top edge the bubble must stay below: clipping ancestors and the viewport. */
+function visibleTop(element: HTMLElement) {
+  let top = 0;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (getComputedStyle(node).overflowY === 'visible') continue;
+    top = Math.max(top, node.getBoundingClientRect().top);
+  }
+  return top + EDGE;
+}
+
+/** True when a sticky or fixed layer (such as the page header) is painted where the bubble would go. */
+function coveredAt(trigger: HTMLElement, x: number, y: number) {
+  for (let node = document.elementFromPoint(x, y); node; node = node.parentElement) {
+    if (node.contains(trigger)) return false;
+    const position = getComputedStyle(node).position;
+    if (position === 'sticky' || position === 'fixed') return true;
+  }
+  return false;
+}
+
 /** Shows on hover and keyboard focus, hides on Escape; linked with aria-describedby. */
 export function Tooltip({ label, children, placement = 'top' }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState(placement);
   const bubble = useRef<HTMLSpanElement>(null);
   // Centred on its trigger, but slid sideways when that would cross a clipping edge.
   useLayoutEffect(() => {
@@ -44,6 +65,19 @@ export function Tooltip({ label, children, placement = 'top' }: TooltipProps) {
           : 0;
     element.style.setProperty('--ds-tooltip-shift', `${Math.round(shift)}px`);
   }, [open, label]);
+  // Opens upward unless the space above is clipped or covered; then it flips below.
+  useLayoutEffect(() => {
+    const element = bubble.current;
+    if (!open || !element || placement !== 'top') return;
+    const trigger = element.parentElement?.getBoundingClientRect();
+    if (!trigger) return;
+    const height = element.offsetHeight + 6;
+    const top = trigger.top - height;
+    const x = trigger.left + trigger.width / 2;
+    const blocked =
+      top < visibleTop(element) || coveredAt(element.parentElement!, x, Math.max(0, top + 2));
+    setSide(blocked ? 'bottom' : 'top');
+  }, [open, label, placement]);
   return (
     <span
       className="ds-tooltip"
@@ -60,7 +94,7 @@ export function Tooltip({ label, children, placement = 'top' }: TooltipProps) {
         ref={bubble}
         id={id}
         role="tooltip"
-        className={`ds-tooltip__bubble ds-tooltip__bubble--${placement}`}
+        className={`ds-tooltip__bubble ds-tooltip__bubble--${side}`}
         data-open={open ? 'true' : undefined}
       >
         {label}

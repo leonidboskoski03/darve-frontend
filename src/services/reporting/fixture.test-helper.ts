@@ -51,6 +51,45 @@ export function moneyFixture(currency: 'USD' | 'EUR' = 'EUR'): DashboardMoneyDto
     adjustmentInconsistent: false,
   };
 }
+type SeriesPoint = DashboardSummaryDto['series']['points'][number];
+/**
+ * Gap-free buckets like the backend: days up to 92 days, then weeks (Monday), months, years.
+ * `fill` sets each bucket's values by index.
+ */
+export function seriesFixture(
+  fromDate: string,
+  throughDate: string,
+  fill: (index: number, start: string) => Partial<Omit<SeriesPoint, 'start'>> = () => ({}),
+): DashboardSummaryDto['series'] {
+  const DAY = 86_400_000;
+  const from = Date.parse(fromDate + 'T00:00:00Z');
+  const through = Date.parse(throughDate + 'T00:00:00Z');
+  const days = Math.round((through - from) / DAY) + 1;
+  const bucket = days <= 92 ? 'day' : days <= 731 ? 'week' : days <= 400 * 31 ? 'month' : 'year';
+  const key = (ms: number) => {
+    const d = new Date(ms);
+    if (bucket === 'week') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    if (bucket === 'month') d.setUTCDate(1);
+    if (bucket === 'year') d.setUTCMonth(0, 1);
+    return new Date(Math.max(from, d.getTime())).toISOString().slice(0, 10);
+  };
+  const starts: string[] = [];
+  for (let ms = from; ms <= through; ms += DAY) {
+    const start = key(ms);
+    if (starts.at(-1) !== start) starts.push(start);
+  }
+  return {
+    bucket,
+    points: starts.map((start, index) => ({
+      start,
+      acceptedChallenges: 0,
+      fundedChallenges: 0,
+      completedChallenges: 0,
+      contributions: [],
+      ...fill(index, start),
+    })),
+  };
+}
 export function dashboardFixture(): DashboardSummaryDto {
   return {
     dataAsOf: stamp,
@@ -75,6 +114,20 @@ export function dashboardFixture(): DashboardSummaryDto {
       streamerDeclaredCompletions: 0,
       contributionsByCurrency: [moneyFixture(), moneyFixture('USD')],
     },
+    series: seriesFixture('2026-10-01', '2026-10-29', (_, start) =>
+      start === '2026-10-12'
+        ? { acceptedChallenges: 2 }
+        : start === '2026-10-14'
+          ? {
+              fundedChallenges: 1,
+              contributions: [
+                { currency: 'EUR', paymentCount: 1, grossContributions: '9007199254740993' },
+              ],
+            }
+          : start === '2026-10-20'
+            ? { contributions: [{ currency: 'USD', paymentCount: 1, grossContributions: '1007' }] }
+            : {},
+    ),
     paymentsNeedingTimingReviewByCurrency: [],
     currentStream: {
       selection: 'not_selected',

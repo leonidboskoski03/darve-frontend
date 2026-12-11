@@ -21,6 +21,7 @@ import { wire } from '../../src/services/realtime/analysis-live.test-support';
 import {
   analyticsFixture,
   dashboardFixture,
+  seriesFixture,
   declarationFixture,
   reportingChallenge,
   reportingIds,
@@ -97,14 +98,19 @@ function stream(response: ServerResponse, frames: string) {
 }
 
 function liveChallenge(mode: DesignState) {
-  if (mode !== 'dashboardGoalNotReached' && mode !== 'dashboardGoalReached') return null;
+  if (
+    mode !== 'dashboardGoalNotReached' &&
+    mode !== 'dashboardGoalReached' &&
+    mode !== 'dashboardCompleted'
+  )
+    return null;
   const challenge = reportingChallenge();
   challenge.id = reportingIds.challenge;
   challenge.terms.text = 'Design a postcard from a fictional city';
   challenge.terms.goal = { amountMinor: '1000', currency: 'EUR' };
   challenge.terms.fundingClosesAt = time(1_800_000);
   challenge.authors = [{ provider: 'twitch', displayName: 'mossandink' }];
-  if (mode === 'dashboardGoalReached') {
+  if (mode === 'dashboardGoalReached' || mode === 'dashboardCompleted') {
     challenge.funding.state = 'funded';
     challenge.funding.confirmedGross = '1000';
     challenge.funding.eligibleGross = '1000';
@@ -112,6 +118,13 @@ function liveChallenge(mode: DesignState) {
     challenge.funding.goalReachedAt = time(-60_000);
     challenge.funding.checkoutAvailability = { available: false, reasonCode: 'goal_reached' };
     challenge.performance.state = 'awaiting_performance';
+    if (mode === 'dashboardCompleted') {
+      challenge.performance.state = 'declared_complete';
+      challenge.performance.declaredAt = time(-20 * 60_000);
+      challenge.performance.revision = 2;
+      challenge.performance.declarationId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+      challenge.performance.streamContextStatus = 'confirmed_original_broadcast';
+    }
   } else {
     challenge.funding.state = 'pending';
     challenge.funding.confirmedGross = '0';
@@ -130,6 +143,7 @@ const compact = previewTemplates.find(({ id }) => id === 'darve_compact')!;
 function createScenario(mode: DesignState) {
   return {
     mode,
+    connectionsFailure: mode === 'connectionsError',
     payouts: { ...payoutScenarios[mode] },
     // Preview handoffs: a started provider setup "finishes" a few seconds later, as if the creator
     // completed it in the provider's tab.
@@ -307,7 +321,18 @@ export function designPreview(origin: string): Plugin {
       return reply(c.TermsAcceptanceResponseSchema, baseTerms);
     }
     if (path === '/api/connections' && method === 'GET') {
+      if (preview.connectionsFailure) {
+        // Development Strict Mode can cancel the first read before the page sees its response.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (response.destroyed) return;
+        preview.connectionsFailure = false;
+        return failure('SERVICE_UNAVAILABLE', 503);
+      }
+      if (mode === 'connectionsChecking') await new Promise((resolve) => setTimeout(resolve, 5000));
+      if (mode === 'connectionsEmpty') return reply(c.ConnectionsResponseSchema, page([]));
       const available = { available: true, reasonCode: null };
+      const botUnavailable = { available: false, reasonCode: 'BOT_UNCONFIGURED' };
+      const renew = { available: false, reasonCode: 'REAUTHORIZATION_REQUIRED' };
       const linked = (provider: 'twitch' | 'kick' | 'youtube', id: string) => {
         const connection = connectionFixture(provider);
         connection.id = id;
@@ -316,17 +341,32 @@ export function designPreview(origin: string): Plugin {
           channel.displayName = streamer;
           channel.providerChannelId = 'synthetic-' + provider;
         }
+        const reconnect = mode === 'connectionsReconnect' && provider !== 'twitch';
         return {
           ...connection,
+          observedAt: time(),
+          grantState: reconnect ? 'reauthorization_required' : connection.grantState,
+          reauthorizationRequired: reconnect,
           capabilities: {
             ...connection.capabilities,
-            chatRead: available,
-            liveContext: available,
+            chatRead: reconnect ? renew : available,
+            chatWrite: reconnect
+              ? renew
+              : provider === 'twitch' && mode === 'connections'
+                ? available
+                : botUnavailable,
+            liveContext: reconnect ? renew : available,
           },
         };
       };
-      // Design preview: one linked platform (Twitch) — streamers connect a single account.
-      return reply(c.ConnectionsResponseSchema, page([linked('twitch', ids.connection)]));
+      const accounts = [linked('twitch', ids.connection)];
+      if (mode === 'connections' || mode === 'connectionsReconnect') {
+        accounts.push(
+          linked('youtube', 'e9980ca2-4049-4f1f-b65e-000000000001'),
+          linked('kick', 'e9980ca2-4049-4f1f-b65e-000000000002'),
+        );
+      }
+      return reply(c.ConnectionsResponseSchema, page(accounts));
     }
     if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET')
       return send(c.BroadcastsResponseSchema, discoveryFixture());
@@ -751,6 +791,44 @@ export function designPreview(origin: string): Plugin {
           adjustmentInconsistent: false,
         },
       ];
+      // Design preview: a believable, deterministic shape over the requested dates.
+      summary.series = seriesFixture(summary.period.fromDate, summary.period.throughDate, (i) => {
+        const wave = (i * 7 + 3) % 11;
+        return {
+          acceptedChallenges: wave % 3 === 0 ? 0 : 1 + (wave % 2),
+          fundedChallenges: wave % 4 === 1 ? 1 : 0,
+          completedChallenges: wave % 5 === 2 ? 1 : 0,
+          contributions:
+            wave % 3 === 0
+              ? []
+              : [
+                  {
+                    currency: 'EUR' as const,
+                    paymentCount: 1 + (wave % 4),
+                    grossContributions: String(150 + wave * 85),
+                  },
+                  {
+                    currency: 'USD' as const,
+                    paymentCount: 1 + (wave % 3),
+                    grossContributions: String(300 + wave * 120),
+                  },
+                ],
+        };
+      });
+      const sum = (pick: (p: (typeof summary.series.points)[number]) => number) =>
+        summary.series.points.reduce((n, p) => n + pick(p), 0);
+      summary.history.acceptedChallenges = sum((p) => p.acceptedChallenges);
+      summary.history.historicallyFundedChallenges = sum((p) => p.fundedChallenges);
+      summary.history.streamerDeclaredCompletions = sum((p) => p.completedChallenges);
+      for (const row of summary.history.contributionsByCurrency) {
+        const items = summary.series.points.flatMap((p) =>
+          p.contributions.filter((x) => x.currency === row.currency),
+        );
+        row.paymentCount = items.reduce((n, x) => n + x.paymentCount, 0);
+        row.grossContributions = String(
+          items.reduce((n, x) => n + Number(x.grossContributions), 0),
+        );
+      }
       return reply(c.DashboardResponseSchema, summary);
     }
 
@@ -1026,6 +1104,34 @@ export function designPreview(origin: string): Plugin {
       return reply(c.coinEnvelope(c.TemplateSelectionSchema), next);
     }
 
+    if (path === '/api/support/context-options' && method === 'GET') {
+      const kind = (url.searchParams.get('kind') ?? 'challenge') as
+        'challenge' | 'round' | 'broadcast';
+      const names = {
+        challenge: [
+          'Draw a capybara running a coffee shop',
+          'Design a postcard from a fictional city',
+        ],
+        round: ['Friday stream ideas', 'Weekend sketch collection'],
+        broadcast: ['Friday art stream', 'Sunday chill stream'],
+      }[kind];
+      return reply(c.SupportContextOptionsResponseSchema, {
+        items: names.map((label, index) => ({
+          kind,
+          id: '7b1d6f3a-0c2e-4f5a-9d8b-' + String(index + 1).padStart(12, '0'),
+          label,
+          occurredAt: new Date(Date.now() - (index + 1) * 86_400_000).toISOString(),
+        })),
+        nextOffset: null,
+      });
+    }
+    if (path === '/api/support/summary' && method === 'GET')
+      return reply(c.SupportSummaryResponseSchema, {
+        needsReply: 1,
+        active: 2,
+        resolved: 3,
+        unreadTickets: 1,
+      });
     if (path === '/api/support/tickets' && method === 'GET')
       return reply(c.SupportTicketPageResponseSchema, page([supportTicket]));
     const ticketPath = '/api/support/tickets/' + supportTicket.id;

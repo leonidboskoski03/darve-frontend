@@ -1,3 +1,4 @@
+import type { SupportListFilterSchema } from '@/services/contracts/index';
 import {
   SupportTicketResponseSchema,
   SupportTicketPageResponseSchema,
@@ -11,6 +12,7 @@ import {
   SupportContextCommandSchema,
   SupportPageQuerySchema,
   SupportKeySchema,
+  SupportSummaryResponseSchema,
 } from '@/services/contracts/index';
 import { failure, type ApiFailure, type JsonRequest } from '@/services/api/index';
 import type { CreatorSession } from '@/services/creator-session/index';
@@ -20,6 +22,8 @@ export type SupportMessage = ReturnType<
   typeof SupportMessagePageResponseSchema.parse
 >['data']['items'][number];
 export type SupportContext = ReturnType<typeof SupportContextSchema.parse>;
+export type SupportListFilter = ReturnType<typeof SupportListFilterSchema.parse>;
+export type SupportSummary = ReturnType<typeof SupportSummaryResponseSchema.parse>['data'];
 export type SupportAttempt = Readonly<{
   kind: 'create' | 'reply' | 'read' | 'context';
   ticketId: string | null;
@@ -74,10 +78,14 @@ export function createSupportClient(session: CreatorSession) {
     if (!SupportContextSchema.safeParse({ kind: 'challenge', id }).success) invalid();
     return '/api/support/tickets/' + id;
   };
-  const pageQuery = (cursor: string | null) => {
-    const query = { limit: 20, ...(cursor ? { cursor } : {}) };
+  const pageQuery = (cursor: string | null, limit = 20, status?: SupportListFilter) => {
+    const query = { limit, ...(cursor ? { cursor } : {}), ...(status ? { status } : {}) };
     if (!SupportPageQuerySchema.safeParse(query).success || cursor === '') invalid();
-    return new URLSearchParams({ limit: '20', ...(cursor ? { cursor } : {}) });
+    return new URLSearchParams({
+      limit: String(limit),
+      ...(cursor ? { cursor } : {}),
+      ...(status ? { status } : {}),
+    });
   };
   const prepare = (
     kind: SupportAttempt['kind'],
@@ -104,9 +112,23 @@ export function createSupportClient(session: CreatorSession) {
     scope,
     session,
     retryDelay: () => Math.max(0, retryAt - Date.now()),
-    async tickets(cursor: string | null, signal: AbortSignal) {
+    async summary(signal: AbortSignal) {
       const { data } = await request({
-        path: '/api/support/tickets?' + pageQuery(cursor).toString(),
+        path: '/api/support/summary',
+        schema: SupportSummaryResponseSchema,
+        signal,
+        success: [200],
+      });
+      return data;
+    },
+    async tickets(
+      cursor: string | null,
+      signal: AbortSignal,
+      limit?: number,
+      status?: SupportListFilter,
+    ) {
+      const { data } = await request({
+        path: '/api/support/tickets?' + pageQuery(cursor, limit, status).toString(),
         schema: SupportTicketPageResponseSchema,
         signal,
         success: [200],
@@ -134,7 +156,7 @@ export function createSupportClient(session: CreatorSession) {
         return mismatch();
       return data;
     },
-    async thread(id: string, cursor: string | null, signal: AbortSignal) {
+    async thread(id: string, cursor: string | null, signal: AbortSignal, limit?: number) {
       const url = path(id);
       const { data: before } = await request({
         path: url,
@@ -144,7 +166,7 @@ export function createSupportClient(session: CreatorSession) {
       });
       if (before.id !== id) mismatch();
       const { data: messages } = await request({
-        path: url + '/messages?' + pageQuery(cursor).toString(),
+        path: url + '/messages?' + pageQuery(cursor, limit).toString(),
         schema: SupportMessagePageResponseSchema,
         signal,
         success: [200],

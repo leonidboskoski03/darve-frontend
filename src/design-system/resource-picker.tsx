@@ -3,6 +3,7 @@ import { Button } from './button';
 import { supportContextLabel, type SupportContextKind } from '@/shared/support-context-label';
 
 export function ResourcePicker({
+  label = 'Resource',
   items,
   contextKind,
   loading,
@@ -16,6 +17,8 @@ export function ResourcePicker({
   onChange,
   disabled,
 }: {
+  /** Visible field name; defaults to the generic staff wording. */
+  label?: string;
   items: { id: string; label: string; occurredAt: string }[];
   contextKind?: SupportContextKind;
   loading: boolean;
@@ -37,7 +40,7 @@ export function ResourcePicker({
     <>
       <div className="ds-field">
         <label className="ds-field__label" htmlFor={field}>
-          Resource
+          {label}
         </label>
         <select
           id={field}
