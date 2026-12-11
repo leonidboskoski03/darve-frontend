@@ -21,6 +21,7 @@ import { AcceptDialog } from './accept-dialog';
 import { ChallengeStatus } from './challenge';
 import { AcceptanceStatus } from './acceptance-status';
 import { RoundChatStatus } from './chat-status';
+import { PickBoard } from './pick-board';
 import './review.css';
 
 const ideaFilterOptions = [
@@ -275,33 +276,83 @@ export function SuggestionReview({
       </IconButton>
     </span>
   );
+  const notices = (
+    <>
+      {roundAccepted && !embedded && (
+        <p role="status">
+          This round already has an accepted challenge. Its other ideas remain available for review.
+        </p>
+      )}
+      {listNotice && !disposition.error && (
+        <p role="status" className={embedded ? 'pick-notice' : undefined}>
+          {listNotice}
+        </p>
+      )}
+      {disposition.error && (
+        <p role="alert">
+          {reviewMessage(disposition.error)} Review the refreshed state before another action.
+        </p>
+      )}
+    </>
+  );
+  const needsCall = (
+    <>
+      {uncertain.isPending ? (
+        <p role="status">Loading your private review…</p>
+      ) : uncertain.error ? (
+        <p role="alert">{reviewMessage(uncertain.error)}</p>
+      ) : null}
+      {decision.error ? (
+        <p role="alert">
+          {reviewMessage(decision.error)} Refresh the private review before another decision.
+        </p>
+      ) : null}
+      <NeedsYourCall
+        items={privateItems}
+        busy={!canAct || decision.isPending || uncertain.isFetching || selected !== null}
+        canSelect={!roundAccepted}
+        onView={(item) =>
+          setAccepted({ id: item.selectedChallengeId!, roundId, suggestionId: item.id })
+        }
+        onDecision={(item, action) => decision.mutate({ item, action })}
+        onUse={(item) => {
+          if (page) setSelected({ item, page });
+        }}
+      />
+    </>
+  );
   return (
     <>
-      <div className="review-heading">
-        <span className="review-eyebrow">Your stream · Your choice</span>
-        <Title ref={heading} tabIndex={-1}>
-          {embedded ? 'Pick your next challenge' : 'Review viewer ideas'}
-        </Title>
-        <p>
-          Choose one idea from this round. Other ideas and challenges from other rounds are kept.
-        </p>
-      </div>
-      <div className="review-toolbar">
-        {embedded ? null : (
-          <a href={`/collection/${encodeURIComponent(roundId)}`}>Back to collection status</a>
-        )}
-        <IconButton
-          label="Refresh results"
-          busy={query.isFetching}
-          disabled={disposition.isPending || selected !== null}
-          onClick={() => {
-            disposition.reset();
-            void refresh();
-          }}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-        </IconButton>
-      </div>
+      {embedded ? null : (
+        <>
+          <div className="review-heading">
+            <span className="review-eyebrow">Your stream · Your choice</span>
+            <Title ref={heading} tabIndex={-1}>
+              {embedded ? 'Pick your next challenge' : 'Review viewer ideas'}
+            </Title>
+            <p>
+              Choose one idea from this round. Other ideas and challenges from other rounds are
+              kept.
+            </p>
+          </div>
+          <div className="review-toolbar">
+            {embedded ? null : (
+              <a href={`/collection/${encodeURIComponent(roundId)}`}>Back to collection status</a>
+            )}
+            <IconButton
+              label="Refresh results"
+              busy={query.isFetching}
+              disabled={disposition.isPending || selected !== null}
+              onClick={() => {
+                disposition.reset();
+                void refresh();
+              }}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+            </IconButton>
+          </div>
+        </>
+      )}
       {query.isPending ? (
         <p role="status">Loading review…</p>
       ) : query.isError ? (
@@ -327,14 +378,16 @@ export function SuggestionReview({
         </section>
       ) : (
         <>
-          <div className="review-results-head">
-            <Section>Collection results</Section>
-            <p>
-              {first.totalSafeCount} challenge ideas · {first.recommendedCount} recommended
-              {first.uncertainCount ? ` · ${first.uncertainCount} need your call below` : ''}
-              {first.excludedCount ? ` · ${first.excludedCount} filtered out` : ''}
-            </p>
-          </div>
+          {embedded ? null : (
+            <div className="review-results-head">
+              <Section>Collection results</Section>
+              <p>
+                {first.totalSafeCount} challenge ideas · {first.recommendedCount} recommended
+                {first.uncertainCount ? ` · ${first.uncertainCount} need your call below` : ''}
+                {first.excludedCount ? ` · ${first.excludedCount} filtered out` : ''}
+              </p>
+            </div>
+          )}
           {first.analysis?.contextTruncated && (
             <p role="status">Some stream context was truncated during analysis.</p>
           )}
@@ -343,144 +396,156 @@ export function SuggestionReview({
               Grouping reached its analysis bound; similar ideas may remain separate.
             </p>
           )}
-          {roundAccepted && (
-            <p role="status">
-              This round already has an accepted challenge. Its other ideas remain available for
-              review.
-            </p>
-          )}
-          {listNotice && !disposition.error && <p role="status">{listNotice}</p>}
-          {disposition.error && (
-            <p role="alert">
-              {reviewMessage(disposition.error)} Review the refreshed state before another action.
-            </p>
-          )}
-          <section className="review-ideas" aria-label="Viewer ideas">
-            {featured.length ? (
-              <section className="review-featured" aria-labelledby="review-featured-title">
-                <Section id="review-featured-title">
-                  <Sparkles size={16} aria-hidden="true" />
-                  Recommended by Darve
-                </Section>
-                <div className="review-cards">
-                  {featured.map((item, index) => (
-                    <article
-                      className={'review-card' + (index === 0 ? ' review-card--top' : '')}
-                      key={item.id}
-                      aria-label={`Idea ${item.rank}`}
+          {embedded ? null : notices}
+          {embedded ? (
+            <PickBoard
+              headingRef={heading}
+              ideas={shown}
+              total={first.totalSafeCount}
+              recommended={first.recommendedCount}
+              filter={filter}
+              onFilter={onFilter}
+              locked={!canAct || selected !== null}
+              roundAccepted={roundAccepted}
+              notices={notices}
+              tools={renderTools}
+              onAccept={(item) => {
+                if (page) setSelected({ item, page });
+              }}
+              onView={(item) =>
+                setAccepted((previous) =>
+                  previous?.id === item.selectedChallengeId
+                    ? previous
+                    : { id: item.selectedChallengeId!, roundId, suggestionId: item.id },
+                )
+              }
+              more={
+                <>
+                  {query.hasNextPage && (
+                    <Button
+                      tone="quiet"
+                      busy={query.isFetchingNextPage}
+                      disabled={selected !== null || disposition.isPending}
+                      onClick={() => {
+                        void query.fetchNextPage();
+                      }}
                     >
-                      <div className="review-card__top">
-                        <span className="review-eyebrow">
-                          {index === 0 ? 'Top recommendation' : 'Recommended'}
-                          {item.pinned ? ' · Pinned' : ''}
-                        </span>
-                        {renderTools(item)}
-                      </div>
-                      <Item>{item.text}</Item>
-                      {renderReason(item)}
-                      <p className="review-author">
-                        <UserRound size={14} aria-hidden="true" />
-                        {authorLine(item)}
-                      </p>
-                      <Credits item={item} />
-                      {renderAccept(item, true)}
-                    </article>
-                  ))}
-                </div>
+                      Load more ideas
+                    </Button>
+                  )}
+                  {needsCall}
+                </>
+              }
+            />
+          ) : (
+            <>
+              <section className="review-ideas" aria-label="Viewer ideas">
+                {featured.length ? (
+                  <section className="review-featured" aria-labelledby="review-featured-title">
+                    <Section id="review-featured-title">
+                      <Sparkles size={16} aria-hidden="true" />
+                      Recommended by Darve
+                    </Section>
+                    <div className="review-cards">
+                      {featured.map((item, index) => (
+                        <article
+                          className={'review-card' + (index === 0 ? ' review-card--top' : '')}
+                          key={item.id}
+                          aria-label={`Idea ${item.rank}`}
+                        >
+                          <div className="review-card__top">
+                            <span className="review-eyebrow">
+                              {index === 0 ? 'Top recommendation' : 'Recommended'}
+                              {item.pinned ? ' · Pinned' : ''}
+                            </span>
+                            {renderTools(item)}
+                          </div>
+                          <Item>{item.text}</Item>
+                          {renderReason(item)}
+                          <p className="review-author">
+                            <UserRound size={14} aria-hidden="true" />
+                            {authorLine(item)}
+                          </p>
+                          <Credits item={item} />
+                          {renderAccept(item, true)}
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                <section className="review-all" aria-labelledby="review-all-title">
+                  <div className="review-all__head">
+                    <Section id="review-all-title">
+                      {filter === 'all' && featured.length ? 'More ideas' : 'Ideas'} ({rest.length})
+                    </Section>
+                    <nav className="review-filters" aria-label="Idea filters">
+                      <SegmentedControl
+                        label="Show ideas"
+                        options={ideaFilterOptions}
+                        value={filter}
+                        onChange={onFilter}
+                      />
+                    </nav>
+                  </div>
+                  <div className="review-list">
+                    {rest.length === 0 && !featured.length ? (
+                      <ContentState kind="empty" title="No matching ideas" icon={Lightbulb} compact>
+                        Try another filter, or load more ideas.
+                      </ContentState>
+                    ) : (
+                      rest.map((item) => (
+                        <article
+                          className={'review-row' + (item.dismissed ? ' is-dismissed' : '')}
+                          key={item.id}
+                          aria-label={`Idea ${item.rank}`}
+                        >
+                          <span className="review-row__rank" aria-hidden="true">
+                            {item.rank}.
+                          </span>
+                          <div className="review-row__body">
+                            <span className="review-eyebrow">
+                              Idea {item.rank}
+                              {item.isRecommended ? ' · Recommended' : ''}
+                              {item.pinned ? ' · Pinned' : ''}
+                              {item.dismissed ? ' · Dismissed' : ''}
+                            </span>
+                            <Item>{item.text}</Item>
+                            {renderReason(item)}
+                            <p className="review-author">
+                              <UserRound size={14} aria-hidden="true" />
+                              {authorLine(item)}
+                            </p>
+                            <Credits item={item} />
+                          </div>
+                          <div className="review-actions">
+                            {renderAccept(item, false)}
+                            {renderTools(item)}
+                          </div>
+                        </article>
+                      ))
+                    )}
+                  </div>
+                  <p className="review-muted">
+                    {items.length} of {first.totalSafeCount} safe ideas loaded. {shown.length} match
+                    this filter in these pages.
+                  </p>
+                  {query.hasNextPage && (
+                    <Button
+                      tone="secondary"
+                      busy={query.isFetchingNextPage}
+                      disabled={selected !== null || disposition.isPending}
+                      onClick={() => {
+                        void query.fetchNextPage();
+                      }}
+                    >
+                      Load more ideas
+                    </Button>
+                  )}
+                </section>
               </section>
-            ) : null}
-            <section className="review-all" aria-labelledby="review-all-title">
-              <div className="review-all__head">
-                <Section id="review-all-title">
-                  {filter === 'all' && featured.length ? 'More ideas' : 'Ideas'} ({rest.length})
-                </Section>
-                <nav className="review-filters" aria-label="Idea filters">
-                  <SegmentedControl
-                    label="Show ideas"
-                    options={ideaFilterOptions}
-                    value={filter}
-                    onChange={onFilter}
-                  />
-                </nav>
-              </div>
-              <div className="review-list">
-                {rest.length === 0 && !featured.length ? (
-                  <ContentState kind="empty" title="No matching ideas" icon={Lightbulb} compact>
-                    Try another filter, or load more ideas.
-                  </ContentState>
-                ) : (
-                  rest.map((item) => (
-                    <article
-                      className={'review-row' + (item.dismissed ? ' is-dismissed' : '')}
-                      key={item.id}
-                      aria-label={`Idea ${item.rank}`}
-                    >
-                      <span className="review-row__rank" aria-hidden="true">
-                        {item.rank}.
-                      </span>
-                      <div className="review-row__body">
-                        <span className="review-eyebrow">
-                          Idea {item.rank}
-                          {item.isRecommended ? ' · Recommended' : ''}
-                          {item.pinned ? ' · Pinned' : ''}
-                          {item.dismissed ? ' · Dismissed' : ''}
-                        </span>
-                        <Item>{item.text}</Item>
-                        {renderReason(item)}
-                        <p className="review-author">
-                          <UserRound size={14} aria-hidden="true" />
-                          {authorLine(item)}
-                        </p>
-                        <Credits item={item} />
-                      </div>
-                      <div className="review-actions">
-                        {renderAccept(item, false)}
-                        {renderTools(item)}
-                      </div>
-                    </article>
-                  ))
-                )}
-              </div>
-              <p className="review-muted">
-                {items.length} of {first.totalSafeCount} safe ideas loaded. {shown.length} match
-                this filter in these pages.
-              </p>
-              {query.hasNextPage && (
-                <Button
-                  tone="secondary"
-                  busy={query.isFetchingNextPage}
-                  disabled={selected !== null || disposition.isPending}
-                  onClick={() => {
-                    void query.fetchNextPage();
-                  }}
-                >
-                  Load more ideas
-                </Button>
-              )}
-            </section>
-          </section>
-          {uncertain.isPending ? (
-            <p role="status">Loading your private review…</p>
-          ) : uncertain.error ? (
-            <p role="alert">{reviewMessage(uncertain.error)}</p>
-          ) : null}
-          {decision.error ? (
-            <p role="alert">
-              {reviewMessage(decision.error)} Refresh the private review before another decision.
-            </p>
-          ) : null}
-          <NeedsYourCall
-            items={privateItems}
-            busy={!canAct || decision.isPending || uncertain.isFetching || selected !== null}
-            canSelect={!roundAccepted}
-            onView={(item) =>
-              setAccepted({ id: item.selectedChallengeId!, roundId, suggestionId: item.id })
-            }
-            onDecision={(item, action) => decision.mutate({ item, action })}
-            onUse={(item) => {
-              if (page) setSelected({ item, page });
-            }}
-          />
+              {needsCall}
+            </>
+          )}
         </>
       )}
       {accepted && (
@@ -491,7 +556,8 @@ export function SuggestionReview({
           session={session}
         />
       )}
-      {available && (
+      {/* On the dashboard pick screen the chat status matters once a challenge is picked. */}
+      {available && (!embedded || chatItem) && (
         <RoundChatStatus
           client={client}
           roundId={roundId}

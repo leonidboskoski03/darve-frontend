@@ -84,7 +84,7 @@ it('labels the countdown list as a live preview and renders viewer text as text'
 it('shows the waiting state before any idea is checked', async () => {
   const send = serve();
   await send(wire(state('open')) + wire(preview()));
-  expect(screen.getByRole('status')).toHaveTextContent('Waiting for the first ideas');
+  expect(screen.getByRole('status')).toHaveTextContent('Listening for the first #darve idea');
 });
 
 it('replaces the preview with the final top ten, reasons and the review link', async () => {

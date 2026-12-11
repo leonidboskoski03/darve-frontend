@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu } from 'lucide-react';
 import { Brand } from '@/design-system/brand';
 import { Button } from '@/design-system/button';
@@ -12,6 +12,7 @@ import {
 } from '@/features/session-status/index';
 import { CoinAlerts } from '@/features/coins/index';
 import { SupportAlerts } from '@/features/support/index';
+import { CollectionReturn } from '@/features/collection/index';
 import { ConnectionLoading } from '@/design-system/connection-loading';
 import { Workspace } from './workspace-layout';
 
@@ -39,14 +40,29 @@ function workspacePage(pathname: string) {
 
 function SessionLayout() {
   const { controller, snapshot } = useCreatorSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const signedIn = snapshot.phase === 'authenticated';
   // A reload of a workspace page keeps the branded loading screen it started with until the
   // session is known, instead of flashing the public page frame in between.
   if (snapshot.phase === 'loading' && workspacePage(pathname)) return <ConnectionLoading />;
   return (
     <>
-      <Layout connected signedIn={signedIn} />
+      <Layout
+        connected
+        signedIn={signedIn}
+        notice={
+          signedIn ? (
+            <CollectionReturn
+              key={'collection:' + snapshot.scope.id}
+              session={controller}
+              snapshot={snapshot}
+              shownRound={
+                pathname === '/dashboard' ? new URLSearchParams(search).get('round') : null
+              }
+            />
+          ) : null
+        }
+      />
       {signedIn ? (
         <>
           {/* Notifications for new coins, finished missions and support replies. */}
@@ -67,7 +83,15 @@ export function RootLayout() {
   return creator ? <SessionLayout /> : <Layout connected={false} signedIn={false} />;
 }
 
-function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean }) {
+function Layout({
+  connected,
+  signedIn,
+  notice,
+}: {
+  connected: boolean;
+  signedIn: boolean;
+  notice?: ReactNode;
+}) {
   const { pathname } = useLocation();
   const signInRoute = useMatch('/authorize');
   const main = useRef<HTMLElement>(null);
@@ -84,7 +108,7 @@ function Layout({ connected, signedIn }: { connected: boolean; signedIn: boolean
   }, [pathname]);
   if (signedIn && workspacePage(pathname))
     return (
-      <Workspace session={connected ? status : <span>Server not connected</span>}>
+      <Workspace session={connected ? status : <span>Server not connected</span>} notice={notice}>
         <Outlet />
       </Workspace>
     );

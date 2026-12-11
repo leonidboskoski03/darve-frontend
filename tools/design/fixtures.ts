@@ -271,3 +271,35 @@ export function overlay(
     },
   });
 }
+
+/** Preview-only: a started round that prepares for 4 s, collects for its length, then closes. */
+export const PREVIEW_PREPARE_MS = 4000;
+export function timedRound(
+  createdAt: number,
+  duration: number,
+  now: number,
+  input: { pin: boolean; context: string | null },
+) {
+  const iso = (value: number) => new Date(value).toISOString();
+  const activation = createdAt + PREVIEW_PREPARE_MS;
+  const shape = <T extends { data: Record<string, unknown> }>(frame: T) => {
+    frame.data.collectionDurationSeconds = duration;
+    frame.data.createdAt = iso(createdAt);
+    frame.data.announcementPinMode = input.pin ? 'replace_existing' : 'off';
+    frame.data.streamerContext = input.context
+      ? { source: 'streamer', value: input.context, declaredAt: iso(createdAt) }
+      : null;
+    return frame;
+  };
+  if (now < activation) return shape(roundFixture('preparing', now));
+  const frame = shape(roundFixture('collecting', activation));
+  frame.serverTime = iso(now);
+  frame.data.startedAt = iso(activation);
+  frame.data.closesAt = iso(activation + duration * 1000);
+  const elapsed = Math.min(1, (now - activation) / (duration * 1000));
+  frame.data.counts = {
+    admittedSubmissions: Math.round(46 * elapsed),
+    distinctSubmitters: Math.round(29 * elapsed),
+  };
+  return frame;
+}

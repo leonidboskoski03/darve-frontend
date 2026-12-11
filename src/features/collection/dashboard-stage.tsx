@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Play, Settings, X } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Play, RotateCcw, Settings } from 'lucide-react';
 import { IconButton } from '@/design-system/icon-button';
 import { Button } from '@/design-system/button';
 import {
@@ -10,15 +10,20 @@ import {
   type RoundRead,
 } from '@/services/collection/index';
 import type { CreatorSession, CreatorSnapshot } from '@/services/creator-session/index';
-import { CollectionSetup } from './setup';
-import { initialStreamDefaults } from './stream-defaults';
+import { createOverlayOwner, overlayMessage } from '@/services/overlay/index';
+import { readStreamSettings, writeStreamSettings } from '@/services/stream-settings/index';
+import { LaunchSequence } from './launch-sequence';
+import { LiveFocus } from './live-focus';
+import { useOpenRound } from './use-open-round';
+import { initialStreamDefaults, parseStreamDefaults } from './stream-defaults';
 import { StreamSettingsDialog } from './stream-settings';
-import { CollectionRound } from './round';
 import { useCurrentCollection } from './current-query';
 import { reviewable } from './round-stage';
 import './collection.css';
 import './dashboard-stage.css';
+import './focus.css';
 
+/** setup = the launch sequence after Start; live = a round on screen until its ideas are ready. */
 export type DashboardStageState = 'idle' | 'setup' | 'live' | 'review';
 
 function StartCard({
@@ -70,14 +75,19 @@ function RoundStage({
   origin,
   review,
   onNew,
+  onClose,
+  onPicked,
   onState,
 }: {
   client: CollectionClient;
   snapshot: CreatorSnapshot;
   roundId: string;
   origin: string | undefined;
-  review: (roundId: string) => ReactNode;
+  review: (roundId: string, onPicked: () => void) => ReactNode;
   onNew: () => void;
+  /** Leave this round for the Start card; it is no longer offered to come back to. */
+  onClose: () => void;
+  onPicked: () => void;
   onState: (state: DashboardStageState) => void;
 }) {
   const key = snapshot.scope.key(['collection-round', roundId]);
@@ -91,38 +101,56 @@ function RoundStage({
   });
   const round = query.data?.round;
   const picking = round ? reviewable(round) : false;
-  const ended = round ? round.state === 'closed' || round.state === 'failed' : query.isError;
+  // Plays the "ideas are in" reveal only when this screen watched the round close.
+  const [watched, setWatched] = useState(false);
+  if (round && !picking && !watched) setWatched(true);
   useEffect(() => {
     onState(picking ? 'review' : 'live');
   }, [picking, onState]);
 
   return (
     <section
-      className={'dash-stage dash-round' + (picking ? ' is-review' : '')}
+      className={'dash-stage dash-round is-focus' + (picking ? ' is-review' : '')}
       aria-label={picking ? 'Pick a challenge' : 'Collection'}
     >
-      {ended ? (
-        <div className="dash-round__bar">
-          <span>
-            {picking ? 'Collection ended. Your viewers’ ideas are in.' : 'Round finished.'}
-          </span>
-          <Button tone="secondary" onClick={onNew}>
-            <ArrowLeft size={15} aria-hidden="true" />
-            Start a new collection
-          </Button>
-        </div>
-      ) : null}
       {picking ? (
-        review(roundId)
+        <div
+          key="pick"
+          className="focus stage-scene"
+          data-scene="pick"
+          data-intro={watched ? '' : undefined}
+        >
+          <div className="focus__bar">
+            <Button tone="quiet" onClick={onClose}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Skip this round
+            </Button>
+            <Button tone="secondary" onClick={onNew}>
+              <RotateCcw size={15} aria-hidden="true" />
+              New collection
+            </Button>
+          </div>
+          {review(roundId, onPicked)}
+          {watched ? (
+            <div className="scene-curtain" aria-hidden="true">
+              <span className="scene-curtain__ring" />
+              <span className="scene-curtain__ring" />
+              <strong>Your top ideas are in</strong>
+            </div>
+          ) : null}
+        </div>
       ) : (
-        <CollectionRound
-          key={roundId}
-          client={client}
-          snapshot={snapshot}
-          roundId={roundId}
-          origin={origin}
-          embedded
-        />
+        <div key="live" className="stage-scene" data-scene="live">
+          <LiveFocus
+            key={roundId}
+            client={client}
+            snapshot={snapshot}
+            roundId={roundId}
+            origin={origin}
+            onNew={onNew}
+            onClose={onClose}
+          />
+        </div>
       )}
     </section>
   );
@@ -145,26 +173,94 @@ export function DashboardStage({
   roundId: string | null;
   onRound: (roundId: string | null, replace?: boolean) => void;
   onState: (state: DashboardStageState) => void;
-  /** The idea review for a finished round, composed by the route. */
-  review: (roundId: string) => ReactNode;
+  /** The idea review for a finished round, composed by the route; call onPicked on accept. */
+  review: (roundId: string, onPicked: () => void) => ReactNode;
 }) {
   const client = useMemo(() => createCollectionClient(session), [session]);
   const current = useCurrentCollection(client, snapshot.scope);
   const [setup, setSetup] = useState(false);
-  const [defaults, setDefaults] = useState(initialStreamDefaults);
+  // Next-collection settings survive reloads, per creator.
+  const userId = snapshot.user?.id ?? null;
+  const [defaults, setDefaults] = useState(() =>
+    userId ? parseStreamDefaults(readStreamSettings(userId)) : initialStreamDefaults,
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Stream delay is the creator's account setting, shared with the overlay settings page.
+  const overlay = useMemo(() => createOverlayOwner(session), [session]);
+  const preferencesKey = snapshot.scope.key(['overlay-preferences']);
+  const preferences = useQuery({
+    queryKey: preferencesKey,
+    queryFn: ({ signal }) => overlay.preferences(signal),
+    enabled: settingsOpen,
+    retry: false,
+  });
+  const saveDelay = useMutation({
+    mutationFn: (seconds: number) => {
+      const current = preferences.data!;
+      return overlay.save({
+        streamDelaySeconds: seconds,
+        expectedVersion: current.version,
+        styles: current.styles,
+      });
+    },
+    retry: false,
+    networkMode: 'always',
+    onSuccess: (saved) => snapshot.scope.queryClient.setQueryData(preferencesKey, saved),
+    onError: () => {
+      void preferences.refetch();
+    },
+  });
   const checking = current.isPending || current.isFetching;
   const active = !checking && current.isSuccess ? current.data : null;
+  // The round started here and not picked from yet: the dashboard returns to it.
+  const [open, setOpen] = useOpenRound(userId);
+  // Shown at once after Start, before the URL catches up, so nothing flashes in between.
+  const [started, setStarted] = useState<string | null>(null);
 
-  // Pin a running round into the URL, so it stays on screen after it closes.
+  // Pin a running or unpicked round into the URL, so it stays on screen after it closes and a
+  // click on Dashboard brings the streamer back to it.
+  const resume = active ?? open;
   useEffect(() => {
-    if (!roundId && active) onRound(active, true);
-  }, [roundId, active, onRound]);
+    if (!roundId && resume) onRound(resume, true);
+  }, [roundId, resume, onRound]);
 
-  const shown = roundId ?? active;
+  const shown = roundId ?? started ?? resume;
+  const leaveRound = () => {
+    setOpen(null);
+    setStarted(null);
+    onRound(null);
+  };
   useEffect(() => {
     if (!shown) onState(setup ? 'setup' : 'idle');
   }, [shown, setup, onState]);
+
+  const settingsDialog = (
+    <StreamSettingsDialog
+      open={settingsOpen}
+      value={defaults}
+      delay={{
+        seconds: preferences.data ? (preferences.data.streamDelaySeconds ?? 0) : null,
+        loading: preferences.isPending && preferences.fetchStatus !== 'idle',
+      }}
+      saving={saveDelay.isPending}
+      error={saveDelay.error ? overlayMessage(saveDelay.error) : null}
+      onDismiss={() => {
+        saveDelay.reset();
+        setSettingsOpen(false);
+      }}
+      onSave={(next, delaySeconds) => {
+        const close = () => {
+          setDefaults(next);
+          if (userId) writeStreamSettings(userId, next);
+          saveDelay.reset();
+          setSettingsOpen(false);
+        };
+        if (delaySeconds === null || delaySeconds === (preferences.data?.streamDelaySeconds ?? 0))
+          return close();
+        saveDelay.mutate(delaySeconds, { onSuccess: close });
+      }}
+    />
+  );
 
   if (shown)
     return (
@@ -179,34 +275,36 @@ export function DashboardStage({
         onNew={() => {
           void current.refetch();
           setSetup(true);
-          onRound(null);
+          leaveRound();
         }}
+        onClose={leaveRound}
+        onPicked={() => setOpen(null)}
       />
     );
 
   if (setup)
     return (
-      <section className="dash-stage dash-setup-stage" aria-labelledby="dash-setup-title">
-        <header className="dash-stage__head dash-setup-stage__head">
-          <h2 id="dash-setup-title">New collection</h2>
-          <IconButton label="Cancel" onClick={() => setSetup(false)}>
-            <X size={16} aria-hidden="true" />
-          </IconButton>
-        </header>
-        <CollectionSetup
-          client={client}
-          snapshot={snapshot}
-          embedded
-          defaults={defaults}
-          startAllowed={current.isSuccess && !current.isFetching && current.data === null}
-          onActiveConflict={() => {
-            void current.refetch();
-          }}
-          onStarted={(id) => {
-            setSetup(false);
-            onRound(id);
-          }}
-        />
+      <section className="dash-stage dash-round is-focus" aria-label="Starting collection">
+        <div className="focus stage-scene" data-scene="setup">
+          <LaunchSequence
+            client={client}
+            snapshot={snapshot}
+            defaults={defaults}
+            startAllowed={current.isSuccess && !current.isFetching && current.data === null}
+            onCancel={() => setSetup(false)}
+            onEditSettings={() => setSettingsOpen(true)}
+            onActiveConflict={() => {
+              void current.refetch();
+            }}
+            onStarted={(id) => {
+              setOpen(id);
+              setStarted(id);
+              setSetup(false);
+              onRound(id);
+            }}
+          />
+        </div>
+        {settingsDialog}
       </section>
     );
 
@@ -221,15 +319,7 @@ export function DashboardStage({
         }}
         onSettings={() => setSettingsOpen(true)}
       />
-      <StreamSettingsDialog
-        open={settingsOpen}
-        value={defaults}
-        onDismiss={() => setSettingsOpen(false)}
-        onSave={(next) => {
-          setDefaults(next);
-          setSettingsOpen(false);
-        }}
-      />
+      {settingsDialog}
     </>
   );
 }

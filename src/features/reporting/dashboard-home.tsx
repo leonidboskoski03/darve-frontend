@@ -283,41 +283,42 @@ export function DashboardHome({
       : phaseLabel[phase];
   const tone = live_ || phase !== 'collect' ? 'live' : missing ? 'warn' : allReady ? 'ok' : 'idle';
 
+  // Starting or running a collection takes the whole screen; everything else steps aside.
+  // Hidden parts render null in place, so the stage keeps its spot and its state.
+  const focus = stageState === 'setup' || stageState === 'live' || stageState === 'review';
   return (
-    <div className="dash-home" data-phase={phase}>
-      <header className="dash-hero">
-        <div>
-          <h1>{name ? `Welcome back, ${name}.` : 'Dashboard'}</h1>
-          <p>
-            {live_
-              ? 'Chat is sending ideas now. Darve ranks them when the timer ends.'
-              : stageState === 'setup'
-                ? 'Pick your live stream and how long chat can send ideas.'
-                : intro[phase]}
-          </p>
-        </div>
-        <span className="dash-hero__status" data-tone={tone}>
-          <span aria-hidden="true" />
-          {status}
-        </span>
-      </header>
+    <div className="dash-home" data-phase={phase} data-focus={focus || undefined}>
+      {focus ? null : (
+        <header className="dash-hero">
+          <div>
+            <h1>{name ? `Welcome back, ${name}.` : 'Dashboard'}</h1>
+            <p>{intro[phase]}</p>
+          </div>
+          <span className="dash-hero__status" data-tone={tone}>
+            <span aria-hidden="true" />
+            {status}
+          </span>
+        </header>
+      )}
 
-      <LiveChallenges
-        client={client}
-        scope={scope}
-        challenges={live}
-        serverTime={serverTime}
-        checking={query.isRefetching}
-        error={query.error}
-        onCheck={() => {
-          void scope.queryClient.resetQueries({
-            queryKey: scope.key(['challenge-history', true]),
-            exact: true,
-          });
-        }}
-      />
+      {focus ? null : (
+        <LiveChallenges
+          client={client}
+          scope={scope}
+          challenges={live}
+          serverTime={serverTime}
+          checking={query.isRefetching}
+          error={query.error}
+          onCheck={() => {
+            void scope.queryClient.resetQueries({
+              queryKey: scope.key(['challenge-history', true]),
+              exact: true,
+            });
+          }}
+        />
+      )}
 
-      {phase === 'done' && completed ? (
+      {!focus && phase === 'done' && completed ? (
         <CompletedChallenge
           challenge={completed}
           onHide={() => {
@@ -333,65 +334,69 @@ export function DashboardHome({
             {stageState === 'idle' ? <span className="dash-launch__fx" aria-hidden="true" /> : null}
             {stage}
           </div>
-          <Snapshot client={client} scope={scope} />
-          <RecentActivity
-            client={client}
-            scope={scope}
-            challenges={items}
-            serverTime={serverTime}
-          />
+          {focus ? null : <Snapshot client={client} scope={scope} />}
+          {focus ? null : (
+            <RecentActivity
+              client={client}
+              scope={scope}
+              challenges={items}
+              serverTime={serverTime}
+            />
+          )}
         </div>
-        <aside className="dash-home__side" aria-label="Stream tools">
-          <section className="dash-card dash-ready" aria-labelledby="dash-ready-title">
-            <header className="dash-card__head">
-              <h2 id="dash-ready-title">Stream readiness</h2>
-              <span className="dash-ready__count" data-done={allReady || undefined}>
-                {readyCount}/{readinessCount}
-              </span>
-            </header>
-            <div
-              className="dash-ready__bar"
-              role="progressbar"
-              aria-label="Setup steps ready"
-              aria-valuemin={0}
-              aria-valuemax={readinessCount}
-              aria-valuenow={readyCount}
-              data-done={allReady || undefined}
-            >
-              <span style={{ width: `${(readyCount / readinessCount) * 100}%` }} />
-            </div>
-            <ul className="dash-ready__list">{readiness(report)}</ul>
-            <p className="dash-ready__foot" data-done={allReady || undefined}>
-              {allReady
-                ? 'Your stream setup is ready.'
-                : missing
-                  ? 'Finish the remaining setup steps.'
-                  : 'Checking your setup…'}
-              <NavigationLink to="/integrations">
-                Manage connections
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </NavigationLink>
-            </p>
-          </section>
-          {obs}
-          <section className="dash-card dash-help" aria-labelledby="dash-help-title">
-            <h2 id="dash-help-title">
-              <Headset size={16} aria-hidden="true" />
-              Need help?
-            </h2>
-            <p>Questions about a stream, a payment or your overlay? We’ll help you out.</p>
-            <p className="dash-help__links">
-              <NavigationLink to="/support">
-                Creator support
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </NavigationLink>
-              <NavigationLink to="/onboarding">
-                Setup guide
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </NavigationLink>
-            </p>
-          </section>
-        </aside>
+        {focus ? null : (
+          <aside className="dash-home__side" aria-label="Stream tools">
+            <section className="dash-card dash-ready" aria-labelledby="dash-ready-title">
+              <header className="dash-card__head">
+                <h2 id="dash-ready-title">Stream readiness</h2>
+                <span className="dash-ready__count" data-done={allReady || undefined}>
+                  {readyCount}/{readinessCount}
+                </span>
+              </header>
+              <div
+                className="dash-ready__bar"
+                role="progressbar"
+                aria-label="Setup steps ready"
+                aria-valuemin={0}
+                aria-valuemax={readinessCount}
+                aria-valuenow={readyCount}
+                data-done={allReady || undefined}
+              >
+                <span style={{ width: `${(readyCount / readinessCount) * 100}%` }} />
+              </div>
+              <ul className="dash-ready__list">{readiness(report)}</ul>
+              <p className="dash-ready__foot" data-done={allReady || undefined}>
+                {allReady
+                  ? 'Your stream setup is ready.'
+                  : missing
+                    ? 'Finish the remaining setup steps.'
+                    : 'Checking your setup…'}
+                <NavigationLink to="/integrations">
+                  Manage connections
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </NavigationLink>
+              </p>
+            </section>
+            {obs}
+            <section className="dash-card dash-help" aria-labelledby="dash-help-title">
+              <h2 id="dash-help-title">
+                <Headset size={16} aria-hidden="true" />
+                Need help?
+              </h2>
+              <p>Questions about a stream, a payment or your overlay? We’ll help you out.</p>
+              <p className="dash-help__links">
+                <NavigationLink to="/support">
+                  Creator support
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </NavigationLink>
+                <NavigationLink to="/onboarding">
+                  Setup guide
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </NavigationLink>
+              </p>
+            </section>
+          </aside>
+        )}
       </div>
     </div>
   );

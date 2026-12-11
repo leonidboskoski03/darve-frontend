@@ -45,6 +45,10 @@ export function StartSettings({
   defaults?: StreamDefaults;
 }) {
   const { now } = useDisplayClock();
+  // The saved Stream settings length joins the usual chips when it is not one of them.
+  const lengthChoices = [...new Set<number>([...durations, defaults?.duration ?? 30])].sort(
+    (a, b) => a - b,
+  );
   const [broadcastId, setBroadcastId] = useState('');
   const [duration, setDuration] = useState<number>(defaults?.duration ?? 30);
   const [context, setContext] = useState(defaults?.context ?? '');
@@ -243,7 +247,7 @@ export function StartSettings({
             Duration
           </span>
           <div className="cs-chips" role="radiogroup" aria-labelledby="duration-title">
-            {durations.map((value) => (
+            {lengthChoices.map((value) => (
               <label key={value} className="cs-chip">
                 <input
                   type="radio"

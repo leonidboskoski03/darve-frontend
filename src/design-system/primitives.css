@@ -572,6 +572,10 @@
 }
 
 /* ── Dialog ────────────────────────────────────────────────────────────── */
+/* Keep the scrollbar space while a dialog locks scrolling, so the page does not jump sideways. */
+html {
+  scrollbar-gutter: stable;
+}
 html:has(.ds-dialog[open]) {
   overflow: hidden;
 }

@@ -185,9 +185,9 @@ try {
   async function acceptIdea() {
     await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
     await page.getByLabel('Funding goal', { exact: true }).fill('25.50');
-    await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-    await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+    await page.getByLabel('Funding time', { exact: true }).fill('10');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Accepted challenge', exact: true }),
     ).toBeVisible();
@@ -227,11 +227,11 @@ try {
   async function acceptDenied() {
     await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
     await page.getByLabel('Funding goal', { exact: true }).fill('25.50');
-    await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-    await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+    await page.getByLabel('Funding time', { exact: true }).fill('10');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('A ready receiving account is required');
-    await page.getByRole('button', { name: 'Back to review', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     assert.deepEqual(await api.reviewFixture.counts(creator.userId), {
       challenges: 1,
       receipts: 1,

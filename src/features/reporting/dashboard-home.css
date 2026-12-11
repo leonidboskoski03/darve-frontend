@@ -994,6 +994,7 @@
    Copy | stream settings + Start collection, over a slow light field. */
 .dash-launch[data-idle] {
   position: relative;
+  z-index: 2; /* tooltips from its buttons paint above the next card */
   isolation: isolate;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -1004,16 +1005,23 @@
   column-gap: var(--space-4);
   min-height: 7rem;
   padding: 1rem 1.5rem;
-  overflow: hidden;
-  border: 0;
+  border: 1.5px solid color-mix(in srgb, var(--color-brand) 65%, var(--color-border));
   border-radius: 1.1rem;
   background: var(--color-surface);
 }
+/* The light field is clipped to the card on its own, so tooltips can overflow the card. */
 .dash-launch__fx {
   position: absolute;
-  inset: -30%;
+  inset: 0;
   z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
+}
+.dash-launch__fx::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
   background:
     radial-gradient(
       28% 34% at 22% 30%,
@@ -1102,7 +1110,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-launch__fx {
+  .dash-launch__fx::before {
     animation: none;
   }
+}
+
+/* Collection focus: the stage takes the whole content area. */
+.dash-home[data-focus] .dash-home__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dash-home[data-focus] .dash-home__stage {
+  grid-template-rows: minmax(0, 1fr);
 }

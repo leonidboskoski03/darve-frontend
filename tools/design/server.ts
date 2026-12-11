@@ -8,6 +8,7 @@ import {
   connectionFixture,
   discoveryFixture,
   ids,
+  roundFixture,
   syntheticSession,
 } from '../../src/services/collection/fixture.test-helper';
 import { contributionIds } from '../../src/services/contributions/fixture.test-helper';
@@ -43,7 +44,9 @@ import {
   publicChallenge,
   receipt,
   review,
+  PREVIEW_PREPARE_MS,
   round,
+  timedRound,
   streamer,
   time,
   titles,
@@ -155,6 +158,14 @@ function createScenario(mode: DesignState) {
     ),
     loggedOut: false,
     activeRound: null as 'collecting' | 'closed' | null,
+    // Set by Start in the preview: drives preparing → collecting → closed on later reads.
+    offlineSince: null as number | null,
+    startedRound: null as null | {
+      at: number;
+      duration: number;
+      pin: boolean;
+      context: string | null;
+    },
     ideas: showsCollectedIdeas(mode) ? review() : emptyReview(),
     liveChallenge: liveChallenge(mode),
     completedChallenges: [] as ReturnType<typeof reportingChallenge>[],
@@ -368,8 +379,19 @@ export function designPreview(origin: string): Plugin {
       }
       return reply(c.ConnectionsResponseSchema, page(accounts));
     }
-    if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET')
+    if (path === '/api/connections/' + ids.connection + '/broadcasts' && method === 'GET') {
+      // "Offline, then goes live": the first 12 s after the first look report no live stream.
+      if (mode === 'dashboardGoLive') {
+        preview.offlineSince ??= Date.now();
+        if (Date.now() - preview.offlineSince < 12_000) {
+          const offline = discoveryFixture();
+          offline.data.items = [];
+          offline.data.discovery.state = 'offline';
+          return send(c.BroadcastsResponseSchema, offline);
+        }
+      }
       return send(c.BroadcastsResponseSchema, discoveryFixture());
+    }
 
     const payoutMatch =
       /^\/api\/payment-accounts\/(stripe|paypal)(?:\/(refresh|reconcile|onboarding|oauth\/start))?$/.exec(
@@ -435,6 +457,30 @@ export function designPreview(origin: string): Plugin {
     }
 
     const roundPath = '/api/rounds/' + ids.round;
+    // The started preview round, until its window ends; then the usual closed fixture.
+    const liveRound = () => {
+      const started = preview.startedRound;
+      if (!started) return null;
+      const now = Date.now();
+      const closesAt = started.at + PREVIEW_PREPARE_MS + started.duration * 1000;
+      // After the window: 8 s of ranking, then the ranked result.
+      if (now >= closesAt + 8000) {
+        preview.startedRound = null;
+        preview.activeRound = 'closed';
+        return null;
+      }
+      if (now >= closesAt) {
+        const ranking = round('closed', started.duration);
+        return {
+          ...ranking,
+          data: {
+            ...ranking.data,
+            analysis: { ...ranking.data.analysis, state: 'running', resultVersion: null },
+          },
+        };
+      }
+      return timedRound(started.at, started.duration, now, started);
+    };
     if (['/api/rounds/current', '/api/rounds/start-result'].includes(path) && method === 'GET')
       return reply(
         c.RoundRecoveryResponseSchema,
@@ -444,16 +490,24 @@ export function designPreview(origin: string): Plugin {
     if (path === '/api/rounds' && method === 'POST') {
       const input = c.StartRoundInputSchema.parse(await readBody(request));
       preview.activeRound = 'collecting';
-      return send(
-        c.RoundResponseSchema,
-        round(preview.activeRound, input.collectionDurationSeconds),
-        202,
-      );
+      preview.startedRound = {
+        at: Date.now(),
+        duration: input.collectionDurationSeconds,
+        pin: input.announcementPinMode === 'replace_existing',
+        context: input.streamerContext ?? null,
+      };
+      return send(c.RoundResponseSchema, liveRound()!, 202);
     }
     if (path === roundPath && method === 'GET')
-      return send(c.RoundResponseSchema, round(preview.activeRound ?? 'closed'));
+      return send(c.RoundResponseSchema, liveRound() ?? round(preview.activeRound ?? 'closed'));
     if (path === roundPath + '/collection/stop' && method === 'POST') {
       c.StopRoundInputSchema.parse(await readBody(request));
+      const started = preview.startedRound;
+      preview.startedRound = null;
+      if (started && Date.now() < started.at + PREVIEW_PREPARE_MS) {
+        preview.activeRound = null;
+        return send(c.RoundResponseSchema, roundFixture('failed', Date.now()), 202);
+      }
       preview.activeRound = 'closed';
       return send(c.RoundResponseSchema, round(preview.activeRound, 60, true), 202);
     }

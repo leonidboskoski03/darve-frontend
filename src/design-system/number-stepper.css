@@ -1,0 +1,99 @@
+.ds-stepper {
+  display: inline-grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
+  align-items: stretch;
+  width: 100%;
+  min-height: 2.75rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-raised, var(--color-surface));
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+.ds-stepper:hover:not([data-disabled]) {
+  border-color: var(--color-border-strong);
+}
+.ds-stepper:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent);
+}
+.ds-stepper[data-invalid] {
+  border-color: var(--color-danger, #f87171);
+}
+.ds-stepper[data-disabled] {
+  opacity: 0.55;
+}
+.ds-stepper__button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+.ds-stepper__button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text);
+}
+.ds-stepper__button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--color-brand) 18%, transparent);
+}
+.ds-stepper__button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+.ds-stepper__button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ds-stepper__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding-inline: 0.25rem;
+  border-inline: 1px solid var(--color-border);
+  cursor: text;
+}
+.ds-stepper__input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* The stepper frame shows focus; the inner field draws no box of its own. */
+.ds-stepper__input:focus,
+.ds-stepper__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.ds-stepper__input::selection {
+  background: color-mix(in srgb, var(--color-brand) 45%, transparent);
+}
+.ds-stepper__unit {
+  display: flex;
+  align-items: center;
+  height: 1rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-stepper,
+  .ds-stepper__button {
+    transition: none;
+  }
+}

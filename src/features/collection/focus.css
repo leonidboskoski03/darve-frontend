@@ -1,0 +1,1008 @@
+/* Full-screen collection on the dashboard: launch steps, live countdown, ranking. */
+
+.dash-round.is-focus {
+  display: flex;
+  min-height: calc(100dvh - var(--focus-offset, 5.75rem));
+  padding: 0;
+  /* clip, not hidden: the pick bar stays sticky to the window. */
+  overflow: clip;
+  isolation: isolate;
+  position: relative;
+}
+/* Slow brand light behind everything, so the screen never looks frozen. */
+.dash-round.is-focus::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 35% at 30% 30%, rgb(160 0 112 / 22%), transparent 70%),
+    radial-gradient(35% 30% at 75% 70%, rgb(255 79 184 / 12%), transparent 70%);
+  animation: focus-drift 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes focus-drift {
+  to {
+    transform: translate3d(6%, -4%, 0) rotate(8deg);
+  }
+}
+
+.focus {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(1.1rem, 2.5vw, 2rem);
+  animation: focus-enter 420ms var(--ease-out) both;
+}
+@keyframes focus-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.focus__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.focus__title {
+  display: grid;
+  gap: 0.35rem;
+}
+.focus__title h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  letter-spacing: -0.01em;
+}
+.focus__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding-top: var(--space-5);
+}
+
+/* LIVE badge: red pulse only while collecting. */
+.focus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  justify-self: start;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.focus-badge > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+.focus-badge[data-state='collecting'] {
+  border-color: rgb(255 77 109 / 45%);
+  color: #ff8fa3;
+  background: rgb(255 77 109 / 10%);
+}
+.focus-badge[data-state='collecting'] > span {
+  background: #ff4d6d;
+  animation: focus-live 1.4s ease-out infinite;
+}
+@keyframes focus-live {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 77 109 / 60%);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgb(255 77 109 / 0%);
+  }
+}
+
+/* ── Launch steps ─────────────────────────────────────────────────────── */
+.launch {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(100%, 34rem);
+  margin: auto;
+  text-align: center;
+}
+.launch__beacon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin-bottom: var(--space-2);
+}
+.launch__wave {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-brand-text);
+  border-radius: 50%;
+  opacity: 0;
+  animation: launch-wave 2.4s ease-out infinite;
+}
+.launch__wave:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.launch__wave:nth-child(3) {
+  animation-delay: 1.6s;
+}
+@keyframes launch-wave {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+.launch__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ff4fb8, var(--color-brand));
+  box-shadow: 0 0 40px rgb(160 0 112 / 55%);
+  animation: launch-breathe 2.4s ease-in-out infinite;
+}
+.launch__core svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.launch__core circle {
+  fill: #fff;
+  stroke: none;
+}
+@keyframes launch-breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+.launch[data-blocked] .launch__wave {
+  animation-play-state: paused;
+  opacity: 0;
+}
+.launch[data-blocked] .launch__core {
+  animation: none;
+  background: var(--color-warning-surface);
+  box-shadow: none;
+}
+.launch[data-blocked] .launch__core svg {
+  stroke: var(--color-warning);
+}
+.launch[data-blocked] .launch__core circle {
+  fill: var(--color-warning);
+}
+.launch__title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.8vw, 1.8rem);
+}
+.launch__lead {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+.launch__progress {
+  width: 100%;
+  height: 4px;
+  margin-block: var(--space-2);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-raised);
+}
+.launch__progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-brand), #ff4fb8);
+  transition: width 600ms var(--ease-out);
+}
+.launch__steps {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.launch-step {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  transition:
+    background 300ms var(--ease-out),
+    border-color 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+.launch-step[data-state='pending'] {
+  opacity: 0.45;
+}
+.launch-step[data-state='active'],
+.launch-step[data-state='waiting'] {
+  border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-brand) 9%, var(--color-raised));
+}
+.launch-step[data-state='blocked'] {
+  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  background: var(--color-warning-surface);
+}
+.launch-step__icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+  color: var(--color-muted);
+}
+.launch-step[data-state='done'] .launch-step__icon {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #0d1a12;
+  animation: launch-pop 380ms var(--ease-out);
+}
+@keyframes launch-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+.launch-step[data-state='active'] .launch-step__icon,
+.launch-step[data-state='waiting'] .launch-step__icon {
+  border-color: var(--color-brand-text);
+}
+.launch-step[data-state='active'] .launch-step__dot,
+.launch-step[data-state='waiting'] .launch-step__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-brand-text);
+}
+.launch-step[data-state='blocked'] .launch-step__icon {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+.launch-step__body {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+.launch-step__label {
+  font-weight: 600;
+}
+.launch-step__detail {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  animation: launch-fade 300ms var(--ease-out);
+}
+@keyframes launch-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.launch-step__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+.launch-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.launch-choice > button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+.launch-choice > button:hover {
+  border-color: var(--color-brand-text);
+}
+.launch-live {
+  color: #ff8fa3;
+  font-weight: 700;
+}
+
+/* ── Live: timer + incoming ideas ─────────────────────────────────────── */
+/* One column: the timer block centred on top, the incoming ideas underneath. */
+.focus__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.4vw, 1.75rem);
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  animation: focus-enter 500ms var(--ease-out) both;
+}
+.focus__clock {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.focus__dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, min(17rem, 32vh)) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.75rem, 3vw, 2.5rem);
+  width: 100%;
+}
+.focus__dial > .focus-stat {
+  justify-self: center;
+  width: min(100%, 10rem);
+}
+.focus__dial-gap {
+  min-height: 4rem;
+}
+.focus-ring {
+  position: relative;
+  width: min(100%, 17rem);
+  aspect-ratio: 1;
+}
+.focus-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.focus-ring__track {
+  fill: none;
+  stroke: var(--color-raised);
+  stroke-width: 9;
+}
+.focus-ring__value {
+  fill: none;
+  stroke: url(#focus-ring-gradient);
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.focus-ring__label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.1rem;
+}
+.focus-ring__label strong {
+  font-size: clamp(3.2rem, 7vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: focus-tick 400ms var(--ease-out);
+}
+.focus-ring__label span {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@keyframes focus-tick {
+  from {
+    opacity: 0.4;
+    transform: scale(1.12);
+  }
+}
+.focus-ring[data-ending] .focus-ring__label strong {
+  color: #ff8fa3;
+}
+.focus-ring[data-ending] .focus-ring__value {
+  animation: focus-ending 1s ease-in-out infinite;
+}
+@keyframes focus-ending {
+  50% {
+    opacity: 0.55;
+  }
+}
+.focus__caption {
+  margin: 0;
+  color: var(--color-muted);
+}
+.focus__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: min(100%, 19rem);
+}
+.focus-stat {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.8rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--color-raised) 80%, transparent);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.focus-stat__value {
+  color: var(--color-text);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  transition: color 300ms var(--ease-out);
+}
+.focus-stat__value[data-bump] {
+  color: #ff8fa3;
+  animation: focus-bump 500ms var(--ease-out);
+}
+@keyframes focus-bump {
+  40% {
+    transform: scale(1.18);
+  }
+}
+.focus__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.focus__chips span {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+.focus-note {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--font-size-small);
+}
+
+/* Ideas panel inside the focus screen. */
+/* Fixed-size box: the page never jumps as ideas arrive; the list scrolls inside it. */
+.focus .collection-ideas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: 0;
+  padding: 1rem 0.5rem 0.75rem 1.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+  height: clamp(15rem, 34vh, 24rem);
+  overflow: hidden;
+}
+.focus .collection-ideas__heading {
+  padding-right: 0.7rem;
+}
+.focus .collection-ideas__list,
+.focus .idea-slots {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.7rem;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-brand-text) 55%, transparent) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+}
+.focus .collection-ideas__list::-webkit-scrollbar,
+.focus .idea-slots::-webkit-scrollbar {
+  width: 8px;
+}
+.focus .collection-ideas__list::-webkit-scrollbar-track,
+.focus .idea-slots::-webkit-scrollbar-track {
+  margin-block: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-raised);
+}
+.focus .collection-ideas__list::-webkit-scrollbar-thumb,
+.focus .idea-slots::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(#ff4fb8, var(--color-brand));
+}
+.focus .collection-ideas__heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.focus .collection-idea {
+  animation: focus-idea 450ms var(--ease-out) both;
+}
+@keyframes focus-idea {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.focus-message {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin: auto;
+  max-width: 30rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+.focus-message h2 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* "You're live" moment when the server confirms collecting. */
+.focus-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  gap: 0.3rem;
+  text-align: center;
+  background: radial-gradient(circle, rgb(160 0 112 / 55%), rgb(10 11 13 / 85%) 70%);
+  animation: focus-burst 1.6s var(--ease-out) forwards;
+  pointer-events: none;
+}
+.focus-burst span {
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: focus-burst-text 1.6s var(--ease-out) forwards;
+}
+.focus-burst small {
+  color: var(--color-muted);
+  font-size: 1rem;
+}
+@keyframes focus-burst {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes focus-burst-text {
+  0% {
+    transform: scale(0.7);
+  }
+  25% {
+    transform: scale(1.05);
+  }
+  40%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Corner controls: Back top-left, settings gear top-right. */
+.focus__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(clamp(1.1rem, 2.5vw, 2rem) * -0.5) calc(clamp(1.1rem, 2.5vw, 2rem) * -0.5) 0;
+}
+
+/* Moving dots after a sentence: fixed width, so nothing around them shifts. */
+.working-dots {
+  display: inline-flex;
+  width: 1.1em;
+}
+.working-dots > span {
+  animation: working-dot 1.2s ease-in-out infinite;
+}
+.working-dots > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.working-dots > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes working-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* Empty ideas panel: soft slots with a light sweep. */
+.idea-slots {
+  display: grid;
+  gap: var(--space-2);
+}
+.idea-slot {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  height: 3.25rem;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-medium);
+  position: relative;
+  overflow: hidden;
+  opacity: calc(1 - var(--i) * 0.25);
+}
+.idea-slot > span {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-raised);
+}
+.idea-slot > span:first-child {
+  width: 1rem;
+}
+.idea-slot > span:last-child {
+  width: calc(80% - var(--i) * 15%);
+}
+.idea-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 79 184 / 10%) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: idea-sweep 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.25s);
+}
+@keyframes idea-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.idea-slots__note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* While ranking, real preview ideas get a scanning light, one after another. */
+.focus__grid[data-phase='ranking'] .collection-idea {
+  position: relative;
+  overflow: hidden;
+}
+.focus__grid[data-phase='ranking'] .collection-idea::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 79 184 / 14%) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: idea-sweep 2.4s ease-in-out infinite;
+}
+.focus__grid[data-phase='ranking'] li:nth-child(2) .collection-idea::after {
+  animation-delay: 0.3s;
+}
+.focus__grid[data-phase='ranking'] li:nth-child(3) .collection-idea::after {
+  animation-delay: 0.6s;
+}
+.focus__grid[data-phase='ranking'] li:nth-child(4) .collection-idea::after {
+  animation-delay: 0.9s;
+}
+.focus__grid[data-phase='ranking'] li:nth-child(n + 5) .collection-idea::after {
+  animation-delay: 1.2s;
+}
+
+/* Ranking scene: ideas orbit a glowing core and get pulled in. */
+.rank-scene {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+.rank-scene__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 17rem);
+  aspect-ratio: 1;
+}
+.rank-scene__halo {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 79 184 / 30%), transparent 65%);
+  animation: rank-halo 2.6s ease-in-out infinite;
+}
+@keyframes rank-halo {
+  50% {
+    transform: scale(1.15);
+    opacity: 0.6;
+  }
+}
+.rank-scene__orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--color-brand-text) 35%, transparent);
+  border-radius: 50%;
+  animation: rank-orbit 9s linear infinite;
+}
+@keyframes rank-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rank-scene__chip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: -0.55rem 0 0 -0.55rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-raised),
+    color-mix(in srgb, var(--color-brand) 55%, var(--color-raised))
+  );
+  border: 1px solid color-mix(in srgb, var(--color-brand-text) 40%, var(--color-border));
+  transform: rotate(calc(var(--i) * 60deg)) translateX(7.2rem) rotate(calc(var(--i) * -60deg));
+  animation: rank-pull 3s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.5s);
+}
+@keyframes rank-pull {
+  0%,
+  100% {
+    transform: rotate(calc(var(--i) * 60deg)) translateX(7.2rem) rotate(calc(var(--i) * -60deg));
+    opacity: 1;
+  }
+  45% {
+    transform: rotate(calc(var(--i) * 60deg + 40deg)) translateX(2.2rem)
+      rotate(calc(var(--i) * -60deg - 40deg)) scale(0.6);
+    opacity: 0.2;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+.rank-scene__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(140deg, #ff4fb8, var(--color-brand));
+  box-shadow: 0 0 46px rgb(160 0 112 / 60%);
+  animation: launch-breathe 1.6s ease-in-out infinite;
+}
+.rank-scene__core svg {
+  animation: rank-spark 3s ease-in-out infinite;
+}
+@keyframes rank-spark {
+  50% {
+    transform: rotate(20deg) scale(1.1);
+  }
+}
+.rank-scene__caption {
+  margin: 0;
+  min-height: 1.5rem;
+}
+/* Five lines stacked in one spot, each visible for its slice of a 12.5 s loop. */
+.rank-scene__lines {
+  display: grid;
+}
+.rank-scene__lines > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  font-weight: 600;
+  animation: rank-line 12.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 2.5s);
+}
+@keyframes rank-line {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  4%,
+  17% {
+    opacity: 1;
+    transform: none;
+  }
+  21%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 700px) {
+  .focus__dial {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .focus__dial > :not(.focus-stat) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 15rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-round.is-focus::before,
+  .focus,
+  .focus__grid,
+  .launch__wave,
+  .launch__core,
+  .launch-step__icon,
+  .launch-step__dot,
+  .launch-step__detail,
+  .focus-ring__label strong,
+  .focus-ring__value,
+  .focus-stat__value,
+  .focus .collection-idea,
+  .focus-badge > span,
+  .focus-burst,
+  .focus-burst span,
+  .working-dots > span,
+  .idea-slot::after,
+  .focus__grid[data-phase='ranking'] .collection-idea::after,
+  .rank-scene__halo,
+  .rank-scene__orbit,
+  .rank-scene__chip,
+  .rank-scene__core,
+  .rank-scene__core svg {
+    animation: none !important;
+    transition: none !important;
+  }
+  .launch__wave {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Without motion the caption shows its first line only. */
+  .rank-scene__lines > span:first-child {
+    opacity: 1;
+  }
+}
+
+.focus-actions,
+.dash-round__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* ── Scene changes: launch → live → pick ──────────────────────────────── */
+.stage-scene {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.stage-scene[data-scene='live'] {
+  animation: scene-fade 450ms var(--ease-out) both;
+}
+.stage-scene[data-scene='live'] > .focus {
+  animation: none;
+}
+.stage-scene[data-scene='pick'] {
+  animation: scene-pick 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes scene-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scene-pick {
+  from {
+    opacity: 0;
+    clip-path: circle(0% at 50% 40%);
+  }
+  to {
+    opacity: 1;
+    clip-path: circle(150% at 50% 40%);
+  }
+}
+/* "Your top ideas are in": a short title card over the pick screen, then it lifts away. */
+.scene-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, rgb(160 0 112 / 70%), rgb(10 11 13 / 96%) 65%);
+  pointer-events: none;
+  animation: scene-curtain 1.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.scene-curtain strong {
+  grid-area: 1 / 1;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  animation: focus-burst-text 1.9s var(--ease-out) forwards;
+}
+.scene-curtain__ring {
+  grid-area: 1 / 1;
+  width: 12rem;
+  height: 12rem;
+  border: 2px solid rgb(255 79 184 / 70%);
+  border-radius: 50%;
+  animation: scene-ring 1.4s var(--ease-out) forwards;
+}
+.scene-curtain__ring + .scene-curtain__ring {
+  animation-delay: 0.25s;
+}
+@keyframes scene-curtain {
+  0%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4%);
+    visibility: hidden;
+  }
+}
+@keyframes scene-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+/* "You're live": rings ripple out from the centre while the title pops. */
+.focus-burst__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10rem;
+  height: 10rem;
+  margin: -5rem 0 0 -5rem;
+  border: 2px solid rgb(255 79 184 / 75%);
+  border-radius: 50%;
+  animation: scene-ring 1.3s var(--ease-out) both;
+}
+.focus-burst__ring:nth-of-type(2) {
+  animation-delay: 0.2s;
+}
+.focus-burst__ring:nth-of-type(3) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-scene,
+  .scene-curtain strong,
+  .scene-curtain__ring,
+  .focus-burst__ring {
+    animation: none !important;
+  }
+  .scene-curtain {
+    animation-duration: 1ms !important;
+  }
+}

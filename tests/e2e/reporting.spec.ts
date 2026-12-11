@@ -339,14 +339,18 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
   state.second.terms.text = 'Hidden source text';
   state.second.terms.goal.currency = 'USD';
   await page.goto(fixture('dashboard', '&displayId=' + ids.other));
-  // The running round opens in place on the dashboard and is pinned to the URL.
+  // The running round opens full screen on the dashboard and is pinned to the URL; the other
+  // dashboard cards step aside until it ends.
   const collection = page.getByRole('region', { name: 'Collection', exact: true });
   const live = page.getByRole('region', { name: /^Live challenge/ });
   const obs = page.getByRole('region', { name: 'Stream overlay' });
-  await expect(
-    collection.getByRole('heading', { name: 'Preparing your collection' }),
-  ).toBeVisible();
+  await expect(collection.getByRole('heading', { name: 'Connecting to your chat' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp('round=' + ids.round));
+  await expect(page.getByRole('region', { name: 'Stream readiness' })).toHaveCount(0);
+  await expect(live).toHaveCount(0);
+  // Without a running round, the cards come back.
+  state.activeRound = false;
+  await page.goto(fixture('dashboard', '&displayId=' + ids.other));
   await expect(page.getByRole('region', { name: 'Stream readiness' })).toBeVisible();
   // Every open window keeps its own card, currency and restriction.
   await expect(live.getByRole('article')).toHaveCount(2);
@@ -361,7 +365,6 @@ test('synthetic operational home keeps round, overlapping windows and explicit O
     page.getByRole('region', { name: 'Stream readiness' }).getByText('Payments', { exact: true }),
   ).toBeVisible();
   await expect(page).not.toHaveURL(/displayId=/);
-  await expect(page).toHaveURL(new RegExp('round=' + ids.round));
   await expect(obs.getByRole('link', { name: 'Open displayed challenge' })).toBeVisible();
   state.windowsClosed = true;
   state.displayUnavailable = true;

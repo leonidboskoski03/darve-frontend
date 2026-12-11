@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { TriangleAlert } from 'lucide-react';
 import { Button } from '@/design-system/button';
+import { Checkbox } from '@/design-system/checkbox';
 import { Dialog } from '@/design-system/dialog';
-import { consumerMoney } from '@/services/contracts/index';
+import { moneyDisplay } from '@/design-system/money-display';
+import { NumberStepper } from '@/design-system/number-stepper';
+import { SegmentedControl } from '@/design-system/segmented-control';
 import type { CreatorSession } from '@/services/creator-session/index';
 import {
   reviewMessage,
@@ -15,6 +19,25 @@ import {
   type AcceptancePolicy,
 } from '@/services/suggestions/index';
 import { useReceivableCurrencies } from './receivable';
+import './accept-dialog.css';
+
+/** Shortcuts only: the creator can type any amount the policy allows. */
+const QUICK_GOALS = [5, 10, 25, 50, 100];
+const QUICK_MINUTES = [5, 10, 15, 30, 60];
+const SYMBOLS: Record<string, string> = { EUR: '€', USD: '$' };
+
+/** "10 min", "1 h 30 min", "45 s": how long viewers can fund it. */
+function fundingTime(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  return (
+    [hours ? `${hours} h` : '', minutes ? `${minutes} min` : '', rest ? `${rest} s` : '']
+      .filter(Boolean)
+      .join(' ') || '0 s'
+  );
+}
+
 export function AcceptDialog({
   client,
   page,
@@ -40,7 +63,7 @@ export function AcceptDialog({
   const receivable = useReceivableCurrencies(session);
   const [decimal, setDecimal] = useState('');
   const [currency, setCurrency] = useState<string | null>(null);
-  const [seconds, setSeconds] = useState('');
+  const [minutes, setMinutes] = useState('10');
   const [attempt, setAttempt] = useState<AcceptanceAttempt | null>(null);
   const [inputError, setInputError] = useState<unknown>(null);
   const [denied, setDenied] = useState(false);
@@ -60,6 +83,23 @@ export function AcceptDialog({
   const unreceivable =
     receivable !== null && !!chosenCurrency && !receivable.includes(chosenCurrency);
   const limits = policy?.currencies[chosenCurrency];
+  const symbol = SYMBOLS[chosenCurrency] ?? chosenCurrency;
+  const minMinutes = Math.max(1, Math.ceil((policy?.minimumFundingSeconds ?? 60) / 60));
+  const maxMinutes = Math.max(minMinutes, Math.floor((policy?.maximumFundingSeconds ?? 3600) / 60));
+  const goalShortcuts = limits
+    ? QUICK_GOALS.filter(
+        (value) =>
+          BigInt(value * 100) >= BigInt(limits.minimumMinor) &&
+          BigInt(value * 100) <= BigInt(limits.maximumMinor),
+      )
+    : [];
+  const timeShortcuts = QUICK_MINUTES.filter((value) => value >= minMinutes && value <= maxMinutes);
+  // A maximum far above any real goal says nothing useful, so only the minimum is shown.
+  const goalRange = limits
+    ? BigInt(limits.maximumMinor) <= 100_000_000n
+      ? `${moneyDisplay(limits.minimumMinor, chosenCurrency)} – ${moneyDisplay(limits.maximumMinor, chosenCurrency)}`
+      : `From ${moneyDisplay(limits.minimumMinor, chosenCurrency)}`
+    : null;
   const mutation = useMutation({
     mutationFn: (value: AcceptanceAttempt) => client.accept(value),
     retry: false,
@@ -82,32 +122,43 @@ export function AcceptDialog({
     current.selectedChallengeId !== null ||
     ('dismissed' in current && current.dismissed) ||
     ('state' in current && current.state !== 'allowed');
+
+  const idea = (
+    <div className="accept-idea">
+      <span className="accept-idea__rank">{'rank' in item ? `#${item.rank}` : 'Your call'}</span>
+      <p>{allowed ? item.text : 'This idea is unavailable right now. Refresh and try again.'}</p>
+    </div>
+  );
+
   return (
     <Dialog
       open
-      title={attempt ? 'Confirm challenge terms' : 'Configure challenge'}
-      description="Accept one idea from this round. Challenges from other rounds are kept."
+      className="accept-dialog"
+      title={attempt ? 'Confirm the challenge' : 'Set up the challenge'}
       onDismiss={() => {
         if (!locked) onDismiss();
       }}
     >
-      <p className="review-dialog-text">
-        {allowed ? item.text : 'The source is currently unavailable. Refresh before reviewing it.'}
-      </p>
+      <ol className="accept-steps" aria-label="Steps">
+        <li data-state={attempt ? 'done' : 'active'}>Goal and time</li>
+        <li data-state={attempt ? 'active' : 'pending'}>Confirm</li>
+      </ol>
+      {idea}
       {changed && !uncertain ? (
-        <p role="alert">
-          This idea or result changed. Close this dialog, refresh and review again.
+        <p role="alert" className="accept-alert">
+          <TriangleAlert size={16} aria-hidden="true" />
+          This idea changed. Close, refresh and pick it again.
         </p>
       ) : null}
-      <p className="review-muted">
-        Performance is tied to this collection’s stream. Funding duration is separate from
-        collection time. The server checks receiving readiness and allowed terms.
-      </p>
       {inputError || mutation.error ? (
-        <p role="alert">{reviewMessage(inputError ?? mutation.error)}</p>
+        <p role="alert" className="accept-alert">
+          <TriangleAlert size={16} aria-hidden="true" />
+          {reviewMessage(inputError ?? mutation.error)}
+        </p>
       ) : null}
       {!attempt ? (
         <form
+          className="accept-form"
           onSubmit={(event) => {
             event.preventDefault();
             setInputError(null);
@@ -116,7 +167,7 @@ export function AcceptDialog({
                 client.prepare(page, item, {
                   decimal,
                   currency: chosenCurrency,
-                  seconds,
+                  seconds: /^\d+$/.test(minutes) ? String(Number(minutes) * 60) : minutes,
                   policy: policy ?? null,
                   extensionAccepted: consentedPolicy === policy,
                 }),
@@ -126,94 +177,130 @@ export function AcceptDialog({
             }
           }}
         >
-          <label className="ds-field">
-            <span className="ds-field__label">Funding goal</span>
-            <input
-              className="ds-input"
-              inputMode="decimal"
-              autoComplete="off"
-              value={decimal}
-              onChange={(event) => setDecimal(event.target.value)}
-              placeholder="e.g. 25.50"
-              required
-            />
-          </label>
-          <label className="ds-field">
-            <span className="ds-field__label">Currency</span>
-            <select
-              className="ds-input"
-              value={chosenCurrency}
-              onChange={(event) => setCurrency(event.target.value)}
-            >
-              {currencies.map((value) => (
-                <option key={value} value={value}>
-                  {receivable && !receivable.includes(value)
-                    ? `${value} (no ready payout account)`
-                    : value}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="accept-field">
+            <div className="accept-field__head">
+              <label htmlFor="accept-goal">Funding goal</label>
+              {currencies.length > 1 ? (
+                <SegmentedControl
+                  label="Currency"
+                  options={currencies.map((value) => ({ value, label: value }))}
+                  value={chosenCurrency}
+                  onChange={setCurrency}
+                />
+              ) : null}
+            </div>
+            <div className="accept-money">
+              <span aria-hidden="true">{symbol}</span>
+              <input
+                id="accept-goal"
+                className="ds-input"
+                inputMode="decimal"
+                autoComplete="off"
+                value={decimal}
+                onChange={(event) => setDecimal(event.target.value)}
+                placeholder="0.00"
+                aria-describedby="accept-goal-hint"
+                required
+              />
+            </div>
+            {goalShortcuts.length ? (
+              <div className="accept-chips" aria-label="Quick goals">
+                {goalShortcuts.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={decimal === `${value}.00` || decimal === String(value)}
+                    onClick={() => setDecimal(`${value}.00`)}
+                  >
+                    {symbol}
+                    {value}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <p id="accept-goal-hint" className="accept-hint">
+              {goalRange ?? ' '}
+            </p>
+          </div>
           {unreceivable ? (
-            <p role="alert">
-              No ready Stripe or PayPal account can receive {chosenCurrency}.{' '}
-              {receivable?.length
-                ? `Choose ${receivable.join(' or ')}, or finish payout setup.`
-                : 'Finish payout setup first.'}{' '}
-              <a href="/account/payments">Open payout settings</a>
+            <p role="alert" className="accept-alert">
+              <TriangleAlert size={16} aria-hidden="true" />
+              <span>
+                No payout account can receive {chosenCurrency} yet.{' '}
+                {receivable?.length ? `Switch to ${receivable.join(' or ')}, or ` : ''}
+                <a href="/account/payments">open payout settings</a>.
+              </span>
             </p>
           ) : null}
-          <label className="ds-field">
-            <span className="ds-field__label">Funding duration in seconds</span>
-            <input
-              className="ds-input"
-              inputMode="numeric"
-              value={seconds}
-              onChange={(event) => setSeconds(event.target.value)}
-              placeholder="e.g. 600"
-              required
+          <div className="accept-field">
+            <div className="accept-field__head">
+              <label htmlFor="accept-time">Funding time</label>
+            </div>
+            <NumberStepper
+              id="accept-time"
+              value={minutes}
+              onChange={setMinutes}
+              min={minMinutes}
+              max={maxMinutes}
+              unit="min"
+              describedBy="accept-time-hint"
             />
-          </label>
-          {policyRead.isPending ? <p role="status">Checking current acceptance policy…</p> : null}
+            {timeShortcuts.length ? (
+              <div className="accept-chips" aria-label="Quick times">
+                {timeShortcuts.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={minutes === String(value)}
+                    onClick={() => setMinutes(String(value))}
+                  >
+                    {value === 60 ? '1 h' : `${value} min`}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <p id="accept-time-hint" className="accept-hint">
+              How long viewers can fund it · {fundingTime(minMinutes * 60)} –{' '}
+              {fundingTime(maxMinutes * 60)}
+            </p>
+          </div>
+          {policyRead.isPending ? (
+            <p role="status" className="accept-hint">
+              Loading limits…
+            </p>
+          ) : null}
           {policyRead.isError ? (
-            <>
-              <p role="alert">Current acceptance policy is unavailable.</p>
-              <Button tone="secondary" onClick={() => void policyRead.refetch()}>
-                Retry policy check
+            <p role="alert" className="accept-alert">
+              <TriangleAlert size={16} aria-hidden="true" />
+              <span>Couldn’t load the challenge limits.</span>
+              <Button tone="quiet" onClick={() => void policyRead.refetch()}>
+                Try again
               </Button>
-            </>
+            </p>
           ) : null}
-          {policyRead.isSuccess && !policy ? <p>Challenge acceptance is not configured.</p> : null}
+          {policyRead.isSuccess && !policy ? (
+            <p role="alert" className="accept-alert">
+              Challenges can’t be accepted yet.
+            </p>
+          ) : null}
           {policy && !currencies.length ? (
-            <p>The configured currencies are not supported by this form.</p>
-          ) : null}
-          {policy && limits ? (
-            <p className="review-muted">
-              Policy {policy.version}. Allowed goal:{' '}
-              {consumerMoney(limits.minimumMinor, chosenCurrency).decimal}–
-              {consumerMoney(limits.maximumMinor, chosenCurrency).decimal} {chosenCurrency}. Funding
-              duration: {policy.minimumFundingSeconds}–{policy.maximumFundingSeconds} seconds. Use
-              decimal text with up to two decimal places.
+            <p role="alert" className="accept-alert">
+              No supported currency is set up.
             </p>
           ) : null}
           {policy?.extensionPolicy ? (
-            <>
+            <div className="accept-rule">
               <p>{policy.extensionPolicy.disclosure}</p>
-              <label className="review-policy-check">
-                <input
-                  type="checkbox"
-                  checked={consentedPolicy === policy}
-                  onChange={(event) => setConsentedPolicy(event.target.checked ? policy : null)}
-                />
-                <span>
-                  I understand and accept this funding extension policy (
-                  {policy.extensionPolicy.version}).
-                </span>
-              </label>
-            </>
+              <Checkbox
+                checked={consentedPolicy === policy}
+                onChange={(checked) => setConsentedPolicy(checked ? policy : null)}
+              >
+                I accept this extension rule
+              </Checkbox>
+            </div>
           ) : null}
-          <div className="review-actions">
-            <Button tone="secondary" onClick={onDismiss}>
+          <div className="accept-actions">
+            <Button tone="quiet" onClick={onDismiss}>
               Cancel
             </Button>
             <Button
@@ -226,44 +313,39 @@ export function AcceptDialog({
                 Boolean(policy?.extensionPolicy && consentedPolicy !== policy)
               }
             >
-              Review exact terms
+              Continue
             </Button>
           </div>
         </form>
       ) : (
         <>
-          <dl className="review-terms">
-            <dt>Funding goal</dt>
-            <dd>
-              {consumerMoney(attempt.input.goal.amountMinor, attempt.input.goal.currency).decimal}{' '}
-              {attempt.input.goal.currency}
-            </dd>
-            <dt>Funding duration</dt>
-            <dd>{attempt.input.fundingDurationSeconds} seconds</dd>
-            {attempt.input.extensionPolicyVersion ? (
-              <>
-                <dt>Accepted extension disclosure</dt>
-                <dd>
-                  {attempt.extensionDisclosure} ({attempt.input.extensionPolicyVersion})
-                </dd>
-              </>
-            ) : null}
-            <dt>Source</dt>
-            <dd>
-              {'rank' in item ? `Published idea #${item.rank}` : 'Allowed by you'} · version{' '}
-              {attempt.input.expectedVersion}
-            </dd>
+          <dl className="accept-summary">
+            <div>
+              <dt>Funding goal</dt>
+              <dd>{moneyDisplay(attempt.input.goal.amountMinor, attempt.input.goal.currency)}</dd>
+            </div>
+            <div>
+              <dt>Funding time</dt>
+              <dd>{fundingTime(attempt.input.fundingDurationSeconds)}</dd>
+            </div>
           </dl>
+          {attempt.input.extensionPolicyVersion ? (
+            <p className="accept-hint">Extension rule accepted: {attempt.extensionDisclosure}</p>
+          ) : null}
           {uncertain ? (
-            <p role="status">
-              Acceptance is unconfirmed. Keep this screen open. A deliberate retry sends the same
-              terms and request identity; it cannot create a second operation. Reloading can lose
-              this in-memory receipt.
+            <p role="status" className="accept-alert">
+              <TriangleAlert size={16} aria-hidden="true" />
+              Not confirmed yet. Keep this open and try again. It can’t create a second challenge.
             </p>
           ) : null}
-          <div className="review-actions">
-            <Button tone="secondary" disabled={locked} onClick={onDismiss}>
-              Back to review
+          <div className="accept-actions">
+            <Button
+              tone="quiet"
+              disabled={locked}
+              // After a refusal the list refreshed: close, so the creator reviews it again.
+              onClick={() => (denied ? onDismiss() : setAttempt(null))}
+            >
+              Back
             </Button>
             {!denied && (
               <Button
@@ -271,7 +353,7 @@ export function AcceptDialog({
                 disabled={!uncertain && changed}
                 onClick={() => mutation.mutate(attempt)}
               >
-                {uncertain ? 'Retry same acceptance' : 'Confirm acceptance'}
+                {uncertain ? 'Try again' : 'Accept challenge'}
               </Button>
             )}
           </div>

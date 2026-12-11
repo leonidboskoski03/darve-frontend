@@ -120,7 +120,16 @@ function MoreSheet({ open, onDismiss }: { open: boolean; onDismiss: () => void }
   );
 }
 
-export function Workspace({ children, session }: { children: ReactNode; session: ReactNode }) {
+export function Workspace({
+  children,
+  session,
+  notice,
+}: {
+  children: ReactNode;
+  session: ReactNode;
+  /** Floating shortcut over every page, such as the way back to a running collection. */
+  notice?: ReactNode;
+}) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const title = pageTitle(pathname);
@@ -156,6 +165,7 @@ export function Workspace({ children, session }: { children: ReactNode; session:
         <main id="workspace-main" tabIndex={-1} ref={main}>
           {children}
         </main>
+        {notice}
       </div>
       <nav className="workspace-tabs" aria-label="Primary">
         {mobileTabs.map(({ href, label, Icon }) => (

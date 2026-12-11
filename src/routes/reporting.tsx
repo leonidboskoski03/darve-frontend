@@ -55,7 +55,7 @@ function Home() {
             roundId={round}
             onRound={onRound}
             onState={setStage}
-            review={(roundId) => (
+            review={(roundId, onPicked) => (
               <SuggestionReview
                 key={roundId}
                 {...runtime}
@@ -64,6 +64,7 @@ function Home() {
                 onFilter={setFilter}
                 embedded
                 onAccepted={() => {
+                  onPicked();
                   void snapshot.scope.queryClient.invalidateQueries({
                     queryKey: snapshot.scope.key(['challenge-history']),
                   });

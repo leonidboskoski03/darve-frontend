@@ -187,10 +187,10 @@ async function scenario(
 async function openTerms(page: Page) {
   await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
   await page.getByLabel('Funding goal', { exact: true }).fill('25.50');
-  await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-  await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
+  await page.getByLabel('Funding time', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Confirm challenge terms', exact: true }),
+    page.getByRole('heading', { name: 'Confirm the challenge', exact: true }),
   ).toBeVisible();
 }
 test('synthetic acceptance requires current optional disclosure and sends its exact reviewed version', async ({
@@ -208,16 +208,12 @@ test('synthetic acceptance requires current optional disclosure and sends its ex
   await page.goto(fixture);
   await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
   await page.getByLabel('Funding goal', { exact: true }).fill('25.50');
-  await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-  await expect(
-    page.getByRole('button', { name: 'Review exact terms', exact: true }),
-  ).toBeDisabled();
-  await page
-    .getByRole('checkbox', { name: /I understand and accept this funding extension policy/ })
-    .check();
-  await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
-  await expect(page.getByText('Accepted extension disclosure', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+  await page.getByLabel('Funding time', { exact: true }).fill('10');
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /I accept this extension rule/ }).check();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('Extension rule accepted', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
   await expect.poll(() => state.accepts.length).toBe(1);
   expect(state.accepts[0].body.extensionPolicyVersion).toBe('support-extension-v1');
 });
@@ -228,39 +224,33 @@ test('acceptance defaults to a currency a ready payout account receives and flag
   await page.goto(fixture);
   await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  const currency = dialog.getByRole('combobox', { name: 'Currency' });
-  await expect(currency).toHaveValue('USD');
-  await expect(
-    currency.locator('option', { hasText: 'EUR (no ready payout account)' }),
-  ).toHaveCount(1);
+  const currency = (code: string) =>
+    dialog
+      .getByRole('group', { name: 'Currency' })
+      .getByRole('button', { name: code, exact: true });
+  await expect(currency('USD')).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Funding goal', { exact: true }).fill('100');
-  await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-  await currency.selectOption('EUR');
+  await page.getByLabel('Funding time', { exact: true }).fill('10');
+  await currency('EUR').click();
   await expect(dialog.getByRole('alert')).toContainText(
-    'No ready Stripe or PayPal account can receive EUR. Choose USD, or finish payout setup.',
+    'No payout account can receive EUR yet. Switch to USD, or open payout settings.',
   );
-  await expect(page.getByRole('link', { name: 'Open payout settings' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'open payout settings' })).toHaveAttribute(
     'href',
     '/account/payments',
   );
-  await expect(
-    page.getByRole('button', { name: 'Review exact terms', exact: true }),
-  ).toBeDisabled();
-  await currency.selectOption('USD');
-  await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('100.00 USD');
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
+  await currency('USD').click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('$100.00');
   expect(state.accepts).toHaveLength(0);
 });
 test('synthetic acceptance without configured policy remains unavailable', async ({ page }) => {
   const state = await scenario(page, { policy: null });
   await page.goto(fixture);
   await page.getByRole('button', { name: 'Accept idea 1', exact: true }).click();
-  await expect(
-    page.getByText('Challenge acceptance is not configured.', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Review exact terms', exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByText('Challenges can’t be accepted yet.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
   expect(state.accepts).toHaveLength(0);
 });
 async function capture(page: Page, name: string) {
@@ -348,14 +338,14 @@ test('synthetic acceptance reviews exact money and keeps other ideas after confi
   await page.goto(fixture);
   await openTerms(page);
   expect(state.accepts).toHaveLength(0);
-  await expect(page.getByRole('dialog')).toContainText('25.50 EUR');
-  await expect(page.getByRole('dialog')).toContainText('600 seconds');
+  await expect(page.getByRole('dialog')).toContainText('€25.50');
+  await expect(page.getByRole('dialog')).toContainText('10 min');
   if (process.env.F04_CAPTURE_DIR)
     await page.screenshot({
       path: `${process.env.F04_CAPTURE_DIR}/accept-${test.info().project.name}.png`,
       fullPage: true,
     });
-  await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+  await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Accepted challenge', exact: true }),
   ).toBeVisible();
@@ -384,15 +374,13 @@ test('synthetic uncertain acceptance retries only the identical held body and ke
   });
   await page.goto(fixture);
   await openTerms(page);
-  await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Retry same acceptance', exact: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Back to review', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
   expect(state.accepts).toHaveLength(1);
-  await page.getByRole('button', { name: 'Retry same acceptance', exact: true }).click();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Accepted challenge', exact: true }),
   ).toBeVisible();
@@ -408,12 +396,10 @@ test('synthetic acceptance conflict requires a refreshed deliberate review', asy
   });
   await page.goto(fixture);
   await openTerms(page);
-  await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+  await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('The result or idea changed.');
-  await expect(page.getByRole('button', { name: 'Confirm acceptance', exact: true })).toHaveCount(
-    0,
-  );
-  await page.getByRole('button', { name: 'Back to review', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Accept challenge', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await openTerms(page);
   expect(state.accepts).toHaveLength(1);
 });
@@ -506,14 +492,12 @@ test('synthetic unconfigured commercial policy is a definite unavailable prerequ
   });
   await page.goto(fixture);
   await openTerms(page);
-  await page.getByRole('button', { name: 'Confirm acceptance', exact: true }).click();
+  await page.getByRole('button', { name: 'Accept challenge', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText(
     'Challenge terms are not configured on the server.',
   );
-  await expect(
-    page.getByRole('button', { name: 'Retry same acceptance', exact: true }),
-  ).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Back to review', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(state.accepts).toHaveLength(1);
@@ -615,14 +599,14 @@ test('D12 private review allows or skips ideas and opens the existing challenge 
   expect(state.data.items.map((i) => i.id)).toEqual([ids.result + '.g1', ids.result + '.g2']);
   await section.getByRole('button', { name: 'Use this challenge' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Configure challenge', exact: true }),
+    page.getByRole('heading', { name: 'Set up the challenge', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Invented private idea 3', { exact: true }).last()).toBeVisible();
   await page.getByLabel('Funding goal', { exact: true }).fill('25.50');
-  await page.getByLabel('Funding duration in seconds', { exact: true }).fill('600');
-  await page.getByRole('button', { name: 'Review exact terms', exact: true }).click();
+  await page.getByLabel('Funding time', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Confirm challenge terms', exact: true }),
+    page.getByRole('heading', { name: 'Confirm the challenge', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Allowed by you · version 2', { exact: true })).toBeVisible();
   expect(state.accepts).toHaveLength(0);

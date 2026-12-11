@@ -21,6 +21,7 @@ export const states = {
   wizardPayouts: ['Wizard · Payouts', '/wizard?step=payouts'],
   wizardReady: ['Wizard · Ready', '/wizard?step=ready'],
   dashboard: ['Dashboard', '/dashboard'],
+  dashboardGoLive: ['Dashboard · offline, then goes live', '/dashboard'],
   dashboardGoalNotReached: ['Dashboard · goal not reached', '/dashboard'],
   dashboardGoalReached: ['Dashboard · goal reached', '/dashboard'],
   dashboardCompleted: ['Dashboard · challenge completed', '/dashboard'],

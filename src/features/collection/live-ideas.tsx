@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { Sparkles, Users } from 'lucide-react';
 import { LayoutList } from '@/motion/layout-list';
 import { createAnalysisLiveSubscription } from '@/services/realtime/index';
@@ -42,11 +42,17 @@ export function CollectionLiveIdeas({
   scope,
   roundId,
   showStatus = true,
+  reviewLink = true,
+  placeholder,
 }: {
   origin: string;
   scope: AuthorityScope;
   roundId: string;
   showStatus?: boolean;
+  /** Off on the dashboard, where review replaces this screen by itself. */
+  reviewLink?: boolean;
+  /** Shown in place of the list until the first checked idea arrives. */
+  placeholder?: ReactNode;
 }) {
   const subscription = useMemo(
     () => createAnalysisLiveSubscription({ origin, roundId, scope }),
@@ -78,7 +84,7 @@ export function CollectionLiveIdeas({
             : live.phase === 'idle' || live.phase === 'connecting'
               ? 'Connecting to live ideas…'
               : live.preview.length === 0
-                ? 'Waiting for the first ideas. An idea appears here after its safety check.'
+                ? 'Listening for the first #darve idea. Each idea appears after its safety check.'
                 : 'Updates while viewers send ideas.';
 
   return (
@@ -127,8 +133,10 @@ export function CollectionLiveIdeas({
           className="collection-ideas__list"
           items={live.preview.map((idea) => ({ id: idea.id, content: <IdeaRow {...idea} /> }))}
         />
+      ) : !unavailable && live.roundState !== 'failed' ? (
+        placeholder
       ) : null}
-      {result || live.roundState === 'failed' ? (
+      {reviewLink && (result || live.roundState === 'failed') ? (
         <a className="collection-ideas__review" href={reviewHref}>
           Review and accept a challenge
         </a>
